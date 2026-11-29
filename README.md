@@ -107,10 +107,12 @@ Two ways to run it:
 Python 3.11 or newer.
 
 ```bash
-pip install medharness
+pip install medharness     # or `pipx install medharness`, to keep it out of the project's environment
 mkdir my-device && cd my-device
 medharness init            # writes DHF/ with sample items, and AGENTS.md for your agent
 ```
+
+To run it without installing: `uvx medharness init`, then `uvx medharness verify dhf`.
 
 Then ask your coding agent: *"open a CR for PDF export and implement it"*.
 Or use the checks alone, with no AI: `medharness verify dhf` checks that the
