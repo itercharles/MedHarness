@@ -1,0 +1,52 @@
+"""docs/importing.md's CSV and script, run as written in an `init` project, create linked items and leave `verify dhf` without errors."""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+DOC = Path(__file__).resolve().parents[2] / "docs" / "importing.md"
+
+
+def _block(lang: str) -> str:
+    return re.search(rf"^```{lang}\n(.*?)^```$", DOC.read_text(encoding="utf-8"), re.S | re.M).group(1)
+
+
+def test_the_imported_items_are_linked_and_verify_dhf_has_no_error(tmp_path: Path) -> None:
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    (shim / "medharness").write_text(f'#!/bin/sh\nexec "{sys.executable}" -m medharness "$@"\n')
+    (shim / "medharness").chmod(0o755)
+    work = tmp_path / "work"
+    work.mkdir()
+    env = {**os.environ, "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}", "GIT_CONFIG_GLOBAL": os.devnull}
+    for cmd in (["git", "init", "-q", "-b", "main"], ["medharness", "init"]):
+        subprocess.run(cmd, cwd=work, env=env, check=True, capture_output=True)
+
+    (work / "requirements.csv").write_text(_block("csv"), encoding="utf-8")
+    (work / "import_requirements.py").write_text(_block("python"), encoding="utf-8")
+    ran = subprocess.run([sys.executable, "import_requirements.py"], cwd=work, env=env, capture_output=True, text=True)
+    assert ran.returncode == 0, ran.stderr
+    ids = ast.literal_eval(ran.stdout)
+
+    assert {k: v.split("-")[0] for k, v in ids.items()} == {
+        "Report export": "CRS", "PDF export": "SYS", "Print export": "SYS", "PDF layout": "SRS", "PDF failure": "SRS"}
+    items = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in (work / "DHF" / "items").rglob("*.yaml")}
+    for title in ("PDF export", "Print export"):
+        assert items[ids[title]]["satisfies"] == [ids["Report export"]]
+    for title in ("PDF layout", "PDF failure"):
+        assert items[ids[title]]["derives_from"] == [ids["PDF export"]]
+
+    verify = subprocess.run(["medharness", "--dhf", "DHF", "verify", "dhf"], cwd=work, env=env, capture_output=True, text=True)
+    assert verify.returncode == 0, verify.stderr
+    report = json.loads(verify.stdout)
+    assert report["errors"] == []
+    imported = set(ids.values())
+    assert not [w for w in report["warnings"] if w.split(":")[0] in imported and "placeholder" in w]
