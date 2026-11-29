@@ -11,6 +11,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.87.0] — 2026-11-29
+
+### Added
+- `docs/importing.md`: requirements from a spreadsheet, imported with a 15-line script over `item create`, parents linked by title, then `verify dhf`. `tests/integration/test_the_import_example_runs.py` runs the doc's CSV and script as written. Linked from `docs/adopting.md`.
+
 ## [0.86.0] — 2026-11-29
 
 Install it the way you like, and the tutorial shows what you will actually see.
