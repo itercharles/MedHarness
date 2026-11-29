@@ -27,9 +27,7 @@ import csv, json, subprocess
 LINK = {"SYS": "satisfies", "SRS": "derives_from"}
 ids = {}
 for row in csv.DictReader(open("requirements.csv", newline="")):
-    data = {"title": row["title"], "content": row["content"],
-            "verification_method": ["Test"],
-            "verification_criteria": "A test passes: " + row["content"]}
+    data = {"title": row["title"], "content": row["content"]}
     if row["type"] == "SYS":
         data["category"] = "Functional"
     if row["parent"]:
@@ -42,7 +40,8 @@ print(ids)
 
 `item create` answers with the new item as JSON; the script keeps each `id` for the children.
 A SYS must have a `category`, set here to `Functional` for all; read it from a column if yours differ.
-`verification_method` and `verification_criteria` are placeholders: `verify dhf` warns without them.
+How each requirement is verified is not in this table: `verify dhf` warns that the items have no
+`verification_criteria`, and `verify tests` will ask for a `verification_method`. Add columns for them, or fill them in.
 
 ## Check it
 
@@ -52,8 +51,8 @@ medharness --dhf DHF verify dhf
 ```
 
 The script prints `{'Report export': 'CRS-002', 'PDF export': 'SYS-002', ...}`, and `verify dhf`
-reports no error. Expect warnings for the starter items' placeholder text (delete them or fill
-them in) and `SYS->SRS: 1 uncovered`: *Print export* has no SRS yet. Gaps are advisory until `--strict`.
+reports no error. Expect those verification warnings, warnings for the starter items' placeholder
+text (delete them or fill them in) and `SYS->SRS: 1 uncovered`: *Print export* has no SRS yet. Gaps are advisory until `--strict`.
 
 To write YAML files directly instead, see
 [configuration.md](configuration.md#items-from-another-system).
