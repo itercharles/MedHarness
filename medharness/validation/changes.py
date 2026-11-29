@@ -75,7 +75,7 @@ def unlisted_create_or_delete(root: Path) -> None:
 
 
 def the_cr_need_not_list_itself(root: Path) -> None:
-    edit(root, "CR-001", affected_items=["SYS-001"], implementation_notes="Scale it.")
+    edit(root, "CR-001", affected_items=["SYS-001"], implementation_notes="Scale the dose.")
     edit(root, "SYS-001", content="The dose is scaled by the calibration factor.")
     _passes(root)
 

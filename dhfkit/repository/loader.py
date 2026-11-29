@@ -179,7 +179,7 @@ class ItemLoader:
         Covers:
           - {state}_by / {state}_date for every transition target state
           - review_by / review_date for the in_review state
-          - field names referenced by field_not_empty criteria
+          - field names referenced by field_not_empty and field_written criteria
         """
         fields: set = set()
         lifecycle = doc_type.lifecycle
@@ -196,7 +196,7 @@ class ItemLoader:
 
                 for criterion in transition.get('criteria', []) or []:
                     check_type = criterion.get('check_type')
-                    if check_type == 'field_not_empty':
+                    if check_type in ('field_not_empty', 'field_written'):
                         field_name = criterion.get('field')
                         if field_name:
                             fields.add(field_name)

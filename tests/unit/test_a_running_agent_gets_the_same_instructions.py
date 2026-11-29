@@ -34,7 +34,7 @@ def test_it_prints_what_the_ci_agent_is_given(dhf: Path, stage: str, assemble: s
     from dhfkit.store import open_store
     from medharness.services import prompt_assembly
 
-    open_store(dhf).update_item("CR-001", {"implementation_notes": "Plan."})
+    open_store(dhf).update_item("CR-001", {"implementation_notes": "Follow the plan."})
 
     r = CliRunner().invoke(main, ["--dhf", str(dhf), "build", stage, "--cr", "CR-001", "--prompt"])
 

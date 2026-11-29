@@ -68,7 +68,7 @@ class TestTheScaffoldedCRCanReachCompleted:
         with pytest.raises(ValueError, match="Implementation notes written"):
             open_store(dhf).execute_transition("CR-001", "develop")
         open_store(dhf).update_item("CR-001", {
-            "implementation_notes": "Plan.",
+            "implementation_notes": "Follow the plan.",
         })
         open_store(dhf).execute_transition("CR-001", "develop")
 
@@ -76,7 +76,7 @@ class TestTheScaffoldedCRCanReachCompleted:
             open_store(dhf).execute_transition("CR-001", "completed")
 
         open_store(dhf).update_item("CR-001", {
-            "implementation_notes": "Toolbar updated.",
+            "implementation_notes": "The toolbar was updated.",
             "affected_risk_items": ["RISK-001"],
             "affected_items": ["SRS-001"],
         })

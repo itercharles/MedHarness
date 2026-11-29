@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.84.0] — 2026-11-29
+
+A CR's notes have to say something before it closes, and `verify tests --cr` says how to fix what it refuses. Breaking for notes that did not.
+
+### Changed
+- A new lifecycle `check_type`, `field_written`: the field is prose that is neither a placeholder nor shorter than three words. The CR's `implementation_notes` (into `develop` and into `completed`) and the DEF's `description`, `steps_to_reproduce` and `resolution` use it. `implementation_notes: "x"` passed `verify tests --cr`, `verify dhf` and `item transition` before.
+- `verify tests` prints a Fix line under each finding about the CR, a link to a missing item, an undeclared test point or a missing `verification_method`. With `--cr`, the CR's missing fields were in the JSON but never on stderr when its requirements had rows.
+- `verify dhf` says a completed CR's field "is missing or says nothing", and `verify tests --cr` names the CR in that finding.
+- `docs/configuration.md` lists the four criterion check types.
+
 ## [0.83.0] — 2026-11-29
 
 The impact record has to agree with the branch and say something. Breaking for a record that did not.

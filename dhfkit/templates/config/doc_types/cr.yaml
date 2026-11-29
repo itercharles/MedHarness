@@ -84,7 +84,7 @@ lifecycle:
     criteria:
     - id: design_recorded
       name: Implementation notes written
-      check_type: field_not_empty
+      check_type: field_written
       field: implementation_notes
       required: true
   - from_states:
@@ -96,7 +96,7 @@ lifecycle:
     criteria:
     - id: implementation_recorded
       name: Implementation notes written
-      check_type: field_not_empty
+      check_type: field_written
       field: implementation_notes
       required: true
     - id: risk_impact_assessed

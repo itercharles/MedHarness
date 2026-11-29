@@ -33,7 +33,7 @@ def _project(tmp_path: Path, **cr_fields) -> Path:
     return dhf
 
 
-CLOSED = {"implementation_notes": "n", "affected_risk_items": []}
+CLOSED = {"implementation_notes": "Implement the change.", "affected_risk_items": []}
 
 
 def _release(dhf: Path, *extra: str, junit: Path | None = None):

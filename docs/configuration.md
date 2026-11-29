@@ -18,6 +18,8 @@ An override **replaces** the default it names, never merges into it. Start from 
 
 An overridden type stops following the package's changes to it, so override only what you change.
 
+A lifecycle transition's `criteria` use one of four `check_type`s: `field_present` (set, possibly empty), `field_not_empty`, `field_written` (prose: not a placeholder, at least three words), and `not_listed_in`. Any other value blocks the transition.
+
 ### Your own types and relationships
 
 A relationship is a field on the child item, with the types it may point at. This adds hardware requirements that refine a SYS:

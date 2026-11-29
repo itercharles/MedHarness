@@ -240,7 +240,7 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     for done in results.get("completed_but_unmet", []):
         first = done["unmet"][0]
         add("completed", "error" if strict else "warning", f"{done['id']}.{first['field']}",
-            f"{done['id']}: completed, but " + "; ".join(f"`{c['field']}` is not recorded ({c['name']})" for c in done["unmet"]),
+            f"{done['id']}: completed, but " + "; ".join(f"`{c['field']}` is missing or says nothing ({c['name']})" for c in done["unmet"]),
             f"{update} {done['id']} --data '{{\"{first['field']}\": \"<the record>\"}}'")
     # Content that still says nothing is design to be written, like an uncovered
     # item: it advises, and blocks under --strict.

@@ -67,6 +67,14 @@ class TestAnUnreadableCriterionBlocks:
         assert _validate_criteria(satisfied, _required(check_type))[0]
         assert not _validate_criteria({}, _required(check_type))[0]
 
+    @pytest.mark.parametrize("text, written", [
+        ("Scale the dose by the factor.", True), ("x", False), ("see PR", False), ("TODO", False),
+        ("TODO: write the plan", False), (["a", "list", "here"], False), (None, False),
+    ])
+    def test_a_written_field_must_say_something(self, text, written) -> None:
+        item = {} if text is None else {"x": text}
+        assert _validate_criteria(item, _required("field_written"), None, [r"\bTODO\b"])[0] is written
+
     def test_a_criterion_that_needs_the_store_blocks_without_one(self) -> None:
         """`not_listed_in` asks whether another item names this one. Nothing to ask means no answer,
         and no answer is not a yes."""

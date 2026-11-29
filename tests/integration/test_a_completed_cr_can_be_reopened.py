@@ -17,7 +17,7 @@ from medharness.validation.project import keep_the_starter_text, verify_the_star
 from medharness.cli import main
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 
-CLOSED = {"implementation_notes": "n", "affected_risk_items": [], "affected_items": []}
+CLOSED = {"implementation_notes": "Implement the change.", "affected_risk_items": [], "affected_items": []}
 
 
 @pytest.fixture

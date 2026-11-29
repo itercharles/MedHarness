@@ -42,7 +42,7 @@ def test_the_scaffolded_cr_can_be_planned(dhf: Path) -> None:
 def test_the_state_of_the_cr_is_not_looked_at(dhf: Path, status) -> None:
     _set_status(dhf, status)
     assert _run(dhf, "plan").exit_code == 0
-    open_store(dhf).update_item("CR-001", {"implementation_notes": "Plan."})
+    open_store(dhf).update_item("CR-001", {"implementation_notes": "Follow the plan."})
     assert _run(dhf, "code").exit_code == 0
 
 
