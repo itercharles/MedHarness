@@ -57,7 +57,9 @@ def register(main):
     @verify.command("tests")
     @junit_option("JUnit XML results: a file, or a directory searched for *.xml (repeatable). "
                   "Required, except with --cr when none of the CR's affected_items "
-                  "is a requirement verified by Test or with no method declared.")
+                  "is a requirement verified by Test or with no method declared. "
+                  "Produce it with `pytest --junit-xml=test-results/junit.xml`; link a test with "
+                  "@pytest.mark.dhf_links(\"SRS-001\"), the property medharness.links, or @links:SRS-001 in its name.")
     @click.option("--strict", is_flag=True, default=False,
                   help="Make a requirement with no declared verification_method fail. "
                        "Warns by default, so a project adding the field is not blocked.")
@@ -83,7 +85,7 @@ def register(main):
         effective_dhf = ctx.obj["dhf"]
         result = ci_test_coverage_gate(dhf_path=effective_dhf,
                                        junit_paths=collect_junit_paths(junit_paths),
-                                       strict=strict, cr_id=cr_id)
+                                       strict=strict, cr_id=cr_id, junit_given=junit_paths)
         emit(result)
         rows = details(result)["results"]
         findings = details(result).get("findings", [])

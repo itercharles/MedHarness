@@ -15,6 +15,7 @@ def ci_test_coverage_gate(
     junit_paths: list[Path],
     strict: bool = False,
     cr_id: str | None = None,
+    junit_given: tuple[Path, ...] = (),
 ) -> dict[str, Any]:
     """Check requirement coverage from JUnit evidence.
 
@@ -53,8 +54,7 @@ def ci_test_coverage_gate(
 
         closing = [{
             "error": f"{cr_id}: `{c['field']}` is missing or says nothing ({c['name']}); the CR cannot be completed.",
-            "fix": f"medharness --dhf {dhf} item update {cr_id} --data '{{\"{c['field']}\": ...}}' "
-                   f"— prose of at least three words, not a placeholder, where the type asks for text.",
+            "fix": _closing_fix(open_store(dhf_path).config, dhf, cr_id, c["field"]),
         } for c in open_store(dhf_path).unmet_criteria(cr_id, RELEASABLE_STATE)]
 
     if not junit_paths and (scope is None or _scope_needs_evidence(dhf_path, scope)):
@@ -65,6 +65,7 @@ def ci_test_coverage_gate(
         )
         missing = methods["missing_method"]
         missing_findings = [_missing_method(g["id"], dhf) for g in missing] if strict else []
+        no_evidence = _no_evidence_finding(junit_given)
         # Missing evidence still fails: this gate's job is to confirm the tests
         # ran and passed, and it cannot. The method check is extra, not a
         # replacement — reporting FAIL on stderr while exiting 0 was the bug
@@ -72,7 +73,7 @@ def ci_test_coverage_gate(
         return gate_result(
             "verify tests", False,
             "No JUnit evidence given — test results were not checked.",
-            errors=[f["error"] for f in closing] + ["No JUnit files found — pass --junit."]
+            errors=[f["error"] for f in closing] + [no_evidence["error"]]
             + [f["error"] for f in missing_findings],
             warnings=(
                 [] if strict else
@@ -82,7 +83,7 @@ def ci_test_coverage_gate(
             missing_method=missing,
             unverified_test=[],
             manual_review_required=methods["manual_review_required"],
-            findings=closing + missing_findings,
+            findings=closing + [no_evidence] + missing_findings,
         )
 
     evidence = read_test_evidence(junit_paths)
@@ -232,6 +233,34 @@ def ci_test_coverage_gate(
         manual_review_required=methods["manual_review_required"],
         findings=findings,
     )
+
+
+def _no_evidence_finding(junit_given: tuple[Path, ...]) -> dict:
+    error = (f"No JUnit XML found under {', '.join(str(p) for p in junit_given)}." if junit_given
+             else "No JUnit files found — pass --junit.")
+    return {"error": error,
+            "fix": "Run the tests with JUnit output (pytest: `pytest --junit-xml=test-results/junit.xml`) and "
+                   "pass that file or directory with --junit. Link a test to a requirement with "
+                   "`@pytest.mark.dhf_links(\"SRS-001\")` (pytest, with the plugin MedHarness installs), "
+                   "the JUnit property `medharness.links`, or `@links:SRS-001` in the test name."}
+
+
+def _closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:
+    update = f"medharness --dhf {dhf} item update {cr_id} --data"
+    doc_type = config.doc_type_of(cr_id)
+    links = config.link_properties(doc_type.code) if doc_type else {}
+    if field in links:
+        targets = links[field]
+        example = f"{config.get_doc_type(targets[0]).prefix}001" if targets else "RISK-001"
+        names = f" ({', '.join(targets)})" if targets else ""
+        return (f"{update} '{{\"{field}\": [\"{example}\"]}}' "
+                f"— list the IDs of the items it links{names}, or [] when none are affected.")
+    prop = next((p for p in (doc_type.properties if doc_type else None) or ()
+                 if isinstance(p, dict) and p.get("name") == field), {})
+    if prop.get("format") in ("short_text", "long_text", "markdown"):
+        return (f"{update} '{{\"{field}\": \"what was done, in your words\"}}' "
+                f"— at least three words that say something, not a placeholder.")
+    return f"{update} '{{\"{field}\": ...}}'"
 
 
 def _missing_method(uid: str, dhf: str) -> dict:

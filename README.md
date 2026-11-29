@@ -116,6 +116,8 @@ Then ask your coding agent: *"open a CR for PDF export and implement it"*.
 Or use the checks alone, with no AI: `medharness verify dhf` checks that the
 design holds together.
 
+New here? The [ten-minute tutorial](docs/tutorial.md) walks one change through the gate.
+
 ## What a project looks like
 
 ```
