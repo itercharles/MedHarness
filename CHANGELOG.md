@@ -11,6 +11,18 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.85.0] — 2026-11-29
+
+A ten-minute tutorial, and `verify tests` says how to fix what it refuses.
+
+### Added
+- `docs/tutorial.md`: change one requirement, watch `verify impact` refuse it, and fix what it names until it passes. No AI, no CI. `tests/integration/test_the_tutorial_runs.py` runs its commands as written. Linked from the README's Quick start and `docs/adopting.md`.
+
+### Changed
+- `verify tests --cr`: the Fix for a CR field fits the field. A link field (`affected_risk_items`) shows an ID list and says `[]` when none are affected; a text field asks for three words or more. It said "prose" for every field, and prose in a link field is refused.
+- `verify tests` with no JUnit evidence says how to produce it (`pytest --junit-xml=...`) and how a test links to a requirement (`dhf_links`, `medharness.links` or `@links:ID`); so does the `--junit` help.
+- `verify tests --junit DIR` with no XML under it names the path, instead of saying "pass --junit".
+
 ## [0.84.0] — 2026-11-29
 
 A CR's notes have to say something before it closes, and `verify tests --cr` says how to fix what it refuses. Breaking for notes that did not.

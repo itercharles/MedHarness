@@ -258,7 +258,7 @@ def _closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:
     prop = next((p for p in (doc_type.properties if doc_type else None) or ()
                  if isinstance(p, dict) and p.get("name") == field), {})
     if prop.get("format") in ("short_text", "long_text", "markdown"):
-        return (f"{update} '{{\"{field}\": \"Scaled the dose by the calibration factor.\"}}' "
+        return (f"{update} '{{\"{field}\": \"what was done, in your words\"}}' "
                 f"— at least three words that say something, not a placeholder.")
     return f"{update} '{{\"{field}\": ...}}'"
 
