@@ -11,6 +11,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.91.0] — 2026-11-29
+
+### Added
+- `docs/for-quality.md`: a page for quality and regulatory staff. It covers the records a release produces and the IEC 62304 activity each supports, what the tool does not do and which judgments stay with people, how the tool itself is validated, and a paragraph to adapt for a software change SOP. Linked from the README and `docs/adopting.md`.
+
 ## [0.90.0] — 2026-11-29
 
 A passing check never means "nothing was checked" without saying so. Breaking for `verify approval` without an approvers list.
