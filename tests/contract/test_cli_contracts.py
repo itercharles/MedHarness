@@ -178,7 +178,7 @@ class TestOutputContract:
         (cr_dir / "CR-CONTRACT.yaml").write_text(
             "id: CR-CONTRACT\n"
             "title: Contract test CR\n"
-            "implementation_notes: 'plan'\n"
+            "implementation_notes: 'follow the plan'\n"
             "affected_risk_items: []\n"
             "affected_items: []\n"
         )

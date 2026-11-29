@@ -4,7 +4,8 @@ Pure functions that operate on ProjectConfig and item dicts.
 No dependency on MedHarness.
 """
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
+import re
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from dhfkit.models.config import ProjectConfig
 
@@ -50,10 +51,21 @@ def is_stable(config: ProjectConfig, status: str) -> bool:
 ListedIn = Callable[[str, str, str], bool]
 
 
+#: The fewest words a `field_written` text may have: it stops an empty answer ("x", "done"), no more.
+MIN_WORDS = 3
+
+
+def says_something(text: Any, placeholder_patterns: Sequence[str] = ()) -> bool:
+    """Whether *text* is prose that is neither a placeholder nor shorter than `MIN_WORDS` words."""
+    return (isinstance(text, str) and len(text.split()) >= MIN_WORDS
+            and not any(re.search(p, text, re.IGNORECASE) for p in placeholder_patterns))
+
+
 def _validate_criteria(
     item: Dict[str, Any],
     criteria: List[Dict[str, Any]],
     listed_in: Optional[ListedIn] = None,
+    placeholder_patterns: Sequence[str] = (),
 ) -> Tuple[bool, List[str]]:
     """Check transition criteria against an item dict.
 
@@ -67,6 +79,9 @@ def _validate_criteria(
         field = criterion.get("field")
         if check_type == "field_not_empty":
             if not item.get(field):
+                blocking.append(criterion["id"])
+        elif check_type == "field_written":
+            if not says_something(item.get(field), placeholder_patterns):
                 blocking.append(criterion["id"])
         elif check_type == "not_listed_in":
             # The item may not be named by another: a CR in a release is part of what shipped.
@@ -125,7 +140,7 @@ def get_available_transitions(
             continue
 
         can_transition, blocking = _validate_criteria(
-            item, transition.get("criteria", []), listed_in
+            item, transition.get("criteria", []), listed_in, config.placeholder_patterns
         )
         available.append({
             "to_state": to_state,
@@ -150,7 +165,7 @@ def unmet_criteria(config: ProjectConfig, item: Dict[str, Any], to_state: str,
         if transition.get("to_state") != to_state:
             continue
         criteria = transition.get("criteria", [])
-        _, blocking = _validate_criteria(item, criteria, listed_in)
+        _, blocking = _validate_criteria(item, criteria, listed_in, config.placeholder_patterns)
         for criterion in criteria:
             if criterion.get("id") in blocking:
                 unmet.setdefault(criterion["id"], {

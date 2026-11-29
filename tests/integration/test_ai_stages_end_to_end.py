@@ -297,7 +297,7 @@ class TestBuildPlanChangeImpact:
     UPDATE = [
         f"{MH} item update SYS-001 --data " + _json({"content": "Changed.", "verification_criteria": "PDF opens"}),
         f"{MH} item update CR-001 --data " + _json({
-            "implementation_notes": "Change SYS-001.",
+            "implementation_notes": "Change SYS-001 as designed.",
             "affected_risk_items": ["RCM-001", "RISK-001"], "reviewed_items": ["CRS-001"],
             "impact_analysis": _impact(unchanged=("CRS-001",), anchors=("SYS-001",))}),
     ]
@@ -337,7 +337,7 @@ class TestBuildPlanImpactAnalysis:
 
     def _cr(self, **fields) -> str:
         base = {"affected_risk_items": [],
-                "implementation_notes": "Plan."}
+                "implementation_notes": "Follow the plan."}
         return f"{MH} item update CR-001 --data " + _json({**base, **fields})
 
     def _fields(self, report: dict) -> set[str]:

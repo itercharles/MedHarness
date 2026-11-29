@@ -22,7 +22,7 @@ from dhfkit.store import open_store
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 
 CLOSURE = {
-    "implementation_notes": "Toolbar updated.",
+    "implementation_notes": "The toolbar was updated.",
     "affected_risk_items": ["RISK-001"],
     "affected_items": ["SRS-001"],
 }
@@ -35,7 +35,7 @@ def cr(tmp_path: Path) -> tuple[Path, str]:
     dhf = tmp_path / "DHF"
     store = open_store(dhf)
     store.execute_transition("CR-001", "design")
-    store.update_item("CR-001", {"implementation_notes": "Plan."})
+    store.update_item("CR-001", {"implementation_notes": "Follow the plan."})
     store.execute_transition("CR-001", "develop")
     store.update_item("CR-001", {"implementation_notes": ""})
     return dhf, "CR-001"

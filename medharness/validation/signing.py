@@ -69,7 +69,7 @@ class Project:
     def ready_to_release(self) -> None:
         """Close CR-001 over SRS-001 and verify every requirement, so `build release` passes."""
         keep_the_starter_text(self.dhf)
-        self.edit("CR-001", status="completed", implementation_notes="n", affected_risk_items=[],
+        self.edit("CR-001", status="completed", implementation_notes="Implement the change.", affected_risk_items=[],
                   affected_items=["SRS-001"])
         self.junit = verify_the_starter(self.dhf, self.root / "test-results")
 

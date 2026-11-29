@@ -37,7 +37,8 @@ def ci_test_coverage_gate(
     from dhfkit.store import open_store
 
     scope: set[str] | None = None
-    closing: list[str] = []
+    closing: list[dict] = []
+    dhf = dhf_path.resolve().name
     if cr_id is not None:
         cr_item = open_store(dhf_path).get_item(cr_id)
         if cr_item is None:
@@ -50,8 +51,11 @@ def ci_test_coverage_gate(
         strict = True
         from medharness.services.verify_release import RELEASABLE_STATE
 
-        closing = [f"the CR lacks `{c['field']}` ({c['name']})"
-                   for c in open_store(dhf_path).unmet_criteria(cr_id, RELEASABLE_STATE)]
+        closing = [{
+            "error": f"{cr_id}: `{c['field']}` is missing or says nothing ({c['name']}); the CR cannot be completed.",
+            "fix": f"medharness --dhf {dhf} item update {cr_id} --data '{{\"{c['field']}\": ...}}' "
+                   f"— prose of at least three words, not a placeholder, where the type asks for text.",
+        } for c in open_store(dhf_path).unmet_criteria(cr_id, RELEASABLE_STATE)]
 
     if not junit_paths and (scope is None or _scope_needs_evidence(dhf_path, scope)):
         # Declaring a verification method needs no test run, so returning here
@@ -60,6 +64,7 @@ def ci_test_coverage_gate(
             dhf_path, [], enforce_test_evidence=False, item_ids=scope,
         )
         missing = methods["missing_method"]
+        missing_findings = [_missing_method(g["id"], dhf) for g in missing] if strict else []
         # Missing evidence still fails: this gate's job is to confirm the tests
         # ran and passed, and it cannot. The method check is extra, not a
         # replacement — reporting FAIL on stderr while exiting 0 was the bug
@@ -67,9 +72,8 @@ def ci_test_coverage_gate(
         return gate_result(
             "verify tests", False,
             "No JUnit evidence given — test results were not checked.",
-            errors=closing + ["No JUnit files found — pass --junit."] + (
-                [f"{g['id']}: no verification_method declared" for g in missing] if strict else []
-            ),
+            errors=[f["error"] for f in closing] + ["No JUnit files found — pass --junit."]
+            + [f["error"] for f in missing_findings],
             warnings=(
                 [] if strict else
                 [f"{g['id']}: no verification_method declared" for g in missing]
@@ -78,6 +82,7 @@ def ci_test_coverage_gate(
             missing_method=missing,
             unverified_test=[],
             manual_review_required=methods["manual_review_required"],
+            findings=closing + missing_findings,
         )
 
     evidence = read_test_evidence(junit_paths)
@@ -133,7 +138,8 @@ def ci_test_coverage_gate(
             "uncovered": uncovered,
         })
 
-    errors = closing + [
+    findings = list(closing)
+    errors = [f["error"] for f in closing] + [
         f"{row['type']}: {row['covered']}/{row['total']} requirements covered"
         for row in results if not row.get("passed")
     ] + [
@@ -179,9 +185,10 @@ def ci_test_coverage_gate(
                 if link not in known:
                     stale.setdefault(link, []).append(test.name)
     unknown_links = [{"id": uid, "tests": sorted(set(names))} for uid, names in sorted(stale.items())]
-    (errors if strict else warnings).extend(
-        f"{u['id']}: linked by {', '.join(repr(n) for n in u['tests'][:3])} but not in the DHF" for u in unknown_links
-    )
+    stale_findings = [{
+        "error": f"{u['id']}: linked by {', '.join(repr(n) for n in u['tests'][:3])} but not in the DHF",
+        "fix": f"Correct the link in those tests, or restore {u['id']}.",
+    } for u in unknown_links]
     # The same for a test point: one the requirement does not declare is evidence for nothing, and
     # a test tagged with a point that was never written down passes unseen.
     declared = {item["id"]: set(parse_testing_points(item.get("testing") or "")) for item in all_items}
@@ -192,18 +199,25 @@ def ci_test_coverage_gate(
                 for point in test.testing_points:
                     if link in declared and (scope is None or link in scope) and point not in declared[link]:
                         unclaimed.setdefault((link, point), []).append(test.name)
-    (errors if strict else warnings).extend(
-        f"{uid}: {point} is claimed by {', '.join(repr(n) for n in sorted(set(names))[:3])} but {uid} does not declare it"
-        for (uid, point), names in sorted(unclaimed.items())
-    )
+    unclaimed_findings = [{
+        "error": f"{uid}: {point} is claimed by {', '.join(repr(n) for n in sorted(set(names))[:3])} "
+                 f"but {uid} does not declare it",
+        "fix": f"Declare {point} in {uid}'s `testing`, or tag the test with a point {uid} declares.",
+    } for (uid, point), names in sorted(unclaimed.items())]
+    if strict:
+        findings += stale_findings + unclaimed_findings
+        errors += [f["error"] for f in stale_findings + unclaimed_findings]
+    else:
+        warnings += [f["error"] for f in stale_findings + unclaimed_findings]
     # A requirement with no declared method is a §5.7 gap, but a project that
     # adopted this before the field existed has one on every item. It warns
     # until asked to block, the call `verify dhf` makes for coverage gaps.
-    missing_messages = [f"{gap['id']}: no verification_method declared" for gap in methods["missing_method"]]
+    missing_findings = [_missing_method(gap["id"], dhf) for gap in methods["missing_method"]]
     if strict:
-        errors += missing_messages
+        findings += missing_findings
+        errors += [f["error"] for f in missing_findings]
     else:
-        warnings += [f"{m} — pass --strict to block on this" for m in missing_messages]
+        warnings += [f"{f['error']} — pass --strict to block on this" for f in missing_findings]
 
     return gate_result(
         "verify tests", not errors,
@@ -216,7 +230,14 @@ def ci_test_coverage_gate(
         missing_method=methods["missing_method"],
         unverified_test=methods["unverified_test"],
         manual_review_required=methods["manual_review_required"],
+        findings=findings,
     )
+
+
+def _missing_method(uid: str, dhf: str) -> dict:
+    return {"error": f"{uid}: no verification_method declared",
+            "fix": f"medharness --dhf {dhf} item update {uid} --data '{{\"verification_method\": [\"Test\"]}}' "
+                   f"(or Inspection, Analysis, Demonstration)."}
 
 
 def _scope_needs_evidence(dhf_path: Path, scope: set[str]) -> bool:

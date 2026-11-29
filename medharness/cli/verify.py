@@ -86,13 +86,19 @@ def register(main):
                                        strict=strict, cr_id=cr_id)
         emit(result)
         rows = details(result)["results"]
+        findings = details(result).get("findings", [])
+        for message in result.get("warnings") or []:
+            click.echo(f"WARN [test-coverage] {message}", err=True)
+        for finding in findings:
+            click.echo(f"FAIL [test-coverage] {finding['error']}", err=True)
+            click.echo(f"    Fix: {finding['fix']}", err=True)
         if not rows:
-            # With no rows the envelope is the only place the reason exists, and render_envelope
-            # prints its warnings too; a missing --junit used to fail as "Test coverage gaps found."
-            render_envelope(result, "test-coverage")
-        else:
-            for message in result.get("warnings") or []:
-                click.echo(f"WARN [test-coverage] {message}", err=True)
+            # With no rows the envelope is the only place the reason exists; a missing --junit
+            # used to fail as "Test coverage gaps found."
+            shown = {f["error"] for f in findings}
+            for message in result.get("errors") or []:
+                if message not in shown:
+                    click.echo(f"FAIL [test-coverage] {message}", err=True)
         for row in rows:
             if row["passed"]:
                 click.echo(f"PASS [test-coverage] {row['type']}: "

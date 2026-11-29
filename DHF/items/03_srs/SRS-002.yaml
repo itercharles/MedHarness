@@ -9,13 +9,16 @@ content: '`verify dhf` shall report a change request whose status is completed w
   or assessed for risk, marked completed by hand, is never read as closed, and a baselined
   history is not failed again on every release. `verify tests --cr` shall fail a CR
   that lacks those fields in whatever state it is, so that the check runs before the
-  merge, while the CR is still in develop.'
+  merge, while the CR is still in develop, and shall print each such field with the
+  command that fixes it. A field the type requires to be written (`field_written`,
+  by default `implementation_notes`) is lacking when it is a placeholder or has fewer
+  than three words.'
 verification_criteria: For each case under `--strict` the exit code of `verify dhf`
   is 1 and `errors` names the CR and the field; without it the same finding is a warning
   and the exit code is 0. For `verify tests --cr` the exit code is 1 and `errors`
-  names each missing field of the CR. The fields are the criteria on the CR type's
-  transition into `completed` (by default `affected_items`, `implementation_notes`
-  and `affected_risk_items`).
+  names each missing field of the CR, and stderr prints each with a Fix line. The
+  fields are the criteria on the CR type's transition into `completed` (by default
+  `affected_items`, `implementation_notes` and `affected_risk_items`).
 testing: 'T1: A CR that is not completed, or that a REL already lists, is not asked
   for those fields.
 
@@ -34,7 +37,11 @@ testing: 'T1: A CR that is not completed, or that a REL already lists, is not as
   `--strict` and non-zero with it.
 
   T7: `verify tests --cr` for a CR still in develop that lacks a field fails, naming
-  it.'
+  it.
+
+  T8: Implementation notes of `x`, `TODO` or `see PR` fail `verify tests --cr`, which
+  prints the field and a Fix line on stderr even when the CR''s requirements are covered;
+  on a completed CR `verify dhf --strict` reports them.'
 verification_method:
 - Test
 type: SRS

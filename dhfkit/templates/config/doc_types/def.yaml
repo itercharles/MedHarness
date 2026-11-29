@@ -78,12 +78,12 @@ lifecycle:
     criteria:
     - id: description_complete
       name: Description complete
-      check_type: field_not_empty
+      check_type: field_written
       field: description
       required: true
     - id: steps_provided
       name: Steps to reproduce provided
-      check_type: field_not_empty
+      check_type: field_written
       field: steps_to_reproduce
       required: true
     - id: severity_set
@@ -108,7 +108,7 @@ lifecycle:
     criteria:
     - id: resolution_provided
       name: Resolution documented
-      check_type: field_not_empty
+      check_type: field_written
       field: resolution
       required: true
     label: Resolve

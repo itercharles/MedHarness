@@ -91,12 +91,12 @@ class TestAfterTheCRRecordsWhatItAffects:
         dhf = _make_dhf(tmp_path)
         srs = _srs(dhf)
         _write_cr(dhf, "CR-001", affected_items=[srs],
-                  implementation_notes="Plan.")
+                  implementation_notes="Follow the plan.")
         payload = _context(dhf, "CR-001")
         assert payload["scope"] == "affected"
         assert [it["id"] for it in payload["items"]] == [srs]
         assert payload["items"][0]["verification_criteria"] == "T1 passes"
-        assert payload["cr"]["implementation_notes"] == "Plan."
+        assert payload["cr"]["implementation_notes"] == "Follow the plan."
 
 
 def test_an_unknown_cr_says_so(tmp_path: Path) -> None:

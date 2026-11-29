@@ -147,6 +147,20 @@ def cr_in_develop_lacks_the_record(root: Path) -> None:
     check(not any("`affected_items`" in e for e in answer["errors"]), f"a recorded field is named: {answer['errors']}")
 
 
+def implementation_notes_that_say_nothing(root: Path) -> None:
+    edit(root, "CR-001", status="develop", affected_items=["SRS-001"])
+    results = _results(root, ("test_srs", "SRS-001", "passed"))
+    for text in ("x", "TODO", "see PR"):
+        edit(root, "CR-001", implementation_notes=text)
+        _, _, stderr = _tests(root, results)
+        _refused(root, "CR-001: `implementation_notes` is missing or says nothing", junit_paths=(results,))
+        check("FAIL [test-coverage] CR-001: `implementation_notes`" in stderr
+              and "Fix: medharness --dhf DHF item update CR-001" in stderr, f"stderr has no finding and fix: {stderr!r}")
+    _completed_cr(root)
+    edit(root, "CR-001", implementation_notes="x")
+    _reported(root, "`implementation_notes` is missing or says nothing")
+
+
 # --- SRS-003: an affected item or a CR the DHF does not have -------------------------------------
 
 def affected_item_absent(root: Path) -> None:
@@ -271,6 +285,8 @@ CASES = [
          every_incomplete_field_on_the_command_line, tools=()),
     Case("cr_in_develop_lacks_the_record", "SRS-002", ("T7",), verified_starter,
          cr_in_develop_lacks_the_record, tools=()),
+    Case("implementation_notes_that_say_nothing", "SRS-002", ("T8",), verified_starter,
+         implementation_notes_that_say_nothing, tools=()),
     Case("affected_item_absent", "SRS-003", ("T1",), verified_starter, affected_item_absent, tools=()),
     Case("cr_not_in_the_dhf", "SRS-003", ("T2",), verified_starter, cr_not_in_the_dhf, tools=()),
     Case("requirement_without_a_method", "SRS-004", ("T1",), verified_starter, requirement_without_a_method, tools=()),

@@ -34,7 +34,7 @@ def test_the_code_prompt_shows_how_a_python_test_claims_a_requirement(tmp_path: 
     scaffold_dhf(tmp_path)
     replace_placeholders(tmp_path, "Markers")
     CliRunner().invoke(main, ["--dhf", str(tmp_path / "DHF"), "item", "update", "CR-001", "--data",
-                              '{"implementation_notes": "Plan."}'])
+                              '{"implementation_notes": "Follow the plan."}'])
 
     result = CliRunner().invoke(main, ["--dhf", str(tmp_path / "DHF"), "build", "code", "--cr", "CR-001", "--prompt"])
 
