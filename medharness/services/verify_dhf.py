@@ -280,6 +280,11 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
             f"{update} {match.group(1)} --data '{{\"<field>\": \"<value>\"}}'" if match
             else "Correct the file the message names, then run `medharness verify dhf`.")
 
+    schema = results.get("schema") or {}
+    if schema.get("valid") and schema.get("item_count") == 0:
+        add("empty", "warning", "items", "The DHF has no items: nothing was checked.",
+            "create items with `medharness item create`, or start from the sample with `medharness init`.")
+
     trace = results.get("traceability") or {}
     for failure in (trace.get("required") or {}).get("failures", []):
         target = failure.get("target_type")

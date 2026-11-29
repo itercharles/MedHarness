@@ -260,6 +260,15 @@ def starter_chain_passes_strict(root: Path) -> None:
     _passes(root, "--strict")
 
 
+def empty_dhf_passes_saying_so(root: Path) -> None:
+    for item in (root / "DHF" / "items").rglob("*.yaml"):
+        item.unlink()
+    answer, stderr = _passes(root, "--strict")
+    check(any("The DHF has no items: nothing was checked." in w for w in answer["warnings"]),
+          f"no warning says nothing was checked: {answer['warnings']}")
+    check("WARN [empty] The DHF has no items" in stderr, f"stderr: {stderr!r}")
+
+
 def clean_scaffold_passes(root: Path) -> None:
     _, stderr = _passes(root)
     check("FAIL" not in stderr, f"stderr: {stderr[-400:]!r}")
@@ -296,4 +305,5 @@ CASES = [
     Case("healthy_dhf_reports_none", "SRS-041", ("T3",), as_init_writes_it, healthy_dhf_reports_none, tools=()),
     Case("starter_chain_passes_strict", "SRS-042", ("T1",), starter_text_kept, starter_chain_passes_strict, tools=()),
     Case("clean_scaffold_passes", "SRS-042", ("T2",), as_init_writes_it, clean_scaffold_passes, tools=()),
+    Case("empty_dhf_passes_saying_so", "SRS-042", ("T3",), as_init_writes_it, empty_dhf_passes_saying_so, tools=()),
 ]

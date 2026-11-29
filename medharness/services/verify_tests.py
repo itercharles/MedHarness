@@ -150,6 +150,8 @@ def ci_test_coverage_gate(
     warnings: list[str] = []
     covered = sum(r.get("covered", 0) for r in results)
     total = sum(r.get("total", 0) for r in results)
+    if cr_id is not None and total == 0:
+        warnings.append(f"{cr_id} changed no requirement that needs a test: no test result was checked.")
 
     # Coverage alone reads every requirement as one that should have a test. A
     # requirement verified by Inspection has none by design, and asking the two

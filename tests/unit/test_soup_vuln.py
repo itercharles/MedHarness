@@ -357,8 +357,10 @@ class TestVerifySoupCLI:
         dhf = _make_dhf(tmp_path)
         r = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
         assert r.exit_code == 0, r.output
-        payload = json.loads(r.output.splitlines()[0])
+        payload = json.loads(r.stdout.splitlines()[0])
         assert payload["passed"] is True
+        assert any("nothing was scanned" in w for w in payload["warnings"])
+        assert "nothing was scanned" in r.stderr
 
     @pytest.mark.dhf_links("SRS-051")
     @pytest.mark.dhf_testing("T1")

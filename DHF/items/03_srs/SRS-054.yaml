@@ -7,12 +7,12 @@ content: '`verify soup` shall pass when every SOUP item it queries has no vulner
   and the gate does not edit what it judges.'
 verification_criteria: The exit code is 0, `passed` is true and `summary` states the
   number of SOUP items and of those checked (`No SOUP items in DHF.` when there are
-  none). All checkable items go to osv.dev in one query. No SOUP item file is created
-  or changed, under --strict included.
+  none, with a warning that nothing was scanned). All checkable items go to osv.dev
+  in one query. No SOUP item file is created or changed, under --strict included.
 testing: 'T1: A SOUP item with no known vulnerability passes, with the count of items
   checked.
 
-  T2: A DHF with no SOUP items passes, saying so.
+  T2: A DHF with no SOUP items passes, warning that nothing was scanned.
 
   T3: Several items are looked up in one batch.
 

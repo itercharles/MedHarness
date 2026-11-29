@@ -1,6 +1,6 @@
 """`verify approval`: whether the approval log is sound and, for a release, signed by the roles that own it.
 
-Off until the project keeps `DHF/config/approvers.yaml`. The list guards itself: a change to
+Fails until the project keeps `DHF/config/approvers.yaml`: with no list, nothing could be checked. The list guards itself: a change to
 it must be approved by someone on the list as it was where the branch left the base.
 """
 
@@ -44,10 +44,11 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
             return gate_result(GATE, False, "The approvers list is gone.", errors=[
                 f"{rel_list} existed on this branch or at {since_ref} and is deleted: removing it would switch "
                 f"approvals off. Restore it."])
-        if release is not None:
-            return gate_result(GATE, False, "Approvals are not configured.", errors=[
-                f"Approvals are not configured: {rel_list} does not exist, so release {release} cannot be signed."])
-        return gate_result(GATE, True, "Approvals are not configured (no approvers.yaml): nothing checked.")
+        what = f"release {release} cannot be signed" if release is not None else "no approval can be checked"
+        return gate_result(GATE, False, "Approvals are not configured: nothing was checked.", errors=[
+            f"Approvals are not configured: {rel_list} does not exist, so {what}. Add it to sign releases "
+            f"(docs/ci.md, 'Signing a release'); a project that does not sign releases does not run this check, "
+            f"since approval during development is the review of the pull request."])
     if not standing.store.tracks_files:
         raise ApprovalError(git.FILES_IN_GIT.format(command=GATE, store=standing.store.store_type))
 

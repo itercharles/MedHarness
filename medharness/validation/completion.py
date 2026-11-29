@@ -238,7 +238,9 @@ def verified_items_close(root: Path) -> None:
 
 
 def nothing_affected_closes(root: Path) -> None:
-    _closes(root)
+    answer = _closes(root)
+    check(any("CR-001 changed no requirement that needs a test" in w for w in answer["warnings"]),
+          f"no warning says nothing was checked: {answer['warnings']}")
 
 
 def inspection_and_risk_items_need_no_test(root: Path) -> None:
