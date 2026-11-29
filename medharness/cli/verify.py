@@ -130,8 +130,9 @@ def register(main):
 
 
     @verify.command("impact")
-    @click.option("--cr", "cr_id", required=True, metavar="CR_ID",
-                  help="The CR whose record of its impact is checked against the branch.")
+    @click.option("--cr", "cr_id", default=None, metavar="CR_ID",
+                  help="The CR whose record of its impact is checked against the branch. "
+                       "Omitted, the command only decides whether the branch needs one.")
     @click.option("--since-ref", default=None, metavar="REF",
                   help="What the branch is compared against: its changes since it left this ref. "
                        "Default: the branch origin's HEAD points at, else origin/main. "
@@ -140,7 +141,7 @@ def register(main):
                   help="Also require a change to at least one file under PATH (repeatable). "
                        "Omitted, code is not required, so a design-only branch passes.")
     @click.pass_context
-    def verify_impact(ctx: click.Context, cr_id: str, since_ref: str | None, code_paths: tuple[str, ...]) -> None:
+    def verify_impact(ctx: click.Context, cr_id: str | None, since_ref: str | None, code_paths: tuple[str, ...]) -> None:
         """Check the CR's record of its impact against the items the branch changed.
 
         `impact_analysis` must be complete and evidenced (assumptions, anchors, every item
@@ -160,6 +161,9 @@ def register(main):
         This is the judgement `build plan` makes before it finishes. A CR that triage rejected
         has no design and is not checked. Compares the working tree, so it runs before anything
         is committed as well as in CI. Needs a reachable `--since-ref`.
+
+        Without `--cr`, it fails when the branch changes a DHF item (other than a CR or release) or a file
+        a MODULE's `paths` owns, since that change has to name its CR, and passes otherwise.
         """
         from medharness.services.verify_impact import verify_impact as run  # noqa: PLC0415
 
@@ -169,7 +173,8 @@ def register(main):
         for warning in payload.get("warnings") or []:
             click.echo(f"WARN [impact] {warning}", err=True)
         if payload["passed"]:
-            click.echo(f"PASS [impact] {cr_id}: its impact record holds for the branch.", err=True)
+            click.echo(f"PASS [impact] {payload['summary']}" if cr_id is None
+                       else f"PASS [impact] {cr_id}: its impact record holds for the branch.", err=True)
             return
         for finding in details(payload).get("findings", []):
             click.echo(f"FAIL [impact] {finding['field']}: {finding['issue']}", err=True)

@@ -48,6 +48,6 @@ OMISSIONS: list = [
 def test_a_seeded_omission_is_stopped(repo: Path, omit: Callable[[Path], None], gate: str | None) -> None:
     """Stopped by the gate whose job it is, not by a side effect of the seeding; a known miss by any gate at all."""
     omit(repo)
-    stopped = seeded.stopped_by(repo)
+    stopped = seeded.stopped_by(repo, names_cr=omit is not seeded.no_cr_named)
     assert stopped, f"{omit.__name__} passed every gate: {omit.__doc__}"
     assert gate is None or gate in stopped, f"{omit.__name__} was stopped by {sorted(stopped)}, not {gate}"

@@ -171,3 +171,38 @@ class TestTheWheelCarriesTheDefaults:
             and p.relative_to(_TEMPLATES_DIR).parts[:2] != ("github", "workflows")
         }
         assert source - packaged == set(), f"not in the wheel: {sorted(source - packaged)}"
+
+
+class TestEveryPullRequestIsChecked:
+    """`change-check` skips nothing: a branch with no CR still runs `verify impact`, without `--cr`."""
+
+    @staticmethod
+    def _steps() -> list[dict]:
+        import yaml  # noqa: PLC0415
+
+        job = yaml.safe_load(WORKFLOW_TEMPLATE.read_text())["jobs"]["change-check"]
+        assert job["if"] == "github.event_name == 'pull_request'", "a job condition skips branches that name no CR"
+        return job["steps"]
+
+    def test_impact_runs_with_and_without_a_cr(self) -> None:
+        impact = {s.get("if"): s["run"] for s in self._steps() if "verify impact" in s.get("run", "")}
+        assert "--cr" in impact["steps.cr.outputs.id != ''"]
+        assert "--cr" not in impact["steps.cr.outputs.id == ''"]
+
+    def test_the_title_must_carry_the_cr(self) -> None:
+        step = next(s for s in self._steps() if "pull_request.title" in str(s.get("env")))
+        assert step["if"] == "steps.cr.outputs.id != ''" and "exit 1" in step["run"]
+
+    @pytest.mark.parametrize("title, ok", [
+        ("CR-12: Scale the dose", True), ("develop/CR-12", True),
+        ("CR-123: another change", False), ("Scale the dose", False),
+    ])
+    def test_the_title_check_matches_the_whole_id(self, title: str, ok: bool) -> None:
+        step = next(s for s in self._steps() if "pull_request.title" in str(s.get("env")))
+        done = subprocess.run(["bash", "-c", step["run"]], env={"CR": "CR-12", "TITLE": title, "PATH": "/usr/bin:/bin"},
+                              capture_output=True, text=True)
+        assert (done.returncode == 0) is ok, done.stdout
+
+    def test_tests_wait_for_a_cr(self) -> None:
+        gated = [s for s in self._steps() if "verify tests" in s.get("run", "") or "test_command" in s.get("run", "")]
+        assert gated and all(s.get("if") == "steps.cr.outputs.id != ''" for s in gated)

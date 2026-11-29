@@ -1,10 +1,11 @@
-"""`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015).
+"""`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015, SRS-075).
 
-The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6.
+The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6, SRS-075 T5.
 """
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import yaml
@@ -58,6 +59,10 @@ def _review(root: Path, reviewed: list[str], changed: tuple[str, ...] = ()) -> N
 
 def _impact(root: Path, cr: str = "CR-001", since: str = "main") -> tuple[int, dict, str]:
     return invoke(root, "verify", "impact", "--cr", cr, "--since-ref", since)
+
+
+def _impact_without_a_cr(root: Path) -> tuple[int, dict, str]:
+    return invoke(root, "verify", "impact", "--since-ref", "main")
 
 
 def _fails(root: Path, *needles: str) -> dict:
@@ -255,6 +260,50 @@ def unreachable_ref(root: Path) -> None:
     check(code == 1 and answer["errors"][0].startswith("diff_unavailable:"), f"exited {code}: {answer['errors']}")
 
 
+# --- SRS-075: a branch with no CR ---------------------------------------------------------------
+
+def _needs_a_cr(root: Path, *needles: str) -> None:
+    code, answer, _ = _impact_without_a_cr(root)
+    check(code == 1 and answer["passed"] is False, f"exited {code} with passed={answer['passed']}")
+    check(len(answer["errors"]) == 1 and all(n in answer["errors"][0] for n in ("names no CR", *needles)),
+          f"errors: {answer['errors']}")
+
+
+def _needs_no_cr(root: Path) -> None:
+    code, answer, _ = _impact_without_a_cr(root)
+    check(code == 0 and answer["passed"] is True and answer["errors"] == [],
+          f"exited {code}; errors: {answer['errors']}")
+    check(answer["summary"] == "No change on this branch needs a CR.", f"summary: {answer['summary']}")
+
+
+def changed_item_needs_a_cr(root: Path) -> None:
+    edit(root, "SYS-001", content="Rewritten with no CR.")
+    _needs_a_cr(root, "SYS-001")
+
+
+def changed_owned_file_needs_a_cr(root: Path) -> None:
+    _needs_a_cr(root, "src/dose.py")
+
+
+def only_a_cr_needs_no_cr(root: Path) -> None:
+    edit(root, "CR-001", description="Reworded.")
+    _needs_no_cr(root)
+    shutil.copy(item_path(root, "CR-001"), item_path(root, "CR-001").with_name("REL-001.yaml"))
+    _needs_no_cr(root)
+
+
+def only_docs_and_lockfile_need_no_cr(root: Path) -> None:
+    for name in ("README.md", "uv.lock"):
+        (root / name).write_text("changed\n", encoding="utf-8")
+    _needs_no_cr(root)
+
+
+def code_no_module_owns_needs_no_cr(root: Path) -> None:
+    (root / "src").mkdir()
+    (root / "src" / "dose.py").write_text("DOSE = 3\n", encoding="utf-8")
+    _needs_no_cr(root)
+
+
 # --- SRS-015: a record that settles everything passes --------------------------------------------
 
 def complete_record_passes(root: Path) -> None:
@@ -320,6 +369,11 @@ CASES = [
     Case("reason_says_nothing", "SRS-013", ("T4",), sys_change, reason_says_nothing),
     Case("cr_not_in_the_dhf_for_impact", "SRS-014", ("T1",), sys_change, cr_not_in_the_dhf),
     Case("unreachable_ref_for_impact", "SRS-014", ("T2",), sys_change, unreachable_ref),
+    Case("changed_item_needs_a_cr", "SRS-075", ("T1",), item_branch, changed_item_needs_a_cr),
+    Case("changed_owned_file_needs_a_cr", "SRS-075", ("T2",), code_change, changed_owned_file_needs_a_cr),
+    Case("only_a_cr_or_release_needs_no_cr", "SRS-075", ("T3",), item_branch, only_a_cr_needs_no_cr),
+    Case("only_docs_and_lockfile_need_no_cr", "SRS-075", ("T4",), item_branch, only_docs_and_lockfile_need_no_cr),
+    Case("code_no_module_owns_needs_no_cr", "SRS-075", ("T4",), item_branch, code_no_module_owns_needs_no_cr),
     Case("complete_record_passes", "SRS-015", ("T1",), sys_change, complete_record_passes),
     Case("reviewing_dependents_settles_them", "SRS-015", ("T2",), sys_change, reviewing_dependents_settles_them),
     Case("reviewing_or_changing_what_a_file_reaches", "SRS-015", ("T3",), code_change,

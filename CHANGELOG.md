@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.88.0] — 2026-11-29
+
+Every pull request that changes the DHF names its change request. Breaking for a CI that ran PRs without one.
+
+### Changed
+- **`verify impact` without `--cr`** decides whether the branch needs a CR. It fails when the branch changes a DHF item other than a CR or REL (a SOUP item counts) or a file a MODULE's `paths` owns, naming them; it passes otherwise. With `--cr` nothing changes. Design: `docs/reviews/2026-11-29-n1-pr-names-its-cr-design.md`.
+- **The CI recipe's `change-check` checks every pull request.** A branch that names no CR runs `verify impact` without `--cr`, where before it was skipped, so a PR from `fix-typo` could rewrite a requirement unchecked. A branch that names one must also carry the CR ID in the PR title, as a whole word: a squash merge commits the title to `main`, and that is how history says which CR a commit belongs to. `docs/ci.md` recommends squash merges.
+- The `AGENTS.md` that `init` writes tells the agent to work on `develop/CR-NNN` and start the PR title with `CR-NNN:`.
+- SRS-075 records the rule; the seeded-omission set stops 12 of 15; `build validation` covers 186 points.
+
 ## [0.87.0] — 2026-11-29
 
 ### Added

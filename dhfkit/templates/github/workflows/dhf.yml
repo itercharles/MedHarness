@@ -44,12 +44,25 @@ jobs:
       - run: pip install medharness=={{medharness_version}}
 
       # The CR is named by the branch: design/CR-012, develop/CR-012, cr/CR-012.
-      # A branch that does not end in one is not a change request and is not checked.
+      # A branch that does not end in one names none, and is still checked below.
       - name: Find the change request
         id: cr
         env:
           BRANCH: ${{ github.head_ref }}
         run: echo "id=$(echo "$BRANCH" | grep -oE 'CR-[0-9]+$' || true)" >> "$GITHUB_OUTPUT"
+
+      # A squash merge commits the PR title to main, so the CR ID in it is how
+      # main's history says which change request a commit belongs to.
+      - name: The pull request title names the change request
+        if: steps.cr.outputs.id != ''
+        env:
+          CR: ${{ steps.cr.outputs.id }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$TITLE" | grep -qwF "$CR"; then
+            echo "::error::Start the pull request title with '$CR: ' - the squash commit on main carries the title."
+            exit 1
+          fi
 
       - name: Impact record against the branch
         if: steps.cr.outputs.id != ''
@@ -57,6 +70,13 @@ jobs:
           CR: ${{ steps.cr.outputs.id }}
           BASE: ${{ github.base_ref }}
         run: medharness --dhf DHF verify impact --cr "$CR" --since-ref "origin/$BASE"
+
+      # With no CR, this fails a branch that changes a DHF item or a file a module owns.
+      - name: A branch with no change request changes no DHF
+        if: steps.cr.outputs.id == ''
+        env:
+          BASE: ${{ github.base_ref }}
+        run: medharness --dhf DHF verify impact --since-ref "origin/$BASE"
 
       - name: Run the tests
         if: steps.cr.outputs.id != ''

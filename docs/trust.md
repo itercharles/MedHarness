@@ -9,7 +9,7 @@ An agent can write a change request, its impact analysis and its code. This page
 
 The checks are ordinary code, not a model: the same DHF and the same branch give the same result, every time. An AI stage proposes; a check compares what it proposed with the repository. Code checks what code can check, and puts the rest in front of the reviewer.
 
-- `verify impact` compares what the branch changed with what the CR says. The items changed must be exactly the CR's `affected_items`. Every item that depends on a changed item, and every item whose module owns a changed file, must be changed or listed in `reviewed_items`. A changed file no module owns fails. Risk items linked to a change must be in `affected_risk_items`. The `impact_analysis` must be complete and name only items that exist. When an item of a type changes, the dimension that type belongs to (product, requirements, architecture, risk, SOUP) must say `required` and list it. No reason or evidence may be a placeholder or shorter than three words.
+- `verify impact` compares what the branch changed with what the CR says, and a branch that changes the DHF must name a CR. The items changed must be exactly the CR's `affected_items`. Every item that depends on a changed item, and every item whose module owns a changed file, must be changed or listed in `reviewed_items`. A changed file no module owns fails. Risk items linked to a change must be in `affected_risk_items`. The `impact_analysis` must be complete and name only items that exist. When an item of a type changes, the dimension that type belongs to (product, requirements, architecture, risk, SOUP) must say `required` and list it. No reason or evidence may be a placeholder or shorter than three words.
 - `verify tests` compares each requirement with the JUnit results. A requirement needs a passing test linked to it, a test must link to something real, and a test must claim only test points its requirement declares. With `--cr`, it asks this only of the items that CR changed, and the CR's `implementation_notes` must say something: not a placeholder, at least three words.
 
 Both read links and `paths` that the project wrote. A link nobody created cannot be seen by any check, so what a check can catch depends on the project's own traceability links and on its MODULE `paths` ([what `verify impact` reads](configuration.md#what-verify-impact-reads)).
@@ -19,7 +19,7 @@ Both read links and `paths` that the project wrote. A link nobody created cannot
 One honest change request passes every gate. Each row leaves one thing out of it, the way an agent might. The table is generated from the seeded-omission test (`tests/integration/test_seeded_omissions_are_stopped.py`); the same set runs on your machine with [`build validation`](adopting.md#validating-your-installation).
 
 <!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
-The seeded-omission set stops 11 of 14 ways of leaving something out of a change.
+The seeded-omission set stops 12 of 15 ways of leaving something out of a change.
 <!-- END GENERATED: seeded-count -->
 
 <!-- BEGIN GENERATED: seeded-table — python scripts/generate_interface.py -->
@@ -35,6 +35,7 @@ The seeded-omission set stops 11 of 14 ways of leaving something out of a change
 | The CR says SWDD-001 changes; the branch leaves it alone. | Stopped by `verify impact` |
 | SYS-001 changed, and the record says the change has no requirements impact. | Stopped by `verify impact` |
 | Every reason in the record is TODO. | Stopped by `verify impact` |
+| The honest change, on a branch that names no CR. | Stopped by `verify impact` |
 | The test that verified SYS-001 is gone from the results. | Stopped by `verify tests` |
 | SYS-001 now requires something new; its test points are what they were. | **Not stopped:** test_points_unchanged warns, it does not stop |
 | The code now rounds the dose; a new way to under-dose, and the risk dimension says not_required. | **Not stopped:** a hazard linked to nothing has no way in |

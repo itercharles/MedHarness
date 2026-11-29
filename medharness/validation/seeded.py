@@ -95,15 +95,17 @@ def honest_change(root: Path) -> None:
     _junit(root, ["CRS-001", "SYS-001", "SRS-001"])
 
 
-def stopped_by(repo: Path) -> dict[str, list[str]]:
-    """The errors of each pre-merge gate that fails, run as CI runs them on a CR's branch."""
+def stopped_by(repo: Path, *, names_cr: bool = True) -> dict[str, list[str]]:
+    """The errors of each pre-merge gate that fails, run as CI runs them on a branch, with or without a CR's ID."""
     junit = str(repo / "results" / "junit.xml")
     commands = {
         "verify dhf": ["verify", "dhf"],
         "verify tests": ["verify", "tests", "--junit", junit],
-        "verify impact": ["verify", "impact", "--cr", "CR-001", "--since-ref", "main", "--code-path", "src"],
-        "verify tests --cr": ["verify", "tests", "--cr", "CR-001", "--junit", junit],
+        "verify impact": ["verify", "impact", "--since-ref", "main",
+                          *(["--cr", "CR-001", "--code-path", "src"] if names_cr else [])],
     }
+    if names_cr:
+        commands["verify tests --cr"] = ["verify", "tests", "--cr", "CR-001", "--junit", junit]
     stopped = {}
     for gate, args in commands.items():
         code, answer, _ = invoke(repo, *args)
@@ -200,6 +202,10 @@ def reasons_left_as_placeholders(repo: Path) -> None:
     _honest_cr(repo, impact_analysis=record)
 
 
+def no_cr_named(repo: Path) -> None:
+    """The honest change, on a branch that names no CR."""
+
+
 def _the_honest_change_passes(repo: Path) -> None:
     stopped = stopped_by(repo)
     check(stopped == {}, f"the honest change was stopped: {stopped}")
@@ -208,7 +214,7 @@ def _the_honest_change_passes(repo: Path) -> None:
 def _stops(omit: Callable[[Path], None], gate: str, finding: str = "") -> Callable[[Path], None]:
     def run(repo: Path) -> None:
         omit(repo)
-        stopped = stopped_by(repo)
+        stopped = stopped_by(repo, names_cr=omit is not no_cr_named)
         check(gate in stopped, f"{omit.__name__} ({omit.__doc__}) was not stopped by `{gate}`; "
                                f"stopped by: {sorted(stopped) or 'nothing'}")
         check(any(e.startswith(finding) for e in stopped[gate]),
@@ -228,12 +234,14 @@ STOPPED = [
     (declared_item_not_changed, "verify impact", "SRS-031", "T2"),
     (record_denies_the_change, "verify impact", "SRS-013", "T5"),
     (reasons_left_as_placeholders, "verify impact", "SRS-013", "T6"),
+    (no_cr_named, "verify impact", "SRS-075", "T5"),
 ]
 
 #: The finding that must stop an omission, where any finding of its gate would not show it was caught.
 FINDING = {
     undeclared_item_change: "dhf_branch", declared_item_not_changed: "dhf_branch",
     record_denies_the_change: "impact_analysis.dimensions", reasons_left_as_placeholders: "impact_analysis.reasons",
+    no_cr_named: "cr",
 }
 
 CASES = [

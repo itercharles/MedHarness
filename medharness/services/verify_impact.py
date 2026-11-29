@@ -12,10 +12,11 @@ from pathlib import Path
 
 from dhfkit.store import open_store
 from medharness.services import design_validation, git
+from medharness.services.impact import owns, module_reach
 from medharness.services.envelope import envelope_from
 
 
-def _failed(cr_id: str, since_ref: str, summary: str, field: str, issue: str, fix: str) -> dict:
+def _failed(cr_id: str | None, since_ref: str, summary: str, field: str, issue: str, fix: str) -> dict:
     return envelope_from("verify impact", {
         "cr_id": cr_id, "since_ref": since_ref, "passed": False, "summary": summary,
         "errors": [f"{field}: {issue}"], "findings": [{"field": field, "issue": issue, "fix": fix}],
@@ -71,16 +72,57 @@ def judge_branch(
     return findings
 
 
-def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str, *, since_ref: str | None = None,
+_NAME_THE_CR = ("Name the CR this belongs to: run on a branch ending in its ID (develop/CR-NNN) and pass "
+                "--cr CR-NNN, or open one with `medharness item create --type CR`.")
+
+
+def _needing_a_cr(store, repo_root: Path, dhf_path: Path, since_ref: str) -> tuple[list[str], list[str]]:
+    """The items and the module-owned files the branch changes, which a CR has to account for."""
+    exempt = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "release")}
+    changes = git.collect_dhf_item_changes(repo_root, since_ref, dhf_path)
+    items = sorted({uid for bucket in changes.values() for uid in bucket
+                    if (dt := store.config.doc_type_of(uid)) is None or dt.code not in exempt})
+    owned = [e for m in module_reach(store.list_items(), store.config).values() for e in m["paths"]]
+    files = [path for path in git.collect_code_changes(repo_root, since_ref, dhf_path)
+             if any(owns(e, path) for e in owned)]
+    return items, files
+
+
+def _list(names: list[str], limit: int = 5) -> str:
+    return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
+
+
+def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -> dict:
+    try:
+        items, files = _needing_a_cr(store, repo_root, dhf_path, since_ref)
+    except git.DiffUnavailable as exc:
+        return _failed(None, since_ref, f"Could not read the diff against {since_ref}.", "diff_unavailable",
+                       f"Could not diff against {since_ref}: {exc}.",
+                       f"Fetch it (`git fetch origin main`), or pass --since-ref with a ref that exists here. "
+                       f"A shallow clone or a repo with no remote has no {since_ref}.")
+    if not items and not files:
+        return envelope_from("verify impact", {
+            "cr_id": None, "since_ref": since_ref, "passed": True,
+            "summary": "No change on this branch needs a CR.", "errors": [],
+        })
+    changed = "; ".join(part for part in (
+        f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)
+    return _failed(None, since_ref, f"The branch changes the DHF since {since_ref} and names no CR.",
+                   "cr", f"The branch changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR)
+
+
+def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_ref: str | None = None,
                   code_paths: tuple[str, ...] = ()) -> dict:
     since_ref = git.resolve_since_ref(repo_root, since_ref)
     store = open_store(dhf_path)
     if not store.tracks_files:
         return envelope_from("verify impact", {
             "cr_id": cr_id, "since_ref": since_ref, "passed": False,
-            "summary": f"{cr_id}: the items are not files in Git, so there is no diff to check.",
+            "summary": f"{cr_id or 'the branch'}: the items are not files in Git, so there is no diff to check.",
             "errors": [git.FILES_IN_GIT.format(command="verify impact", store=store.store_type)],
         })
+    if cr_id is None:
+        return _verify_without_cr(repo_root, dhf_path, since_ref, store)
     cr_item = store.get_item(cr_id)
     if cr_item is None:
         return _failed(cr_id, since_ref, f"{cr_id}: not in the DHF.", "cr_item",

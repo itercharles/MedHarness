@@ -147,7 +147,7 @@ class TestVerifyArguments:
         assert _run(project, "verify", "dhf", "--nope").exit_code == 2
 
     def test_a_missing_required_option_is_a_usage_error(self, project: Path) -> None:
-        assert _run(project, "verify", "impact").exit_code == 2
+        assert _run(project, "build", "plan").exit_code == 2
 
     def test_tests_for_an_unknown_cr_fail_with_json(self, project: Path) -> None:
         result = _run(project, "verify", "tests", "--cr", "CR-999")

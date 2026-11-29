@@ -1,0 +1,24 @@
+id: SRS-075
+title: verify impact without a CR refuses a branch that changes the DHF
+risk: high
+content: '`verify impact` run without `--cr` shall fail when the branch, uncommitted
+  work included, changes a DHF item whose type is not a change request or a release,
+  or a file that a MODULE''s `paths` owns, and shall pass otherwise, so that a change
+  to the DHF is never merged without naming the CR it belongs to.'
+verification_criteria: Without `--cr` the exit code is 1 and `errors` holds one `cr`
+  finding naming the changed items and files, with the fix of naming the CR, when
+  the branch changes such an item or file. The exit code is 0 and the summary says
+  no change needs a CR when the branch changes only CR or release items, files no
+  module owns, or code while no module declares `paths`.
+testing: 'T1: A changed item fails, naming it.
+
+  T2: A changed file that a module owns fails, naming it.
+
+  T3: A branch that changes only a CR or a release item passes.
+
+  T4: A branch that changes only docs, a lockfile or code no module owns passes.
+
+  T5: Seeded on a real repository: the honest change on a branch that names no CR
+  is stopped.'
+verification_method:
+- Test

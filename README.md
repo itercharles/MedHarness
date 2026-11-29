@@ -44,7 +44,7 @@ names the item and the field to fix.
 
 The AI's analysis is not trusted: it is checked by code, which gives the same result for the same input.
 <!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
-The seeded-omission set stops 11 of 14 ways of leaving something out of a change.
+The seeded-omission set stops 12 of 15 ways of leaving something out of a change.
 <!-- END GENERATED: seeded-count -->
 The three it misses: test points left unchanged (a warning only), a new hazard linked to nothing,
 and a verifying test weakened. What each check compares, and what the reviewer reads in every

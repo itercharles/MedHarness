@@ -15,6 +15,7 @@ A change to what the product does is not finished until its DHF is.
 
 - **Start a change:** `medharness item create --type CR --data '{"title": "…", "description": "…"}'`,
   then `medharness item transition CR-NNN design`.
+- **Name it:** work on a branch `develop/CR-NNN` and start the pull request title with `CR-NNN:`.
 - **Design it:** run `medharness build plan --cr CR-NNN --prompt` and do what it says. Then show the user
   the design and wait for their approval before any code is written.
 - **Build it:** run `medharness build code --cr CR-NNN --prompt` and do what it says.
