@@ -1,6 +1,6 @@
 """`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015).
 
-The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2, SRS-010 T4, SRS-011 T3 and SRS-012 T3.
+The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6.
 """
 
 from __future__ import annotations
@@ -10,9 +10,8 @@ from pathlib import Path
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, edit, git, item_path, starter
+from medharness.validation.project import commit_base, dimensions, edit, git, item_path, starter
 
-DIMENSIONS = ("product", "requirements", "architecture", "risk", "soup", "test", "regulatory", "security", "usability")
 REVIEWED = ["CRS-001", "SRS-001", "SYSARCH-001", "RCM-001"]
 
 
@@ -20,9 +19,9 @@ def _analysis(anchors: list[str], unchanged: list[str]) -> dict:
     return {
         "assumptions": ["the request means what it says"],
         "anchors": [{"id": uid, "evidence": "named in the request"} for uid in anchors],
-        "unchanged": [{"id": uid, "reason": "still holds"} for uid in unchanged],
+        "unchanged": [{"id": uid, "reason": "still holds after the change"} for uid in unchanged],
         "created": [],
-        "dimensions": [{"dimension": d, "verdict": "not_required", "reason": "no effect", "items": []} for d in DIMENSIONS],
+        "dimensions": dimensions(*anchors, *unchanged),
     }
 
 
@@ -51,8 +50,10 @@ def code_change(root: Path) -> None:
     _review(root, [])
 
 
-def _review(root: Path, reviewed: list[str]) -> None:
-    edit(root, "CR-001", reviewed_items=reviewed, impact_analysis=_analysis([], reviewed))
+def _review(root: Path, reviewed: list[str], changed: tuple[str, ...] = ()) -> None:
+    record = _analysis([], reviewed)
+    record["dimensions"] = dimensions(*changed, *reviewed)
+    edit(root, "CR-001", reviewed_items=reviewed, impact_analysis=record)
 
 
 def _impact(root: Path, cr: str = "CR-001", since: str = "main") -> tuple[int, dict, str]:
@@ -224,6 +225,26 @@ def unsettled_anchor(root: Path) -> None:
     _fails(root, "anchor UC-001 is neither changed nor in `reviewed_items`")
 
 
+def dimension_denies_the_change(root: Path) -> None:
+    record = _analysis(["SYS-001"], REVIEWED)
+    record["dimensions"] = dimensions(*REVIEWED)
+    edit(root, "CR-001", impact_analysis=record)
+    _fails(root, "SYS-001 changed, but dimension 'requirements' does not list it")
+    record["dimensions"] = dimensions()
+    edit(root, "CR-001", impact_analysis=record)
+    _fails(root, "SYS-001 changed, but dimension 'requirements' says not_required")
+
+
+def reason_says_nothing(root: Path) -> None:
+    record = _analysis(["SYS-001"], REVIEWED)
+    record["anchors"][0]["evidence"] = "TODO"
+    record["unchanged"][0]["reason"] = "x"
+    record["dimensions"][-1]["reason"] = "no effect"
+    edit(root, "CR-001", impact_analysis=record)
+    _fails(root, "anchor SYS-001 `evidence` says nothing: 'TODO'", "unchanged CRS-001 `reason` says nothing: 'x'",
+           "dimension 'usability' `reason` says nothing: 'no effect'")
+
+
 def cr_not_in_the_dhf(root: Path) -> None:
     code, answer, _ = _impact(root, cr="CR-099")
     check(code == 1 and answer["errors"][0].startswith("cr_item:"), f"exited {code}: {answer['errors']}")
@@ -253,7 +274,7 @@ def reviewing_or_changing_what_a_file_reaches(root: Path) -> None:
     edit(root, "SWDD-001", content="Applies the new dose constant.")
     edit(root, "SRS-001", content="The dose constant is 2.")
     edit(root, "CR-001", affected_items=["SWDD-001", "SRS-001"])
-    _review(root, ["SYS-001", "CRS-001", "SYSARCH-001", "RCM-001"])
+    _review(root, ["SYS-001", "CRS-001", "SYSARCH-001", "RCM-001"], changed=("SRS-001",))
     _passes(root)
 
 
@@ -295,6 +316,8 @@ CASES = [
     Case("rejected_cr_changing_code", "SRS-012", ("T2",), code_change, rejected_cr_changing_code),
     Case("no_impact_analysis", "SRS-013", ("T1",), sys_change, no_impact_analysis),
     Case("unsettled_anchor", "SRS-013", ("T2",), sys_change, unsettled_anchor),
+    Case("dimension_denies_the_change", "SRS-013", ("T3",), sys_change, dimension_denies_the_change),
+    Case("reason_says_nothing", "SRS-013", ("T4",), sys_change, reason_says_nothing),
     Case("cr_not_in_the_dhf_for_impact", "SRS-014", ("T1",), sys_change, cr_not_in_the_dhf),
     Case("unreachable_ref_for_impact", "SRS-014", ("T2",), sys_change, unreachable_ref),
     Case("complete_record_passes", "SRS-015", ("T1",), sys_change, complete_record_passes),

@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.83.0] — 2026-11-29
+
+The impact record has to agree with the branch and say something. Breaking for a record that did not.
+
+### Changed
+- **`verify impact` and `build plan` judge what the impact record says, not only its shape.** A changed item whose type belongs to a dimension (CRS and UC: product; SYS and SRS: requirements; SYSARCH: architecture; RISK and RCM: risk; SOUP: soup) fails the run unless that dimension says `required` and lists it. An assumption, evidence or reason that matches `placeholder_patterns` or has fewer than three words fails too. A record of nine `not_required` verdicts and `TODO` reasons passed before.
+- The Fix line for a malformed `impact_analysis` carries a complete example and the nine dimension names. `docs/ai-workflow.md` shows the shape.
+- The seeded-omission set has two more rows, both stopped: 11 of 14. `build validation` covers 180 points.
+- A design note, `docs/reviews/2026-11-21-impact-record-design.md`.
+
 ## [0.82.0] — 2026-11-20
 
 The interface cleaned up while nobody depends on it yet, input the tool ignored now refused, and a page on how far to trust the checks. Breaking.

@@ -22,6 +22,7 @@ from click.testing import CliRunner
 from medharness.cli import main
 from medharness.results import CodeReport, PlanReport
 from medharness.scaffold import replace_placeholders, scaffold_dhf
+from medharness.validation.project import dimensions
 
 FAKE = Path(__file__).resolve().parents[1] / "fixtures" / "fake_claude.py"
 MH = f"{shlex.quote(sys.executable)} -m medharness --dhf DHF"
@@ -81,11 +82,9 @@ def _impact(created=(), unchanged=(), anchors=()) -> dict:
     return {
         "assumptions": ["the issue means what it says"],
         "anchors": [{"id": uid, "evidence": "named in the issue"} for uid in anchors],
-        "unchanged": [{"id": uid, "reason": "still holds"} for uid in unchanged],
-        "created": [{"id": uid, "reason": "nothing covers it"} for uid in created],
-        "dimensions": [{"dimension": d, "verdict": "not_required", "reason": "no effect", "items": []}
-                       for d in ("product", "requirements", "architecture", "risk", "soup",
-                                 "test", "regulatory", "security", "usability")],
+        "unchanged": [{"id": uid, "reason": "still holds after the change"} for uid in unchanged],
+        "created": [{"id": uid, "reason": "no existing item covers it"} for uid in created],
+        "dimensions": dimensions(*anchors, *unchanged, *created),
     }
 
 
@@ -155,14 +154,14 @@ class TestBuildPlan:
         _git(project, "push", "-q", "origin", "HEAD:trunk")
         _git(project, "fetch", "-q", "origin")
         _git(project, "update-ref", "-d", "refs/remotes/origin/main")
-        _plan(tmp_path, design=[{"run": DESIGN}, {"run": DESIGN}, {"run": []}],
-              design_review=[{"run": [APPROVED_REVIEW]}])
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
 
         by_default = _report(_run("build", "plan", "--cr", "CR-001"))
         assert any(e["field"] == "changed_items" and "origin/main" in e["issue"] for e in by_default["errors"])
 
         _git(project, "checkout", "-q", "--", ".")
         _git(project, "clean", "-fdq", "--", "DHF", "docs")
+        (project.parent / "calls.jsonl").unlink()
         result = _run("build", "plan", "--cr", "CR-001", "--since-ref", "origin/trunk")
         report = _report(result)
         assert result.exit_code == 0, result.stderr
