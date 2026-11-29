@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.92.0] — 2026-11-29
+
+Every error and warning of a `verify` command starts with the thing to fix. Breaking for anything that matched the old prefixes.
+
+### Changed
+- **One rule for the start of a `verify` message:** `<subject>: <sentence>`. The subject is an item ID, a file path, `release VERSION`, or one word for what was checked: `approvals`, `branch`, `chains`, `code`, `config`, `coverage`, `diff`, `items`, `junit`, `links`, `osv`, `schema` or `soup`. Internal codes no longer lead what people read: `dhf_branch: … CR-001 does not list them` is now `CR-001: the branch changes …, which it does not list in affected_items`; `impact.SRS-001: SRS-001 depends on …` is now `SRS-001: depends on …`; `SYS->SRS: 1 uncovered` is now `coverage: 1 SYS has no SRS (SYS-003)`. The subject is stable; the sentence is prose and may change. `docs/interface.md` states the rule. Design: `docs/reviews/2026-11-29-i21-error-format-design.md`.
+- A guard runs every `verify` command and checks each message against the rule, and every validation case checks the verify answers it reads.
+- The seeded-omission check confirms which check fired by a phrase of its finding rather than an internal code.
+- Eleven SRS items that quoted old messages now quote the new ones.
+
 ## [0.91.0] — 2026-11-29
 
 ### Added
