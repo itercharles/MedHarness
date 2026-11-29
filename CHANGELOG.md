@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.86.0] — 2026-11-29
+
+Install it the way you like, and the tutorial shows what you will actually see.
+
+### Changed
+- The PyPI description says what the tool is: "Change-control gate for AI-written medical-device software (IEC 62304)".
+- The README's Quick start names `pipx install medharness`, and `uvx medharness` to run it without installing; both checked against the published package.
+- `docs/tutorial.md` shows the `test_points_unchanged` warning that every run prints, and says it does not block.
+- `verify tests` with no JUnit evidence ends its Fix with the command to rerun.
+
 ## [0.85.0] — 2026-11-29
 
 A ten-minute tutorial, and `verify tests` says how to fix what it refuses.

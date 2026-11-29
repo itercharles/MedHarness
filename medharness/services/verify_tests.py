@@ -65,7 +65,7 @@ def ci_test_coverage_gate(
         )
         missing = methods["missing_method"]
         missing_findings = [_missing_method(g["id"], dhf) for g in missing] if strict else []
-        no_evidence = _no_evidence_finding(junit_given)
+        no_evidence = _no_evidence_finding(junit_given, dhf, cr_id)
         # Missing evidence still fails: this gate's job is to confirm the tests
         # ran and passed, and it cannot. The method check is extra, not a
         # replacement — reporting FAIL on stderr while exiting 0 was the bug
@@ -235,14 +235,17 @@ def ci_test_coverage_gate(
     )
 
 
-def _no_evidence_finding(junit_given: tuple[Path, ...]) -> dict:
+def _no_evidence_finding(junit_given: tuple[Path, ...], dhf: str, cr_id: str | None) -> dict:
     error = (f"No JUnit XML found under {', '.join(str(p) for p in junit_given)}." if junit_given
              else "No JUnit files found — pass --junit.")
+    rerun = (f"medharness --dhf {dhf} verify tests --cr {cr_id} --junit test-results" if cr_id
+             else f"medharness --dhf {dhf} verify tests --junit test-results")
     return {"error": error,
             "fix": "Run the tests with JUnit output (pytest: `pytest --junit-xml=test-results/junit.xml`) and "
                    "pass that file or directory with --junit. Link a test to a requirement with "
                    "`@pytest.mark.dhf_links(\"SRS-001\")` (pytest, with the plugin MedHarness installs), "
-                   "the JUnit property `medharness.links`, or `@links:SRS-001` in the test name."}
+                   "the JUnit property `medharness.links`, or `@links:SRS-001` in the test name. "
+                   f"Then rerun: `{rerun}`."}
 
 
 def _closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:

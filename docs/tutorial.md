@@ -1,7 +1,6 @@
 # Ten-minute tutorial
 
-Change one requirement, watch `verify impact` refuse it, and fix what it names until it
-passes. No AI, no CI: the check is plain code on your machine.
+Change one requirement, watch `verify impact` refuse it, and fix what it names until it passes. No AI, no CI.
 
 ## Set up
 Python 3.11 or newer, and git. `init` writes `DHF/` with a sample item of each type, so
@@ -67,14 +66,15 @@ EOF
 ```bash
 medharness item update CR-002 --data '{"reviewed_items": ["SYS-001"]}'
 ```
-
 ## It passes
 ```bash
 medharness verify impact --cr CR-002 --since-ref main
 ```
 ```text
+WARN [impact] test_points_unchanged: SRS-001 changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
 PASS [impact] CR-002: its impact record holds for the branch.
 ```
+The `WARN` (it was there on the first run too) reminds you that the requirement's test points may need to follow the change; it does not block.
 
-Next: the AI stages write this record for you: [ai-workflow.md](ai-workflow.md). The checks on
-every pull request: [ci.md](ci.md). How far to trust them: [trust.md](trust.md).
+Next: the AI stages write this record for you: [ai-workflow.md](ai-workflow.md). The checks on every pull
+request: [ci.md](ci.md). How far to trust them: [trust.md](trust.md).
