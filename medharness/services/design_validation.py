@@ -12,6 +12,7 @@ Checks:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -396,13 +397,32 @@ DIMENSIONS = ("product", "requirements", "architecture", "risk", "soup",
               "test", "regulatory", "security", "usability")
 VERDICTS = ("required", "not_required", "follow_up")
 _IA_KEYS = ("assumptions", "anchors", "unchanged", "created", "dimensions")
-_IA_FIX = ("medharness --dhf {dhf} item update {cr} --data "
-           "'{{\"impact_analysis\": {{\"assumptions\": [], \"anchors\": [], \"unchanged\": [], "
-           "\"created\": [], \"dimensions\": [...]}}}}' (shape in the `build plan` prompt)")
+_IA_FIX = ("medharness --dhf {dhf} item update {cr} --data '{{\"impact_analysis\": {{"
+           "\"assumptions\": [\"how an ambiguity in the CR was resolved\"], "
+           "\"anchors\": [{{\"id\": \"SRS-001\", \"evidence\": \"the test or text that shows the change lands here\"}}], "
+           "\"unchanged\": [{{\"id\": \"SYS-001\", \"reason\": \"why it still holds after the change\"}}], "
+           "\"created\": [], "
+           "\"dimensions\": [{{\"dimension\": \"requirements\", \"verdict\": \"required\", "
+           "\"reason\": \"what the change does to this dimension\", \"items\": [\"SRS-001\"]}}, ...]}}}}' "
+           "— all nine dimensions once each (" + ", ".join(DIMENSIONS) + "), verdict one of "
+           + ", ".join(VERDICTS))
+# The dimension an item type belongs to, by the type's role; a dimension with no type stays the reviewer's.
+_ROLE_DIMENSION = {
+    "customer_requirement": "product", "use_case": "product",
+    "system_requirement": "requirements", "software_requirement": "requirements",
+    "architecture": "architecture",
+    "risk": "risk", "risk_control": "risk",
+    "soup": "soup",
+}
+_MIN_WORDS = 3
 
 
 def _text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _says_nothing(text: str, placeholders: list[re.Pattern]) -> bool:
+    return len(text.split()) < _MIN_WORDS or any(p.search(text) for p in placeholders)
 
 
 def _entries(ia: dict, key: str) -> list[dict]:
@@ -520,6 +540,30 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
     def role(uid: str) -> str:
         doc_type = config.doc_type_of(uid)
         return (doc_type.role if doc_type else None) or ""
+
+    by_dimension = {d.get("dimension"): d for d in dimensions}
+    for uid in changed:
+        name = _ROLE_DIMENSION.get(role(uid))
+        entry = by_dimension.get(name)
+        if entry is None:
+            continue
+        if entry.get("verdict") != "required":
+            err("dimensions", f"{uid} changed, but dimension '{name}' says {entry.get('verdict')}.",
+                f"Set '{name}' to required, say what the change does to it, and list {uid} in its `items`.")
+        elif uid not in (entry.get("items") or []):
+            err("dimensions", f"{uid} changed, but dimension '{name}' does not list it in `items`.",
+                f"Add {uid} to the `items` of '{name}'.")
+
+    placeholders = [re.compile(p, re.IGNORECASE) for p in config.placeholder_patterns]
+    texts = [(f"assumptions[{i}]", t) for i, t in enumerate(ia.get("assumptions") or [])]
+    texts += [(f"anchor {e['id']} `evidence`", e.get("evidence")) for e in anchors]
+    texts += [(f"{key} {e['id']} `reason`", e.get("reason"))
+              for key, entries in (("unchanged", unchanged), ("created", created_entries)) for e in entries]
+    texts += [(f"dimension '{d.get('dimension')}' `reason`", d.get("reason")) for d in dimensions]
+    for where, text in texts:
+        if _text(text) and _says_nothing(text, placeholders):
+            err("reasons", f"{where} says nothing: {text.strip()!r}.",
+                f"Write what you found, in at least {_MIN_WORDS} words; a placeholder is not a reason.")
 
     # Only a changed requirement can stop its parent holding; a design item does not
     # change the requirements it designs.

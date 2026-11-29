@@ -27,6 +27,23 @@ def edit(repo: Path, uid: str, **fields) -> None:
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
 
 
+_DIMENSION_OF = {"CRS": "product", "UC": "product", "SYS": "requirements", "SRS": "requirements",
+                 "SYSARCH": "architecture", "RISK": "risk", "RCM": "risk", "SOUP": "soup"}
+DIMENSIONS = ("product", "requirements", "architecture", "risk", "soup", "test", "regulatory", "security", "usability")
+
+
+def dimensions(*ids: str) -> list[dict]:
+    """All nine dimensions of an honest record: those the starter items in ``ids`` belong to are required."""
+    touched: dict[str, list[str]] = {}
+    for uid in ids:
+        if name := _DIMENSION_OF.get(uid.rsplit("-", 1)[0]):
+            touched.setdefault(name, []).append(uid)
+    return [{"dimension": d, "verdict": "required", "reason": f"the change reaches {', '.join(touched[d])}",
+             "items": touched[d]} if d in touched else
+            {"dimension": d, "verdict": "not_required", "reason": "the change does not reach it", "items": []}
+            for d in DIMENSIONS]
+
+
 def keep_the_starter_text(dhf: Path) -> None:
     """Opt a project out of the placeholder check, as a project may in `global.yaml`.
 

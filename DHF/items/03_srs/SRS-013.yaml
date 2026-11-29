@@ -1,17 +1,31 @@
 id: SRS-013
-title: verify impact refuses an impact record that is missing or names an anchor nobody
-  settled
+title: verify impact refuses an impact record that is missing, contradicts the branch
+  or says nothing
 risk: high
-content: '`verify impact` shall fail a change request whose `impact_analysis` is absent,
-  or names an anchor that the branch neither changed nor the CR reviewed, so that
-  the record of what a change was grounded in is complete and acted upon.'
-verification_criteria: The exit code is 1, `passed` is false and `errors` begins with
-  `impact_analysis` for an absent record, or states that the anchor is neither changed
-  nor in `reviewed_items`.
+content: '`verify impact` shall fail a change request whose `impact_analysis` is absent;
+  names an anchor that the branch neither changed nor the CR reviewed; marks a dimension
+  other than `required`, or leaves out of its `items`, an item the branch changed
+  whose type belongs to that dimension; or gives an assumption, evidence or reason
+  that matches a placeholder pattern or has fewer than three words, so that the record
+  of what a change was grounded in agrees with the branch and says something a reviewer
+  can check.'
+verification_criteria: The exit code is 1, `passed` is false, and an error under `impact_analysis`
+  names the absent record, the unsettled anchor, the changed item and its dimension,
+  or the text that says nothing.
 testing: 'T1: A CR with no `impact_analysis`: fails, naming it.
 
   T2: An anchor that is neither changed nor in `reviewed_items`: fails, naming the
-  anchor.'
+  anchor.
+
+  T3: SYS-001 changed and the requirements dimension does not list it, or says not_required:
+  fails, naming SYS-001 and the dimension.
+
+  T4: Evidence `TODO`, a reason `x` and a reason `no effect`: fails, quoting each.
+
+  T5: Seeded: the honest change with every dimension not_required is stopped by `verify
+  impact`.
+
+  T6: Seeded: the honest change with every reason TODO is stopped by `verify impact`.'
 verification_method:
 - Test
 type: SRS

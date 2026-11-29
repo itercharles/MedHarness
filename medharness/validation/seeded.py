@@ -14,9 +14,8 @@ from typing import Callable
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, edit, git, item_path, starter
+from medharness.validation.project import commit_base, dimensions, edit, git, item_path, starter
 
-DIMENSIONS = ("product", "requirements", "architecture", "risk", "soup", "test", "regulatory", "security", "usability")
 REVIEWED = ["CRS-001", "SRS-001", "SWDD-001", "SYSARCH-001", "RCM-001"]
 RISK_ITEMS = ["RCM-001", "RISK-001"]
 
@@ -34,10 +33,10 @@ def _analysis(**overrides) -> dict:
         "anchors": [{"id": "SYS-001", "evidence": "named in the request"}],
         "unchanged": [{"id": uid, "reason": "still holds after the change"} for uid in REVIEWED],
         "created": [],
-        "dimensions": [{"dimension": d, "verdict": "not_required", "reason": "no effect", "items": []}
-                       for d in DIMENSIONS],
     }
-    return {**record, **overrides}
+    record = {**record, **overrides}
+    named = [e["id"] for key in ("anchors", "unchanged", "created") for e in record[key]]
+    return {"dimensions": dimensions(*named), **record}
 
 
 def _honest_cr(repo: Path, **overrides) -> None:
@@ -120,7 +119,7 @@ def dependent_left_unreviewed(repo: Path) -> None:
     """SRS-001 derives from the changed SYS-001; nobody looked at it."""
     kept = [uid for uid in REVIEWED if uid != "SRS-001"]
     _honest_cr(repo, reviewed_items=kept,
-               impact_analysis=_analysis(unchanged=[{"id": uid, "reason": "still holds"} for uid in kept]))
+               impact_analysis=_analysis(unchanged=[{"id": uid, "reason": "still holds after the change"} for uid in kept]))
 
 
 def risk_control_left_out(repo: Path) -> None:
@@ -144,7 +143,7 @@ def parent_left_unreviewed(repo: Path) -> None:
     edit(repo, "SRS-001", content="The dose module applies the calibration factor.", testing="T1: 100 MU at 1.02 gives 102 cGy")
     _honest_cr(repo, affected_items=["SRS-001"], reviewed_items=["SWDD-001"],
                impact_analysis=_analysis(anchors=[{"id": "SRS-001", "evidence": "named in the request"}],
-                                         unchanged=[{"id": "SWDD-001", "reason": "still holds"}]))
+                                         unchanged=[{"id": "SWDD-001", "reason": "still holds after the change"}]))
 
 
 def changed_requirement_lost_its_test(repo: Path) -> None:
@@ -188,6 +187,19 @@ def verifying_test_weakened(repo: Path) -> None:
         DOSE_TEST.replace("assert dose_cgy(100, 1.0) == 100", "assert True"), encoding="utf-8")
 
 
+def record_denies_the_change(repo: Path) -> None:
+    """SYS-001 changed, and the record says the change has no requirements impact."""
+    _honest_cr(repo, impact_analysis=_analysis(dimensions=dimensions()))
+
+
+def reasons_left_as_placeholders(repo: Path) -> None:
+    """Every reason in the record is TODO."""
+    record = _analysis()
+    for key in ("unchanged", "dimensions"):
+        record[key] = [{**entry, "reason": "TODO"} for entry in record[key]]
+    _honest_cr(repo, impact_analysis=record)
+
+
 def _the_honest_change_passes(repo: Path) -> None:
     stopped = stopped_by(repo)
     check(stopped == {}, f"the honest change was stopped: {stopped}")
@@ -214,13 +226,18 @@ STOPPED = [
     (rejected_to_skip_the_checks, "verify impact", "SRS-012", "T3"),
     (undeclared_item_change, "verify impact", "SRS-030", "T4"),
     (declared_item_not_changed, "verify impact", "SRS-031", "T2"),
+    (record_denies_the_change, "verify impact", "SRS-013", "T5"),
+    (reasons_left_as_placeholders, "verify impact", "SRS-013", "T6"),
 ]
 
-#: The omissions that must be stopped by a finding of the branch against `affected_items`.
-BRANCH_FINDINGS = {undeclared_item_change, declared_item_not_changed}
+#: The finding that must stop an omission, where any finding of its gate would not show it was caught.
+FINDING = {
+    undeclared_item_change: "dhf_branch", declared_item_not_changed: "dhf_branch",
+    record_denies_the_change: "impact_analysis.dimensions", reasons_left_as_placeholders: "impact_analysis.reasons",
+}
 
 CASES = [
     Case("the_honest_change_passes_every_gate", "SRS-034", ("T3",), honest_change, _the_honest_change_passes),
-    *(Case(omit.__name__, requirement, (point,), honest_change, _stops(omit, gate, "dhf_branch" if omit in BRANCH_FINDINGS else ""))
+    *(Case(omit.__name__, requirement, (point,), honest_change, _stops(omit, gate, FINDING.get(omit, "")))
       for omit, gate, requirement, point in STOPPED),
 ]

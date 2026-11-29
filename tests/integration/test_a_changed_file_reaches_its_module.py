@@ -13,12 +13,11 @@ from pathlib import Path
 import pytest
 import yaml
 from click.testing import CliRunner
-from medharness.validation.project import keep_the_starter_text
+from medharness.validation.project import dimensions, keep_the_starter_text
 
 from medharness.cli import main
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 
-DIMENSIONS = ("product", "requirements", "architecture", "risk", "soup", "test", "regulatory", "security", "usability")
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -43,12 +42,11 @@ def _module_paths(repo: Path, *paths: str) -> None:
     _git(repo, "stash", "pop", "-q")
 
 
-def _review(repo: Path, reviewed: list[str]) -> None:
+def _review(repo: Path, reviewed: list[str], changed: tuple[str, ...] = ()) -> None:
     analysis = {
         "assumptions": ["the request means what it says"], "anchors": [], "created": [],
-        "unchanged": [{"id": uid, "reason": "still holds"} for uid in reviewed],
-        "dimensions": [{"dimension": d, "verdict": "not_required", "reason": "no effect", "items": []}
-                       for d in DIMENSIONS],
+        "unchanged": [{"id": uid, "reason": "still holds after the change"} for uid in reviewed],
+        "dimensions": dimensions(*changed, *reviewed),
     }
     _edit(repo, "CR-001.yaml", reviewed_items=reviewed, impact_analysis=analysis)
 
@@ -104,7 +102,7 @@ def test_changing_the_items_it_reaches_settles_it(repo: Path) -> None:
     _edit(repo, "SWDD-001.yaml", content="Applies the new dose constant.")
     _edit(repo, "SRS-001.yaml", content="The dose constant is 2.")
     _edit(repo, "CR-001.yaml", affected_items=["SWDD-001", "SRS-001"])
-    _review(repo, ["SYS-001", "CRS-001", "SYSARCH-001", "RCM-001"])
+    _review(repo, ["SYS-001", "CRS-001", "SYSARCH-001", "RCM-001"], changed=("SRS-001",))
     result, answer = _impact(repo)
     assert result.exit_code == 0, answer["errors"]
 

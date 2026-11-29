@@ -14,13 +14,12 @@ from pathlib import Path
 import pytest
 import yaml
 from click.testing import CliRunner
-from medharness.validation.project import keep_the_starter_text
+from medharness.validation.project import dimensions, keep_the_starter_text
 
 from medharness.cli import main
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 
 REVIEWED = ["CRS-001", "SRS-001", "SYSARCH-001", "RCM-001"]
-DIMENSIONS = ("product", "requirements", "architecture", "risk", "soup", "test", "regulatory", "security", "usability")
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -38,12 +37,12 @@ def _analysis(**overrides) -> dict:
     record = {
         "assumptions": ["the request means what it says"],
         "anchors": [{"id": "SYS-001", "evidence": "named in the request"}],
-        "unchanged": [{"id": uid, "reason": "still holds"} for uid in REVIEWED],
+        "unchanged": [{"id": uid, "reason": "still holds after the change"} for uid in REVIEWED],
         "created": [],
-        "dimensions": [{"dimension": d, "verdict": "not_required", "reason": "no effect", "items": []}
-                       for d in DIMENSIONS],
     }
-    return {**record, **overrides}
+    record = {**record, **overrides}
+    named = [e["id"] for key in ("anchors", "unchanged", "created") for e in record[key]]
+    return {"dimensions": dimensions(*named), **record}
 
 
 @pytest.fixture
@@ -161,7 +160,7 @@ def test_a_changed_requirement_whose_parent_nobody_settled_fails(repo: Path) -> 
     _edit(repo, "SRS-001.yaml", content="The module applies the calibration factor.")
     _edit(repo, "CR-001.yaml", affected_items=["SRS-001"], reviewed_items=["SWDD-001"],
           impact_analysis=_analysis(anchors=[{"id": "SRS-001", "evidence": "named in the request"}],
-                                    unchanged=[{"id": "SWDD-001", "reason": "still holds"}]))
+                                    unchanged=[{"id": "SWDD-001", "reason": "still holds after the change"}]))
     result, answer = _impact(repo)
     assert result.exit_code == 1 and answer["passed"] is False
     assert any(e.startswith("impact_analysis.parents:") and "SRS-001 changed but its parent SYS-001" in e

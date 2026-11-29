@@ -179,7 +179,10 @@ impact_analysis:
 The check after your work also requires: each parent of a created or updated
 requirement is in `affected_items` or `reviewed_items`; each
 risk control that implements a changed item, and each risk it mitigates, is in
-`affected_risk_items`.
+`affected_risk_items`; each changed CRS or UC is listed under a `required` product
+dimension, SYS or SRS under requirements, SYSARCH under architecture, RISK or RCM
+under risk, SOUP under soup; and every assumption, evidence and reason says what you
+found in at least three words — `TODO`, `n/a` or `no effect` fails.
 
 ### implementation_notes
 

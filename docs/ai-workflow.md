@@ -48,6 +48,26 @@ Neither moves the CR's state. Move it with `medharness item transition`, by hand
 
 The details of what `build plan` checks, and the warnings it gives (a created item that reads like an existing one, an item that grew by more than 40 lines, test points left unchanged), are in its prompt and in [interface.md](interface.md).
 
+### The impact record
+
+`build plan` writes this; a person writing it by hand uses the same shape. `verify impact` checks it against the branch.
+
+```yaml
+impact_analysis:
+  assumptions: ["how an ambiguity in the CR was resolved"]
+  anchors:      # where the change lands; each changed or in reviewed_items
+    - {id: SRS-001, evidence: "tests/test_dose.py links SRS-001"}
+  unchanged:    # one per reviewed_items entry
+    - {id: SYS-001, reason: "the system requirement already allows the factor"}
+  created:      # one per item the CR created
+    - {id: SRS-014, reason: "no existing requirement covers export"}
+  dimensions:   # all nine, once each
+    - {dimension: requirements, verdict: required, reason: "SRS-001 now scales by the factor", items: [SRS-001]}
+    # product, architecture, risk, soup, test, regulatory, security, usability
+```
+
+A verdict is `required`, `not_required` or `follow_up`. A changed item of a type with a dimension (CRS and UC: product; SYS and SRS: requirements; SYSARCH: architecture; RISK and RCM: risk; SOUP: soup) must be listed under a `required` dimension. Every reason and piece of evidence needs at least three words, and a placeholder such as `TODO` is refused.
+
 ## Closing a CR
 
 Before the merge, on the branch:
