@@ -4,6 +4,7 @@ How to take MedHarness into a project, and where each part is documented.
 
 | You want to | Read |
 |---|---|
+| Try it first: change a requirement and fix what the gate names | [Ten-minute tutorial](tutorial.md) |
 | Add the CI gates, or cut a release | [CI and releases](ci.md) |
 | Let an agent plan and write a change, with your own agent or unattended in CI | [The AI-assisted CR workflow](ai-workflow.md) |
 | Keep the SOUP register, an SBOM and vulnerability checks | [SOUP, SBOM and vulnerabilities](soup.md) |

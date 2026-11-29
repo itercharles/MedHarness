@@ -1,0 +1,80 @@
+# Ten-minute tutorial
+
+Change one requirement, watch `verify impact` refuse it, and fix what it names until it
+passes. No AI, no CI: the check is plain code on your machine.
+
+## Set up
+Python 3.11 or newer, and git. `init` writes `DHF/` with a sample item of each type, so
+the sample change request is `CR-001` and yours is `CR-002`.
+
+```bash
+pip install medharness
+mkdir dose-app && cd dose-app
+git init -b main
+medharness init
+git add -A && git commit -m "Start the DHF"
+git checkout -b develop/CR-002
+```
+
+```bash
+medharness item create --type CR --data '{"title": "Scale the dose by a calibration factor", "description": "The computed dose is multiplied by the device calibration factor.", "justification": "Devices drift; an uncalibrated dose is wrong.", "priority": "High", "status": "new"}'
+medharness item update SRS-001 --data '{"content": "The software shall multiply the computed dose by the device calibration factor before it is shown."}'
+```
+
+## Run the check
+```bash
+medharness verify impact --cr CR-002 --since-ref main
+```
+
+It exits 1 and says on stderr what the branch did that the CR does not account for, with
+a `Fix:` line under each (run it again after every fix; the findings change):
+
+```text
+FAIL [impact] dhf_branch: The branch changes SRS-001 since main, but CR-002 does not list them in affected_items.
+FAIL [impact] impact.SWDD-001: SWDD-001 depends on SRS-001, which this branch changes, but SWDD-001 is neither changed nor listed in CR-002's reviewed_items.
+FAIL [impact] impact_analysis: CR-002 has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.
+```
+
+## Fix it, one finding at a time
+**1. Follow the requirement in the design.** What implements a changed requirement must change too, or be declared unaffected.
+```bash
+medharness item update SWDD-001 --data '{"content": "The dose calculation multiplies its result by the device calibration factor before returning it to the display."}'
+```
+**2. List what changed.** The CR must name every item the branch edits (now SRS-001 and SWDD-001), so no change goes unnoticed.
+```bash
+medharness item update CR-002 --data '{"affected_items": ["SRS-001", "SWDD-001"]}'
+```
+**3. Record the analysis.** A reviewer sees what you looked at and what you left alone, across nine dimensions.
+```bash
+medharness item update CR-002 --data - <<'EOF'
+{"impact_analysis": {
+ "assumptions": ["the calibration factor is a device setting that is already available"],
+ "anchors": [{"id": "SRS-001", "evidence": "the dose requirement is where the factor is applied"}],
+ "unchanged": [{"id": "SYS-001", "reason": "the system requirement still holds after the change"}], "created": [],
+ "dimensions": [
+  {"dimension": "product", "verdict": "not_required", "reason": "the intended use does not change"},
+  {"dimension": "requirements", "verdict": "required", "reason": "the dose requirement changes", "items": ["SRS-001"]},
+  {"dimension": "architecture", "verdict": "not_required", "reason": "no component is added or moved"},
+  {"dimension": "risk", "verdict": "not_required", "reason": "no new hazard is introduced"},
+  {"dimension": "soup", "verdict": "not_required", "reason": "no third-party component changes"},
+  {"dimension": "test", "verdict": "not_required", "reason": "the existing tests still apply"},
+  {"dimension": "regulatory", "verdict": "not_required", "reason": "no regulatory scope changes"},
+  {"dimension": "security", "verdict": "not_required", "reason": "no data or interface is exposed"},
+  {"dimension": "usability", "verdict": "not_required", "reason": "what the user sees is unchanged"}]}}
+EOF
+```
+**4. Review the parent.** The check now says `SRS-001 changed but its parent SYS-001 is neither changed nor in reviewed_items`. A requirement's parent must be reviewed.
+```bash
+medharness item update CR-002 --data '{"reviewed_items": ["SYS-001"]}'
+```
+
+## It passes
+```bash
+medharness verify impact --cr CR-002 --since-ref main
+```
+```text
+PASS [impact] CR-002: its impact record holds for the branch.
+```
+
+Next: the AI stages write this record for you: [ai-workflow.md](ai-workflow.md). The checks on
+every pull request: [ci.md](ci.md). How far to trust them: [trust.md](trust.md).
