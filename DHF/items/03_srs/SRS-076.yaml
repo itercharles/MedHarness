@@ -1,0 +1,30 @@
+id: SRS-076
+title: verify dhf names the parts of the project verify impact cannot see
+risk: high
+content: '`verify dhf` shall warn, with a fix, where `verify impact` has nothing to
+  follow in the project: no MODULE declares `paths`, so code is not checked; a MODULE
+  declares `paths` but no design item links to it; an item of a traceability-chain
+  type carries no chain link and none points at it; a type that has items and link
+  fields sits in no traceability chain; or `impact_depth` is 0. These warnings shall
+  never block, even under `--strict`, so that a project learns which omissions its
+  own links and configuration let through, which the seeded-omission results of the
+  sample project do not tell it.'
+verification_criteria: Each case prints a `WARN [blind]` line naming what cannot be
+  seen and a Fix line; under `--strict` the exit code is 0 and the finding is in `warnings`,
+  not `errors`; a project with its code mapped and its items linked prints no `[blind]`
+  line.
+testing: 'T1: No MODULE declares `paths`: code is not checked.
+
+  T2: A MODULE with `paths` that no design item links to: named, with its paths.
+
+  T3: A UC item with no chain link either way: named.
+
+  T4: RCM removed from every traceability chain: RCM named.
+
+  T5: `impact_depth: 0`: dependents and code are not checked, said once.
+
+  T6: Under `--strict` the warnings do not block.
+
+  T7: The starter with MODULE-001''s `paths` declared prints no `[blind]` line.'
+verification_method:
+- Test

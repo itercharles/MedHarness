@@ -11,6 +11,18 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.89.0] — 2026-11-29
+
+`verify dhf` names what the checks cannot see in your project.
+
+### Added
+- **`WARN [blind]` in `verify dhf`**, each with a Fix: code is not checked (no MODULE declares `paths`, or the project has no module type); a module owns files but no design item links to it; items of a chain type linked to nothing; a type with links outside every traceability chain; `impact_depth: 0`. They never block, even under `--strict`. A fresh `init` prints one: code is not checked. Before, both "no module paths" and `impact_depth: 0` turned checks off without a word. Design: `docs/reviews/2026-11-29-r2-blind-spots-design.md`.
+- `docs/trust.md`: "What the checks cannot see in your project".
+- SRS-076 records it; `build validation` covers 193 points.
+
+### Changed
+- A contract test still asserted that `verify impact` without `--cr` fails, which stopped being true in 0.88.0; it now checks that `--cr` is optional.
+
 ## [0.88.0] — 2026-11-29
 
 Every pull request that changes the DHF names its change request. Breaking for a CI that ran PRs without one.

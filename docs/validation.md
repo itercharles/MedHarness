@@ -26,7 +26,7 @@ The risk is what a wrong **pass** would cause: a command that fails something so
 
 ## MedHarness's own DHF
 
-MedHarness keeps its requirements the way it asks its users to: as items in a DHF, here [`DHF/`](../DHF) at the root of this repository, checked by MedHarness itself. A tool's requirements are software requirements, so the DHF holds one item type, the SRS, and nothing else: `omit_doc_types` in [`DHF/config/global.yaml`](../DHF/config/global.yaml) leaves out the others, and with no other type there is no chain for coverage and no link to require (`traceability_matrices: []`, `required_traceability: []`; see [configuration](configuration.md#changing-the-defaults)).
+MedHarness keeps its requirements the way it asks its users to: as items in a DHF, here [`DHF/`](../DHF) at the root of this repository, checked by MedHarness itself. A tool's requirements are software requirements, so the DHF holds one item type, the SRS, and nothing else: `omit_doc_types` in [`DHF/config/global.yaml`](../DHF/config/global.yaml) leaves out the others, and with no other type there is no chain for coverage and no link to require (`traceability_matrices: []`, `required_traceability: []`; see [configuration](configuration.md#changing-the-defaults)). With no module type, `verify dhf` notes that code is not checked (`WARN [blind]`): the tool's code is verified by the test suite each requirement links, not by module ownership.
 
 Its SRS type is the shipped one with a `risk` property in place of `derives_from` ([`DHF/config/doc_types/srs.yaml`](../DHF/config/doc_types/srs.yaml)). `risk` is what a wrong pass of that behaviour would cause, rated `high`, `medium` or `low` by the table above. Each item states one behaviour of a gate, what it must pass and what it must stop, with `verification_method: [Test]`, measurable `verification_criteria` and numbered test points `T1`, `T2`, … in `testing`, one for each distinct case.
 
@@ -76,7 +76,7 @@ The requirements were derived from what the commands do today ([interface](inter
 
 The suite above is the vendor's verification: it runs in this repository, with `pytest` and a checkout. `medharness build validation` is what a user runs where MedHarness is installed ([ADR-005](adr/ADR-005-installation-validation.md), [adopting](adopting.md#validating-your-installation)). It runs the validation set in `medharness/validation/`, which ships in the wheel: each case runs the CLI against a scratch project in a temporary directory and checks test points of a high-risk requirement. A case checks with `check()`, never `assert`, which `python -O` would remove. The set covers the gates, not `build validation` itself, which cannot be validated by the set it runs; the suite verifies it (SRS-071 to SRS-074).
 
-The set exercises every test point of the high-risk requirements, 186 points, each through the CLI:
+The set exercises every test point of the high-risk requirements, 193 points, each through the CLI:
 
 | Module | What it covers | Points |
 |---|---|---|

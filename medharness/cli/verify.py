@@ -32,6 +32,10 @@ def register(main):
         placeholder (TBD, the starter items' "Replace with your own"), and a
         completed CR that lacks a field its type requires of one — pass
         --strict to enforce.
+
+        Never blocking, even under --strict: `[blind]` warnings, the parts of this project
+        `verify impact` cannot see — code no MODULE's `paths` owns, a module no design item
+        links to, items linked to nothing, a type outside every chain, `impact_depth: 0`.
         """
         effective_dhf = ctx.obj["dhf"]
         result = ci_structural_gate(dhf_path=effective_dhf,

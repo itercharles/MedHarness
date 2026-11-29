@@ -93,10 +93,10 @@ class TestCRGenerationCommands:
         r = _run("medharness", "verify", "code")
         assert r.returncode != 0
 
-    def test_validate_branch_requires_cr_flag(self):
-        """medharness verify impact without --cr exits non-zero."""
-        r = _run("medharness", "verify", "impact")
-        assert r.returncode != 0
+    def test_verify_impact_takes_cr_as_an_option(self):
+        """--cr is optional: without it, verify impact only decides whether the branch needs a CR."""
+        r = _run("medharness", "verify", "impact", "--help")
+        assert "--cr" in r.stdout and "Omitted" in r.stdout
 
     def test_develop_cr_accepts_pr_flag(self):
         """medharness build code --help shows --pr option."""

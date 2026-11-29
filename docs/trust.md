@@ -48,6 +48,18 @@ The three misses are known gaps, not oversights in this page:
 - **A new hazard linked to nothing.** The risk check follows links from items the change reaches. A hazard the change creates, with no item pointing at it, has no way in.
 - **A verifying test weakened.** A test that runs and passes is taken at its word. Whether it still checks the requirement is for a person.
 
+## What the checks cannot see in your project
+
+The table above holds for the sample project. In yours, `medharness verify dhf` prints a `WARN [blind]` line for each place `verify impact` has nothing to follow, with the fix. A project with no `[blind]` line reaches as far as the sample does.
+
+- **Code is not checked:** no MODULE declares `paths`. Every fresh `init` starts here.
+- **A module reaches nothing:** a MODULE owns files, but no design item links to it.
+- **Items linked to nothing:** a change to one reaches no other item.
+- **A type outside every chain:** its links are not followed.
+- **`impact_depth: 0`:** neither dependents nor code are checked.
+
+They never block, even under `--strict`: they describe how far the checks reach, not a broken record. A link nobody wrote is still invisible. Two related items with no link between them look like two unrelated ones.
+
 ## What the reviewer reads in every change request
 
 1. **Each "reviewed, no change needed", and each reason.** The check sees that an item was listed and that its reason says something, not that the reason is true. Open the reasons for the ones that matter, and the verdicts of the test, regulatory, security and usability dimensions, which no item type pins down.

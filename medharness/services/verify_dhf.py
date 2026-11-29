@@ -108,6 +108,7 @@ def ci_structural_gate(
         results["placeholders"] = _placeholders(adapter)
         results["invalid_statuses"] = _invalid_statuses(adapter)
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
+        results["blind_spots"] = _blind_spots(adapter, dhf_path)
     except Exception as exc:  # noqa: BLE001
         # Say so. Swallowing this reported "no verification_criteria gaps"
         # on a DHF whose items could not be read — a pass indistinguishable
@@ -152,6 +153,84 @@ def _completed_but_unmet(adapter, dhf_path: Path) -> list[dict]:
         unmet = adapter.unmet_criteria(cr_id, RELEASABLE_STATE)
         if unmet:
             found.append({"id": cr_id, "unmet": unmet})
+    return found
+
+
+#: Records about a change, not part of the design; the impact graph leaves them out too.
+_BOOKKEEPING_ROLES = ("change_request", "defect", "release")
+
+
+def _list(ids: list[str], limit: int = 20) -> str:
+    return ", ".join(ids[:limit]) + (f" and {len(ids) - limit} more" if len(ids) > limit else "")
+
+
+def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
+    """Where `verify impact` has nothing to follow in this project: ``{field, issue, fix}`` each.
+
+    Computed from the items and config alone; each one names a kind of omission the checks cannot stop here.
+    """
+    from medharness.services.impact import chain_links, module_reach
+    from medharness.services.traceability import coverage_matrices
+
+    config, items = adapter.config, adapter.list_items()
+    update = f"medharness --dhf {dhf_path} item update"
+    found: list[dict] = []
+    if config.impact_depth < 1:
+        found.append({"field": "config.impact_depth",
+                      "issue": "Dependents and code are not checked: `impact_depth` is 0, so `verify impact` "
+                               "follows no link from a changed item and no changed file to a requirement.",
+                      "fix": f"set `impact_depth: 1` (or more) in {dhf_path}/config/global.yaml."})
+    else:
+        modules = module_reach(items, config)
+        module_type = next((dt.code for dt in config.doc_types if dt.role == "software_module"), None)
+        if module_type is None:
+            found.append({"field": "code",
+                          "issue": "Code is not checked: the project has no module type, so a changed source "
+                                   "file reaches no requirement in `verify impact`.",
+                          "fix": f"stop omitting MODULE in {dhf_path}/config/global.yaml and list the files each "
+                                 "MODULE owns in its `paths`."})
+        elif not any(m["paths"] for m in modules.values()):
+            first = next(iter(modules), f"{module_type}-001")
+            found.append({"field": "code",
+                          "issue": f"Code is not checked: no {module_type} declares `paths`, so a changed source "
+                                   f"file reaches no requirement in `verify impact`.",
+                          "fix": f"{update} {first} --data '{{\"paths\": [\"src/<module>/\"]}}' "
+                                 f"— list the files each {module_type} owns."})
+        link = next((field for dt in config.doc_types if dt.role == "design_detail"
+                     for field, targets in config.link_properties(dt.code).items() if module_type in targets),
+                    "module")
+        for module, reach in modules.items():
+            if reach["paths"] and not reach["reaches"]:
+                found.append({"field": module,
+                              "issue": f"{module} owns {_list(reach['paths'], 5)}, but no design item links to it, "
+                                       f"so a change to those files is checked against no requirement.",
+                              "fix": f"link the SWDD items that design it: {update} SWDD-NNN "
+                                     f"--data '{{\"{link}\": [\"{module}\"]}}'"})
+
+    exempt = {dt.code for dt in config.doc_types if dt.role in _BOOKKEEPING_ROLES}
+    chain_types = {code for matrix in coverage_matrices(config) for code in matrix.path} - exempt
+    linked = {end for pair in chain_links(items, config) for end in pair}
+    isolated: dict[str, list[str]] = {}
+    for item in items:
+        doc_type = config.doc_type_of(item["id"])
+        if doc_type and doc_type.code in chain_types and item["id"] not in linked:
+            isolated.setdefault(doc_type.code, []).append(item["id"])
+    for code, ids in sorted(isolated.items()):
+        found.append({"field": f"links.{code}",
+                      "issue": f"{len(ids)} {code} item(s) linked to nothing in a traceability chain "
+                               f"({_list(sorted(ids))}), so a change to one reaches no other item.",
+                      "fix": f"link each to its parent, or link its children to it: {update} <id> "
+                             f"--data '{{\"<link field>\": [\"<id>\"]}}'"})
+
+    in_use = {doc_type.code for item in items if (doc_type := config.doc_type_of(item["id"]))}
+    for dt in config.doc_types:
+        if (dt.code in in_use and dt.code not in exempt and dt.code not in chain_types
+                and any(config.link_properties(dt.code).values())):
+            found.append({"field": f"chains.{dt.code}",
+                          "issue": f"{dt.code} is in no traceability chain, so `verify impact` does not follow "
+                                   f"its links: a change to a {dt.code} item asks nothing of what it links to.",
+                          "fix": f"add {dt.code} to a `traceability_matrices` path in {dhf_path}/config/global.yaml, "
+                                 f"or leave it out on purpose."})
     return found
 
 
@@ -248,6 +327,9 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
         add("placeholder", "error" if strict else "warning", f"{p['id']}.{p['fields'][0]}",
             f"{p['id']}: placeholder text in {', '.join(p['fields'])}",
             f"{update} {p['id']} --data '{{\"{p['fields'][0]}\": \"<the real text>\"}}'")
+    # How far the checks reach, not a defect in a record: never blocks, even under --strict.
+    for spot in results.get("blind_spots", []):
+        add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])
     if results.get("cr_fields_missing"):
         add("cr-fields", "error", "config.cr_fields",
             f"CR does not declare {', '.join(results['cr_fields_missing'])}, which `build plan` records and "
