@@ -5,7 +5,7 @@ test points of a high-risk requirement in MedHarness's own DHF. The cases ship i
 wheel, so they need nothing a plain install lacks: no pytest, no checkout.
 """
 
-from medharness.validation import approval, changes, completion, impact, release, seeded, structure, verification
+from medharness.validation import approval, blind, changes, completion, impact, release, seeded, structure, verification
 
 CASES = [*seeded.CASES, *completion.CASES, *impact.CASES, *approval.CASES, *verification.CASES, *changes.CASES,
-         *structure.CASES, *release.CASES]
+         *structure.CASES, *blind.CASES, *release.CASES]

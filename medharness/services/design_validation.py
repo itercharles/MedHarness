@@ -61,8 +61,8 @@ def cascade_children(config) -> dict[str, list[str]]:
 
 
 #: The findings of `verify dhf` that are not the fix pass's business: design still to be written,
-#: and the project's config, which a model run cannot change.
-_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields"})
+#: the project's config, which a model run cannot change, and how far the checks reach.
+_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields", "blind"})
 
 
 def triage_rejected(cr_item: dict | None) -> bool:

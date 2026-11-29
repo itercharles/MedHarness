@@ -1,0 +1,94 @@
+"""`verify dhf` names the parts of the project `verify impact` cannot see (SRS-076)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from dhfkit.paths import DEFAULTS_DIR
+from medharness.validation.case import Case, check, invoke
+from medharness.validation.project import edit, item_path, starter
+
+
+def verified_starter(root: Path) -> None:
+    starter(root, "Blind")
+
+
+def _blind(root: Path, *flags: str) -> tuple[int, dict, list[str]]:
+    code, answer, stderr = invoke(root, "verify", "dhf", *flags)
+    return code, answer, [line for line in stderr.splitlines() if line.startswith("WARN [blind] ")]
+
+
+def _says(lines: list[str], *needles: str) -> None:
+    for needle in needles:
+        check(any(needle in line for line in lines), f"no [blind] line says {needle!r}: {lines}")
+
+
+def _global(root: Path, text: str) -> None:
+    path = root / "DHF" / "config" / "global.yaml"
+    path.write_text(path.read_text(encoding="utf-8") + "\n" + text + "\n", encoding="utf-8")
+
+
+def code_is_not_checked(root: Path) -> None:
+    code, _, lines = _blind(root)
+    check(code == 0, f"exited {code}")
+    _says(lines, "Code is not checked: no MODULE declares `paths`")
+
+
+def module_reaches_nothing(root: Path) -> None:
+    edit(root, "MODULE-001", paths=["src/dose/"])
+    edit(root, "SWDD-001", module=[])
+    _, _, lines = _blind(root)
+    _says(lines, "MODULE-001 owns src/dose/, but no design item links to it")
+    check(not any("Code is not checked" in line for line in lines), f"code is called unchecked: {lines}")
+
+
+def item_linked_to_nothing(root: Path) -> None:
+    source = item_path(root, "UC-001")
+    data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    data.update(id="UC-002", title="Export a dose report")
+    (source.parent / "UC-002.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    _, _, lines = _blind(root)
+    _says(lines, "1 UC item(s) linked to nothing in a traceability chain (UC-002)")
+
+
+def type_outside_every_chain(root: Path) -> None:
+    global_yaml = root / "DHF" / "config" / "global.yaml"
+    config = yaml.safe_load(global_yaml.read_text(encoding="utf-8")) or {}
+    defaults = yaml.safe_load((DEFAULTS_DIR / "config" / "global.yaml").read_text(encoding="utf-8"))
+    config["traceability_matrices"] = [m for m in defaults["traceability_matrices"] if "RCM" not in m["path"]]
+    global_yaml.write_text(yaml.safe_dump(config), encoding="utf-8")
+    _, _, lines = _blind(root)
+    _says(lines, "RCM is in no traceability chain")
+
+
+def dependents_are_not_checked(root: Path) -> None:
+    _global(root, "impact_depth: 0")
+    _, _, lines = _blind(root)
+    _says(lines, "Dependents and code are not checked: `impact_depth` is 0")
+    check(not any("Code is not checked" in line for line in lines), f"reported twice: {lines}")
+
+
+def never_blocks_under_strict(root: Path) -> None:
+    code, answer, lines = _blind(root, "--strict")
+    check(lines, "no [blind] line under --strict")
+    check(code == 0 and answer["passed"] is True, f"exited {code}: {answer['errors']}")
+    check(any("Code is not checked" in w for w in answer["warnings"]), f"not a warning: {answer['warnings']}")
+
+
+def mapped_project_has_none(root: Path) -> None:
+    edit(root, "MODULE-001", paths=["src/dose/"])
+    _, _, lines = _blind(root)
+    check(lines == [], f"a mapped project has [blind] lines: {lines}")
+
+
+CASES = [
+    Case("code_is_not_checked", "SRS-076", ("T1",), verified_starter, code_is_not_checked, tools=()),
+    Case("module_reaches_nothing", "SRS-076", ("T2",), verified_starter, module_reaches_nothing, tools=()),
+    Case("item_linked_to_nothing", "SRS-076", ("T3",), verified_starter, item_linked_to_nothing, tools=()),
+    Case("type_outside_every_chain", "SRS-076", ("T4",), verified_starter, type_outside_every_chain, tools=()),
+    Case("dependents_are_not_checked", "SRS-076", ("T5",), verified_starter, dependents_are_not_checked, tools=()),
+    Case("blind_spots_never_block", "SRS-076", ("T6",), verified_starter, never_blocks_under_strict, tools=()),
+    Case("mapped_project_has_none", "SRS-076", ("T7",), verified_starter, mapped_project_has_none, tools=()),
+]
