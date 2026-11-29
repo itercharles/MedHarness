@@ -58,12 +58,25 @@ jobs:
       - run: pip install medharness=={{medharness_version}}
 
       # The CR is named by the branch: design/CR-012, develop/CR-012, cr/CR-012.
-      # A branch that does not end in one is not a change request and is not checked.
+      # A branch that does not end in one names none, and is still checked below.
       - name: Find the change request
         id: cr
         env:
           BRANCH: ${{ github.head_ref }}
         run: echo "id=$(echo "$BRANCH" | grep -oE 'CR-[0-9]+$' || true)" >> "$GITHUB_OUTPUT"
+
+      # A squash merge commits the PR title to main, so the CR ID in it is how
+      # main's history says which change request a commit belongs to.
+      - name: The pull request title names the change request
+        if: steps.cr.outputs.id != ''
+        env:
+          CR: ${{ steps.cr.outputs.id }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          case "$TITLE" in
+            *"$CR"*) ;;
+            *) echo "::error::Start the pull request title with '$CR: ' - the squash commit on main carries the title."; exit 1 ;;
+          esac
 
       - name: Impact record against the branch
         if: steps.cr.outputs.id != ''
@@ -71,6 +84,13 @@ jobs:
           CR: ${{ steps.cr.outputs.id }}
           BASE: ${{ github.base_ref }}
         run: medharness --dhf DHF verify impact --cr "$CR" --since-ref "origin/$BASE"
+
+      # With no CR, this fails a branch that changes a DHF item or a file a module owns.
+      - name: A branch with no change request changes no DHF
+        if: steps.cr.outputs.id == ''
+        env:
+          BASE: ${{ github.base_ref }}
+        run: medharness --dhf DHF verify impact --since-ref "origin/$BASE"
 
       - name: Run the tests
         if: steps.cr.outputs.id != ''
@@ -155,8 +175,10 @@ jobs:
 | Job | Runs on | Purpose |
 |-----|---------|---------|
 | `dhf-validate` | PRs, pushes to `main` | Schema, required links, dangling links, coverage |
-| `change-check` | PRs from a branch ending in a CR's ID (`develop/CR-012`) | `verify impact` and `verify tests --cr`: the CR's record of its impact holds for the branch, and what it changed is verified. Other branches are skipped |
+| `change-check` | PRs | A branch ending in a CR's ID (`develop/CR-012`) must have that ID in its PR title, and `verify impact` and `verify tests --cr` check the CR's record of its impact against the branch and that what it changed is verified. Any other branch runs `verify impact` with no CR, which fails it if it changes a DHF item or a module's file |
 | `release` | `v*` tags | `build release`: the evidence bundle as a workflow artifact, and the REL item back to `main` through a pull request |
+
+Merge with squash, so the title, and the CR ID in it, becomes the commit on `main`; a rebase merge drops it.
 
 Adopt it incrementally: `dhf-validate` alone is useful from day one. Add `change-check` when changes go through change requests, and `release` when you start cutting versions.
 

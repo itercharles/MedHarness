@@ -68,6 +68,7 @@ Everything reads this: `verify dhf`, `item create|update` (they refuse a link to
 - `impact_depth` in `global.yaml`: how many typed links out from a changed item it looks for an item that depends on it and was neither changed nor listed in the CR's `reviewed_items`. `0` turns it off.
 - A MODULE lists the paths it owns in `paths` (a trailing `/` is a directory). A changed file then reaches the SWDD items that name that module, and the requirements they implement, which must be changed or listed in `reviewed_items`.
 - Once any module declares `paths`, a changed file no module owns fails too, unless `unowned_paths` in `global.yaml` exempts it (by default docs, CI workflows, Markdown, licences and lockfiles). Until then the code check is off.
+- Without `--cr`, it decides whether the branch needs one: a changed item other than a CR or release, or a changed file a module owns (so none until a module declares `paths`), fails with the CR to name.
 
 ## Items from another system
 
