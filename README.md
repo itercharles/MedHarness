@@ -165,6 +165,7 @@ on which MedHarness is exercised end to end; its DHF and CI are a worked example
 | [ai-workflow.md](docs/ai-workflow.md) | a change request from design to code |
 | [agents.md](docs/agents.md) | working with your coding agent |
 | [trust.md](docs/trust.md) | how far to trust the checks, and what the reviewer reads |
+| [for-quality.md](docs/for-quality.md) | for quality and regulatory: the records, and what stays yours |
 | [soup.md](docs/soup.md) | the SOUP register, SBOM, vulnerability scanning |
 | [configuration.md](docs/configuration.md) | changing the defaults |
 | [interface.md](docs/interface.md) | what a script or pipeline can rely on |
