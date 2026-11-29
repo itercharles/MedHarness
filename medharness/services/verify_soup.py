@@ -222,10 +222,12 @@ def soup_gate(
 
     if not checkable:
         n_soup = len(soup_items)
-        return outcome(True, (
-            f"{n_soup} SOUP item(s) found; none checkable "
-            "(add 'ecosystem' field to enable vulnerability scanning)."
-        ) if n_soup else "No SOUP items in DHF.", errors=[], warnings=[])
+        if n_soup:
+            return outcome(True, f"0 of {n_soup} SOUP item(s) scanned: none has a version and an ecosystem.",
+                           errors=[], warnings=[])
+        return outcome(True, "No SOUP items in DHF.", errors=[],
+                       warnings=["No SOUP items in the DHF: nothing was scanned. Run `medharness build soup` to fill "
+                                 "the register from your dependency files."])
 
     queries = [
         {"package": {"name": c["name"], "ecosystem": c["ecosystem"]}, "version": c["version"]}

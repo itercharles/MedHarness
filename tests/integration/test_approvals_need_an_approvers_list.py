@@ -1,4 +1,4 @@
-"""Without `DHF/config/approvers.yaml` nothing about approvals changes for a project."""
+"""Without `DHF/config/approvers.yaml` no approval can be checked, and `verify approval` says so by failing."""
 
 from __future__ import annotations
 
@@ -12,15 +12,18 @@ from fixtures.approvals import build_project
 
 @pytest.mark.dhf_links("SRS-063")
 @pytest.mark.dhf_testing("T1")
-def test_a_project_without_an_approvers_list_passes_untouched(tmp_path: Path) -> None:
+def test_a_project_without_an_approvers_list_fails_saying_nothing_was_checked(tmp_path: Path) -> None:
     project = build_project(tmp_path, with_approvers=False)
     project.ready_to_release()
     project.release()
 
-    answer = project.verify()
+    result = project.run("verify", "approval")
+    answer = json.loads(result.stdout.splitlines()[0])
 
-    assert answer["passed"] is True
-    assert "not configured" in answer["summary"]
+    assert result.exit_code == 1 and answer["passed"] is False
+    assert "nothing was checked" in answer["summary"]
+    assert "approvers.yaml does not exist" in answer["errors"][0] and "Signing a release" in answer["errors"][0]
+    assert "approvers.yaml" in result.stderr
 
 
 def test_approving_without_an_approvers_list_says_how_to_turn_it_on(tmp_path: Path) -> None:
@@ -76,10 +79,11 @@ def test_deleting_the_list_is_refused_even_when_the_reference_cannot_be_reached(
 
 @pytest.mark.dhf_links("SRS-063")
 @pytest.mark.dhf_testing("T1")
-def test_a_project_that_never_had_a_list_still_passes_when_the_reference_cannot_be_reached(tmp_path: Path) -> None:
+def test_a_project_that_never_had_a_list_is_told_so_when_the_reference_cannot_be_reached(tmp_path: Path) -> None:
+    """The missing list is the answer, not the unreachable reference."""
     project = build_project(tmp_path, with_approvers=False)
 
     answer = _verify_against(project, "origin/nowhere")
 
-    assert answer["passed"] is True
-    assert "not configured" in answer["summary"]
+    assert answer["passed"] is False
+    assert "not configured" in answer["summary"] and "approvers.yaml does not exist" in answer["errors"][0]

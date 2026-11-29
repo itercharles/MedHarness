@@ -11,6 +11,15 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.90.0] — 2026-11-29
+
+A passing check never means "nothing was checked" without saying so. Breaking for `verify approval` without an approvers list.
+
+### Changed
+- **`verify approval` with no `approvers.yaml` fails**, naming the missing list. It passed with "nothing checked", so a check whose purpose is to show a person signed was green when no one could have. A project that does not sign releases does not run it: approval during development is the pull request's review.
+- `verify soup` with no SOUP items, `verify tests --cr` for a CR that changed no requirement needing a test, and `verify dhf` on a DHF with no items still pass, now with a warning that nothing was checked. `verify soup` whose items have no ecosystem says "0 of N SOUP item(s) scanned".
+- `docs/interface.md` states the rule. Design: `docs/reviews/2026-11-29-i11-nothing-checked-design.md`.
+
 ## [0.89.0] — 2026-11-29
 
 `verify dhf` names what the checks cannot see in your project.

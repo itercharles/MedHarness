@@ -201,6 +201,8 @@ def register(main):
         the roles the record claims, that approvals are only ever added, and that a change to the
         approvers list is approved by someone on the list as it was before. It never asks for a
         signature by itself. A signature made without a proven touch of the key warns.
+        Without an approvers list it fails: no approval could be checked. A project that does not
+        sign releases does not run it.
 
         With --release, each document in `DHF/releases/VERSION/manifest.yaml` whose type has a role
         (`approval_roles` in global.yaml) needs a signature from that role over its current hash,
