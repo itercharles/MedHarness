@@ -125,7 +125,7 @@ class TestValidateBranchJsonContract:
             "expected_dhf_changes": True,
             "dhf_item_changes": {"created": [], "updated": [], "deleted": []},
             "code_changes": {"created": [], "updated": [], "deleted": []},
-            "errors": [f"{finding['field']}: {finding['issue']}"],
+            "errors": [finding["issue"]],
             "findings": [finding],
         })
         runner = CliRunner()
@@ -134,7 +134,7 @@ class TestValidateBranchJsonContract:
         assert r.exit_code == 1
         payload = _split_stdout_json(r.stdout)
         assert payload["passed"] is False
-        assert payload["errors"] == ["code_branch: x"]
+        assert payload["errors"] == ["x"]
         assert all(isinstance(e, str) for e in payload["errors"])
 
 

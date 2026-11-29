@@ -35,7 +35,7 @@ def test_two_signers_on_two_branches_from_one_release_both_merge(tmp_path: Path)
     answer = project.verify("--release", "1.0.0")
     errors = " ".join(answer["errors"])
     assert "SRS document" not in errors and "UC document" not in errors
-    assert "SYS document" in errors and "The release of 1.0.0" in errors
+    assert "SYS document" in errors and "release 1.0.0: the release has no signature" in errors
 
 
 @pytest.mark.dhf_links("SRS-019")

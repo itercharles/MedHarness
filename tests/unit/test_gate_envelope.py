@@ -22,7 +22,7 @@ from click.testing import CliRunner
 from medharness.cli import main
 from medharness.services.verify_dhf import ci_structural_gate
 from medharness.services.verify_soup import soup_gate
-from medharness.services.envelope import GATE_RESULT_KEYS, ENVELOPE_KEYS, gate_result
+from medharness.services.envelope import GATE_RESULT_KEYS, ENVELOPE_KEYS, gate_result, has_subject
 from medharness.services.verify_tests import ci_test_coverage_gate
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 
@@ -304,6 +304,40 @@ class TestFailurePathsHonourTheContract:
                 f"{command} passed while carrying {len(result['errors'])} error(s): "
                 f"{result['errors'][:2]}"
             )
+
+    @pytest.mark.parametrize("args", [
+        ("verify", "dhf"), ("verify", "dhf", "--strict"), ("verify", "tests"), ("verify", "tests", "--junit", "{dhf}"),
+        ("verify", "tests", "--cr", "CR-404"),
+        ("verify", "impact"), ("verify", "impact", "--cr", "CR-001"), ("verify", "impact", "--cr", "CR-404"),
+        ("verify", "impact", "--since-ref", "no-such-ref"), ("verify", "soup"), ("verify", "approval"),
+        ("verify", "approval", "--release", "1.0.0"), ("verify", "approval", "--since-ref", "no-such-ref"),
+    ], ids=" ".join)
+    def test_every_message_names_its_subject(self, args: tuple[str, ...], failing_dhf: Path) -> None:
+        """An error or warning reads `<subject>: <sentence>`; the subject is an ID, a path or a listed word."""
+        import subprocess
+        import sys
+
+        proc = subprocess.run([sys.executable, "-m", "medharness", "--dhf", str(failing_dhf),
+                               *(a.format(dhf=failing_dhf) for a in args)], capture_output=True, text=True)
+        answer = json.loads(proc.stdout.splitlines()[0])
+        offenders = [m for m in answer["errors"] + answer["warnings"] if not has_subject(m)]
+        assert not offenders, offenders
+
+    @pytest.mark.parametrize("message", [
+        "dhf_branch: x", "impact.SRS-001: x", "impact_analysis.anchors: x", "triage_result: x", "SYS->SRS: 1 uncovered", "No JUnit XML found",
+        "Traceability cycle: A → B", "The release of 1.0 has no signature", "coverage:no space", "coverage: ", "srs-001: x",
+        "release: x",
+    ])
+    def test_a_message_without_a_subject_is_refused(self, message: str) -> None:
+        assert not has_subject(message)
+
+    @pytest.mark.parametrize("message", [
+        "SRS-001: depends on SYS-001", "CR-001: lists SRS-001", "src/dose.py: changed", "DHF/config/approvers.yaml: x",
+        "README.md: changed", "coverage: 1 SYS has no SRS (SYS-003)", "junit: no JUnit XML found under tr",
+        "release 1.0.0: the release has no signature", "diff: could not diff", "osv: osv.dev unreachable: x",
+    ])
+    def test_a_message_with_a_subject_is_accepted(self, message: str) -> None:
+        assert has_subject(message)
 
     def test_soup_reports_real_vulnerabilities(self, dhf: Path) -> None:
         """The scaffold has nothing checkable, so the finding path needs a stub."""

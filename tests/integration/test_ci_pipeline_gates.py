@@ -134,7 +134,7 @@ class TestValidateBranch:
     def test_the_failure_is_also_a_message_a_caller_can_print(self, result):
         """The command emits only `errors`, so a finding that is not one is lost."""
         assert result["errors"], "a failing gate with nothing in errors is unactionable"
-        assert any("dhf_branch" in e for e in result["errors"])
+        assert any("lists no affected_items" in e for e in result["errors"])
 
     def test_result_records_what_it_was_asked(self, result):
         assert result["details"].get("cr_id") == "CR-001"

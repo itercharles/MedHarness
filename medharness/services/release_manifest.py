@@ -81,7 +81,7 @@ def load_manifest(dhf_path: Path, version: str) -> tuple[dict | None, str | None
     """The manifest of *version*, or what is wrong with it."""
     path = manifest_path(dhf_path, version)
     if not path.is_file():
-        return None, (f"Release {version} has no manifest ({path.name} under {RELEASES_DIR}/{version}/). "
+        return None, (f"release {version}: has no manifest ({path.name} under {RELEASES_DIR}/{version}/). "
                       f"Run `medharness build release --release {version} --write`.")
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -92,7 +92,7 @@ def load_manifest(dhf_path: Path, version: str) -> tuple[dict | None, str | None
     except (yaml.YAMLError, UnicodeDecodeError, KeyError, TypeError, AttributeError):
         ok = False
     if not ok:
-        return None, f"{RELEASES_DIR}/{version}/{MANIFEST} is not a release manifest."
+        return None, f"release {version}: {RELEASES_DIR}/{version}/{MANIFEST} is not a release manifest."
     return data, None
 
 
@@ -109,13 +109,13 @@ def drift(manifest: dict, dhf_path: Path, items: list[dict]) -> list[str]:
         for uid in sorted(set(listed) | set(now)):
             if listed.get(uid) != now.get(uid):
                 what = "was added" if uid not in listed else "was removed" if uid not in now else "was edited"
-                found.append(f"{uid} ({code}) {what} after the manifest of release {version} was written. {rerun}")
+                found.append(f"{uid}: {what} after the manifest of release {version} was written ({code} document). {rerun}")
     if not found and manifest["dhf_hash"] != digest(hashes.items()):
-        found.append(f"The DHF changed after the manifest of release {version} was written, in an item no document lists. {rerun}")
+        found.append(f"release {version}: the DHF changed after its manifest was written, in an item no document lists. {rerun}")
     approvers = approvers_path(dhf_path)
     now_approvers = content_hash(approvers) if approvers.is_file() else None
     if manifest.get("approvers_hash") != now_approvers:
-        found.append(f"The approvers list changed after the manifest of release {version} was written. {rerun}")
+        found.append(f"release {version}: the approvers list changed after its manifest was written. {rerun}")
     return found
 
 

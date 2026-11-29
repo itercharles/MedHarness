@@ -77,7 +77,7 @@ def each_missing_role_is_named(root: Path) -> None:
     errors = _release_errors(project)
     for document, role in (("UC document", "product-manager: Pat"), ("SYS document", "system-architect: Sam"),
                            ("RISK document", "risk-manager: Pat"), ("SRS document", "software-lead: Lead"),
-                           ("The release of 1.0.0", "quality-lead: Quinn")):
+                           ("the release has", "quality-lead: Quinn")):
         check(document in errors and role in errors, f"{document} is not named with {role}: {errors}")
     _sign(project, "Lead")
     _sign(project, "Pat")
@@ -123,7 +123,7 @@ def release_role_has_not_signed(root: Path) -> None:
         _sign(project, who)
     answer = project.verify("--release", "1.0.0")
     _fails(answer)
-    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("The release of 1.0.0")
+    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("release 1.0.0: the release has no signature")
           and "quality-lead: Quinn" in answer["errors"][0], f"errors: {answer['errors']}")
 
 
@@ -135,7 +135,7 @@ def manifest_rebuilt_after_the_release_role_signed(root: Path) -> None:
     project.edit("SRS-001", content="A late fix.")
     project.release("1.0.0", "--cr", "CR-001")
     answer = project.verify("--release", "1.0.0")
-    check(any(e.startswith("The release of 1.0.0") for e in answer["errors"]), f"errors: {answer['errors']}")
+    check(any(e.startswith("release 1.0.0: the release has no signature") for e in answer["errors"]), f"errors: {answer['errors']}")
 
 
 # --- SRS-018: what is absent or malformed --------------------------------------------------------
@@ -157,7 +157,7 @@ def malformed_manifest(root: Path) -> None:
 
 def release_without_an_approvers_list(root: Path) -> None:
     answer = project_in(root).verify("--release", "1.0.0")
-    check(answer["passed"] is False and "Approvals are not configured" in answer["errors"][0], f"errors: {answer['errors']}")
+    check(answer["passed"] is False and "does not exist, so release 1.0.0 cannot be signed" in answer["errors"][0], f"errors: {answer['errors']}")
 
 
 # --- SRS-019: forged, unsigned or altered records ------------------------------------------------
@@ -204,21 +204,21 @@ def committed_record_modified(root: Path) -> None:
     project = project_in(root)
     record = project.records()[0]
     record.write_text(record.read_text(encoding="utf-8").replace("I have reviewed", "I skimmed"), encoding="utf-8")
-    _fails(project.verify(), f"{record.name} was modified", "append-only")
+    _fails(project.verify(), f"{record.name}: was modified", "append-only")
 
 
 def committed_signature_modified(root: Path) -> None:
     project = project_in(root)
     sig = project.records()[0].with_suffix(".yaml.sig")
     sig.write_text(sig.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-    _fails(project.verify(), f"{sig.name} was modified")
+    _fails(project.verify(), f"{sig.name}: was modified")
 
 
 def committed_record_deleted(root: Path) -> None:
     project = project_in(root)
     record = project.records()[0]
     record.unlink()
-    _fails(project.verify(), f"{record.name} was deleted")
+    _fails(project.verify(), f"{record.name}: was deleted")
 
 
 # --- SRS-021: drift after the manifest -----------------------------------------------------------
@@ -229,13 +229,13 @@ def item_edited_after_the_manifest(root: Path) -> None:
         _sign(project, who)
     _passes(project.verify("--release", "1.0.0"))
     project.edit("SWDD-001", content="Edited after the manifest.")
-    _fails(project.verify("--release", "1.0.0"), "SWDD-001 (SWDD) was edited after the manifest")
+    _fails(project.verify("--release", "1.0.0"), "SWDD-001: was edited after the manifest")
 
 
 def item_removed_after_the_manifest(root: Path) -> None:
     project = project_in(root)
     project.item_file("SOUP-001").unlink()
-    _fails(project.verify("--release", "1.0.0"), "SOUP-001 (SOUP) was removed after the manifest")
+    _fails(project.verify("--release", "1.0.0"), "SOUP-001: was removed after the manifest")
 
 
 def item_outside_every_document(root: Path) -> None:
@@ -249,7 +249,7 @@ def approvers_list_edited_after_the_manifest(root: Path) -> None:
     entries = yaml.safe_load(project.approvers_file.read_text(encoding="utf-8"))
     entries.append(entry("Mallory", project.keys["Mallory"], ["software-lead"]))
     project.write_approvers(entries)
-    _fails(project.verify("--release", "1.0.0"), "approvers list changed after the manifest")
+    _fails(project.verify("--release", "1.0.0"), "the approvers list changed after its manifest")
 
 
 # --- SRS-022: the approvers list guards itself ---------------------------------------------------
@@ -265,7 +265,7 @@ def key_added_without_the_earlier_list(root: Path) -> None:
     _add_mallory(project)
     answer = project.verify()
     _fails(answer)
-    check("approvers.yaml changed" in answer["errors"][0] and "Lead, Pat, Sam, Quinn" in answer["errors"][0],
+    check("approvers.yaml: changed" in answer["errors"][0] and "Lead, Pat, Sam, Quinn" in answer["errors"][0],
           f"errors: {answer['errors']}")
 
 
@@ -275,7 +275,7 @@ def added_key_approves_its_own_addition(root: Path) -> None:
     check(project.approve("Mallory", "--approvers").exit_code == 0, "Mallory could not sign the list")
     answer = project.verify()
     _fails(answer)
-    check("approvers.yaml changed" in answer["errors"][0], f"errors: {answer['errors']}")
+    check("approvers.yaml: changed" in answer["errors"][0], f"errors: {answer['errors']}")
 
 
 def list_edited_after_its_approval(root: Path) -> None:

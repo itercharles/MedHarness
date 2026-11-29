@@ -38,19 +38,19 @@ def _config(dhf: Path, text: str) -> None:
 
 def test_the_default_chains_notice_the_missing_design(dhf: Path) -> None:
     result, answer = _verify(dhf)
-    assert result.exit_code == 1 and "SRS->SWDD: 1 uncovered" in answer["errors"]
+    assert result.exit_code == 1 and any(e.startswith("coverage: 1 SRS has no SWDD") for e in answer["errors"])
 
 
 def test_an_empty_list_checks_no_coverage(dhf: Path) -> None:
     _config(dhf, "traceability_matrices: []\n")
     result, answer = _verify(dhf)
-    assert not any("uncovered" in e for e in answer["errors"]), answer["errors"]
+    assert not any(e.startswith("coverage: ") for e in answer["errors"]), answer["errors"]
 
 
 def test_a_project_chain_replaces_the_defaults(dhf: Path) -> None:
     _config(dhf, "traceability_matrices:\n- name: Only this\n  description: d\n  path: [UC, CRS]\n")
     _, answer = _verify(dhf)
-    assert not any("SRS->SWDD" in e for e in answer["errors"]), answer["errors"]
+    assert not any("SRS has no SWDD" in e for e in answer["errors"]), answer["errors"]
 
 
 def test_a_release_with_no_chains_writes_no_matrix_report(dhf: Path, tmp_path: Path) -> None:

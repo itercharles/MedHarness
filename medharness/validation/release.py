@@ -72,7 +72,7 @@ def placeholder_starter_cannot_be_released(root: Path) -> None:
 
 def coverage_gap_blocks_the_release(root: Path) -> None:
     item_path(root, "SWDD-001").unlink()
-    _refused(root, "SRS->SWDD: 1 uncovered", args=("--write",))
+    _refused(root, "coverage: 1 SRS has no SWDD", args=("--write",))
     _nothing_recorded(root)
 
 

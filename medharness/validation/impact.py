@@ -79,7 +79,7 @@ def _passes(root: Path) -> None:
 
 
 def _unsettled(answer: dict) -> list[str]:
-    return sorted(e.split(":")[0].removeprefix("impact.") for e in answer["errors"] if e.startswith("impact."))
+    return sorted(e.split(":")[0] for e in answer["errors"] if ": depends on " in e)
 
 
 # --- SRS-007: dependents -------------------------------------------------------------------------
@@ -91,7 +91,7 @@ def _change_sys_only(root: Path, **cr) -> None:
 
 def dependents_are_named(root: Path) -> None:
     _change_sys_only(root)
-    answer = _fails(root, "SRS-001 depends on SYS-001, which this branch changes")
+    answer = _fails(root, "SRS-001: depends on SYS-001, which this branch changes")
     check(_unsettled(answer) == ["RCM-001", "SRS-001", "SYSARCH-001"], f"unsettled: {_unsettled(answer)}")
 
 
@@ -123,7 +123,7 @@ def unsettled_parent(root: Path) -> None:
     edit(root, "CR-001", affected_items=["SRS-001"], reviewed_items=["SWDD-001"],
          impact_analysis=_analysis(["SRS-001"], ["SWDD-001"]))
     answer = _fails(root)
-    check(any(e.startswith("impact_analysis.parents:") and "SRS-001 changed but its parent SYS-001" in e
+    check(any("SRS-001 changed but its parent SYS-001" in e
               for e in answer["errors"]), f"the parent is not named: {answer['errors']}")
 
 
@@ -137,7 +137,7 @@ def risk_control_left_out(root: Path) -> None:
 
 def changed_file_reaches_its_module(root: Path) -> None:
     answer = _fails(root)
-    check(len(answer["errors"]) == 2 and all(e.startswith("code.src/dose.py: ") for e in answer["errors"]),
+    check(len(answer["errors"]) == 2 and all(e.startswith("src/dose.py: ") for e in answer["errors"]),
           f"errors: {answer['errors']}")
     said = " ".join(answer["errors"])
     check(all(uid in said for uid in ("MODULE-001", "SWDD-001", "SRS-001")), f"errors: {answer['errors']}")
@@ -146,7 +146,7 @@ def changed_file_reaches_its_module(root: Path) -> None:
 def deleted_file_reaches_its_module(root: Path) -> None:
     (root / "src" / "dose.py").unlink()
     answer = _fails(root)
-    check(answer["errors"][0].startswith("code.src/dose.py: "), f"errors: {answer['errors']}")
+    check(answer["errors"][0].startswith("src/dose.py: "), f"errors: {answer['errors']}")
 
 
 def _paths_on_main(root: Path, *paths: str) -> None:
@@ -163,7 +163,7 @@ def _paths_on_main(root: Path, *paths: str) -> None:
 def directory_and_glob_own_their_files(root: Path) -> None:
     (root / "src" / "export.py").write_text("EXPORT = 1\n", encoding="utf-8")
     _review(root, ["SWDD-001", "SRS-001"])
-    _fails(root, "code.src/export.py")
+    _fails(root, "src/export.py: changed, but it belongs to no module")
     for paths in (["src/"], ["src/*.py"]):
         _paths_on_main(root, *paths)
         _passes(root)
@@ -173,7 +173,7 @@ def unowned_file(root: Path) -> None:
     _review(root, ["SWDD-001", "SRS-001"])
     (root / "src" / "export.py").write_text("EXPORT = 1\n", encoding="utf-8")
     answer = _fails(root)
-    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("code.src/export.py: ")
+    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("src/export.py: ")
           and "belongs to no module" in answer["errors"][0], f"errors: {answer['errors']}")
 
 
@@ -184,7 +184,7 @@ def exemptions_can_be_taken_away(root: Path) -> None:
     global_yaml = root / "DHF" / "config" / "global.yaml"
     global_yaml.write_text(global_yaml.read_text(encoding="utf-8") + "\nunowned_paths: []\n", encoding="utf-8")
     answer = _fails(root)
-    check(answer["errors"][0].startswith("code.README.md: ") and "belongs to no module" in answer["errors"][0],
+    check(answer["errors"][0].startswith("README.md: ") and "belongs to no module" in answer["errors"][0],
           f"errors: {answer['errors']}")
 
 
@@ -202,14 +202,14 @@ def _reject(root: Path, *, drop_analysis: bool) -> None:
 def rejected_cr_changing_items(root: Path) -> None:
     _reject(root, drop_analysis=True)
     answer = _fails(root)
-    check(answer["errors"][0].startswith("triage_result:"), f"the first error is not triage_result: {answer['errors']}")
-    check(any(e.startswith("impact_analysis") for e in answer["errors"]), f"the missing record is not reported: {answer['errors']}")
+    check("marked rejected" in answer["errors"][0], f"the first error is not the rejection: {answer['errors']}")
+    check(any("`impact_analysis`" in e for e in answer["errors"]), f"the missing record is not reported: {answer['errors']}")
 
 
 def rejected_cr_changing_code(root: Path) -> None:
     _reject(root, drop_analysis=False)
     answer = _fails(root)
-    check(answer["errors"][0].startswith("triage_result: ") and any(e.startswith("code.src/dose.py: ") for e in answer["errors"]),
+    check("marked rejected" in answer["errors"][0] and any(e.startswith("src/dose.py: ") for e in answer["errors"]),
           f"errors: {answer['errors']}")
 
 
@@ -221,7 +221,7 @@ def no_impact_analysis(root: Path) -> None:
     del data["impact_analysis"]
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     answer = _fails(root)
-    check(any(e.startswith("impact_analysis") for e in answer["errors"]), f"errors: {answer['errors']}")
+    check(any("`impact_analysis`" in e for e in answer["errors"]), f"errors: {answer['errors']}")
 
 
 def unsettled_anchor(root: Path) -> None:
@@ -252,12 +252,12 @@ def reason_says_nothing(root: Path) -> None:
 
 def cr_not_in_the_dhf(root: Path) -> None:
     code, answer, _ = _impact(root, cr="CR-099")
-    check(code == 1 and answer["errors"][0].startswith("cr_item:"), f"exited {code}: {answer['errors']}")
+    check(code == 1 and answer["errors"][0].startswith("CR-099: not in the DHF"), f"exited {code}: {answer['errors']}")
 
 
 def unreachable_ref(root: Path) -> None:
     code, answer, _ = _impact(root, since="origin/nowhere")
-    check(code == 1 and answer["errors"][0].startswith("diff_unavailable:"), f"exited {code}: {answer['errors']}")
+    check(code == 1 and answer["errors"][0].startswith("diff: "), f"exited {code}: {answer['errors']}")
 
 
 # --- SRS-075: a branch with no CR ---------------------------------------------------------------
@@ -312,7 +312,7 @@ def complete_record_passes(root: Path) -> None:
 
 def reviewing_dependents_settles_them(root: Path) -> None:
     edit(root, "CR-001", reviewed_items=["CRS-001"], impact_analysis=_analysis(["SYS-001"], ["CRS-001"]))
-    _fails(root, "impact.SRS-001")
+    _fails(root, "SRS-001: depends on")
     edit(root, "CR-001", reviewed_items=REVIEWED, impact_analysis=_analysis(["SYS-001"], REVIEWED))
     _passes(root)
 

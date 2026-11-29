@@ -61,7 +61,7 @@ def ci_structural_gate(
         # Reporting zero findings on a DHF the analysis could not read is a
         # pass indistinguishable from a sound one. Say it could not run.
         tr = {}
-        results["traceability_error"] = f"traceability could not be checked: {exc}"
+        results["traceability_error"] = f"links: traceability could not be checked: {exc}"
     coverage_list = tr.get("coverage", [])
     results["traceability"] = {
         "passed": tr.get("passed", True),
@@ -114,7 +114,7 @@ def ci_structural_gate(
         # on a DHF whose items could not be read — a pass indistinguishable
         # from a clean one.
         results["verification_gaps_error"] = (
-            f"verification_criteria could not be checked: {exc}"
+            f"items: verification_criteria could not be checked: {exc}"
         )
     results["verification_gaps"] = verification_gaps
 
@@ -177,7 +177,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
     found: list[dict] = []
     if config.impact_depth < 1:
         found.append({"field": "config.impact_depth",
-                      "issue": "Dependents and code are not checked: `impact_depth` is 0, so `verify impact` "
+                      "issue": "config: dependents and code are not checked: `impact_depth` is 0, so `verify impact` "
                                "follows no link from a changed item and no changed file to a requirement.",
                       "fix": f"set `impact_depth: 1` (or more) in {dhf_path}/config/global.yaml."})
     else:
@@ -185,14 +185,14 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
         module_type = next((dt.code for dt in config.doc_types if dt.role == "software_module"), None)
         if module_type is None:
             found.append({"field": "code",
-                          "issue": "Code is not checked: the project has no module type, so a changed source "
+                          "issue": "code: not checked, as the project has no module type, so a changed source "
                                    "file reaches no requirement in `verify impact`.",
                           "fix": f"stop omitting MODULE in {dhf_path}/config/global.yaml and list the files each "
                                  "MODULE owns in its `paths`."})
         elif not any(m["paths"] for m in modules.values()):
             first = next(iter(modules), f"{module_type}-001")
             found.append({"field": "code",
-                          "issue": f"Code is not checked: no {module_type} declares `paths`, so a changed source "
+                          "issue": f"code: not checked, as no {module_type} declares `paths`, so a changed source "
                                    f"file reaches no requirement in `verify impact`.",
                           "fix": f"{update} {first} --data '{{\"paths\": [\"src/<module>/\"]}}' "
                                  f"— list the files each {module_type} owns."})
@@ -202,7 +202,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
         for module, reach in modules.items():
             if reach["paths"] and not reach["reaches"]:
                 found.append({"field": module,
-                              "issue": f"{module} owns {_list(reach['paths'], 5)}, but no design item links to it, "
+                              "issue": f"{module}: owns {_list(reach['paths'], 5)}, but no design item links to it, "
                                        f"so a change to those files is checked against no requirement.",
                               "fix": f"link the SWDD items that design it: {update} SWDD-NNN "
                                      f"--data '{{\"{link}\": [\"{module}\"]}}'"})
@@ -217,7 +217,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
             isolated.setdefault(doc_type.code, []).append(item["id"])
     for code, ids in sorted(isolated.items()):
         found.append({"field": f"links.{code}",
-                      "issue": f"{len(ids)} {code} item(s) linked to nothing in a traceability chain "
+                      "issue": f"links: {len(ids)} {code} item(s) linked to nothing in a traceability chain "
                                f"({_list(sorted(ids))}), so a change to one reaches no other item.",
                       "fix": f"link each to its parent, or link its children to it: {update} <id> "
                              f"--data '{{\"<link field>\": [\"<id>\"]}}'"})
@@ -227,7 +227,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
         if (dt.code in in_use and dt.code not in exempt and dt.code not in chain_types
                 and any(config.link_properties(dt.code).values())):
             found.append({"field": f"chains.{dt.code}",
-                          "issue": f"{dt.code} is in no traceability chain, so `verify impact` does not follow "
+                          "issue": f"chains: {dt.code} is in no traceability chain, so `verify impact` does not follow "
                                    f"its links: a change to a {dt.code} item asks nothing of what it links to.",
                           "fix": f"add {dt.code} to a `traceability_matrices` path in {dhf_path}/config/global.yaml, "
                                  f"or leave it out on purpose."})
@@ -276,13 +276,14 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
 
     for err in (results.get("schema") or {}).get("errors") or []:
         match = _ITEM_ID_RE.match(str(err))
-        add("schema", "error", "schema", str(err),
+        err = str(err) if _ITEM_ID_RE.match(str(err)) else f"schema: {err}"
+        add("schema", "error", "schema", err,
             f"{update} {match.group(1)} --data '{{\"<field>\": \"<value>\"}}'" if match
             else "Correct the file the message names, then run `medharness verify dhf`.")
 
     schema = results.get("schema") or {}
     if schema.get("valid") and schema.get("item_count") == 0:
-        add("empty", "warning", "items", "The DHF has no items: nothing was checked.",
+        add("empty", "warning", "items", "items: the DHF has none, so nothing was checked.",
             "create items with `medharness item create`, or start from the sample with `medharness init`.")
 
     trace = results.get("traceability") or {}
@@ -308,7 +309,8 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     for gap in results.get("coverage_gaps", []):
         uncovered = gap.get("uncovered") or []
         add("coverage", "error" if strict else "warning", f"traceability.coverage.{gap['parent_type']}",
-            f"{gap['parent_type']}->{gap['child_type']}: {len(uncovered)} uncovered",
+            f"coverage: {len(uncovered)} {gap['parent_type']} {'has' if len(uncovered) == 1 else 'have'} "
+            f"no {gap['child_type']} ({_list(uncovered)})",
             f"link a {gap['child_type']} item to each uncovered {gap['parent_type']} "
             f"({', '.join(uncovered[:20])}{', ...' if len(uncovered) > 20 else ''}).")
     for gap in results.get("verification_gaps", []):
@@ -337,7 +339,7 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
         add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])
     if results.get("cr_fields_missing"):
         add("cr-fields", "error", "config.cr_fields",
-            f"CR does not declare {', '.join(results['cr_fields_missing'])}, which `build plan` records and "
+            f"config: CR does not declare {', '.join(results['cr_fields_missing'])}, which `build plan` records and "
             f"`build code` and the gates read",
             "add them to the CR type in config/doc_types/cr.yaml, as the shipped cr.yaml declares them.")
     # A check that could not run is an error, not silence: reporting zero gaps
@@ -350,13 +352,13 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
 
 
 def dangling_message(d: dict) -> str:
-    return f"{d['source']}.{d['field']} → {d['target']}: target does not exist"
+    return f"{d['source']}: {d['field']} → {d['target']}, which does not exist"
 
 
 def mistyped_message(m: dict) -> str:
-    return f"{m['source']}.{m['field']} → {m['target']}: {m['found']} is not one of {', '.join(m['expected'])}"
+    return f"{m['source']}: {m['field']} → {m['target']}, but {m['found']} is not one of {', '.join(m['expected'])}"
 
 
 def cycle_message(cycle: list[str]) -> str:
     path = " → ".join(cycle + [cycle[0]]) if len(cycle) > 1 else f"{cycle[0]} → itself"
-    return f"Traceability cycle: {path}"
+    return f"links: traceability cycle {path}"

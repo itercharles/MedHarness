@@ -316,7 +316,7 @@ class TestBuildPlanChangeImpact:
         assert result.exit_code == 0, result.stderr
         assert report["outcome"] == "corrected"
         fix_pass = [c for c in _calls(project) if c["stage"] == "design"][1]
-        assert "SRS-001 depends on SYS-001" in fix_pass["prompt"]
+        assert "SRS-001: depends on SYS-001" in fix_pass["prompt"]
 
     def test_a_dependent_that_stays_unreviewed_is_reported(self, project: Path, tmp_path: Path) -> None:
         _plan(tmp_path, design=[{"run": self.UPDATE}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
@@ -390,7 +390,7 @@ class TestBuildPlanImpactAnalysis:
         report = self._plan_and_run(tmp_path, [create, self._cr()])
         duplicate = [w for w in report["warnings"] if w["code"] == "possible_duplicate"]
         assert len(duplicate) == 1
-        assert "SYS-002 reads like SYS-001" in duplicate[0]["message"]
+        assert "SYS-002: reads like SYS-001" in duplicate[0]["message"]
         assert "possible_duplicate" not in {e["field"] for e in report["errors"]}, "a warning, not an error"
 
     def _edit_swdd(self, tmp_path: Path, content: str) -> list[dict]:
@@ -400,7 +400,7 @@ class TestBuildPlanImpactAnalysis:
 
     def test_an_existing_item_that_gains_many_lines_is_a_warning(self, project: Path, tmp_path: Path) -> None:
         warnings = self._edit_swdd(tmp_path, "\n".join(f"Step {n} of a second behaviour." for n in range(60)))
-        assert [w["message"].split()[0] for w in warnings] == ["SWDD-001"]
+        assert [w["message"].split(":")[0] for w in warnings] == ["SWDD-001"]
 
     def test_a_one_line_change_to_an_existing_item_is_not(self, project: Path, tmp_path: Path) -> None:
         assert self._edit_swdd(tmp_path, "One changed line.") == []
@@ -431,7 +431,7 @@ class TestBuildPlanImpactAnalysis:
 
     def test_a_requirement_that_says_more_without_new_test_points_is_a_warning(self, project: Path, tmp_path: Path) -> None:
         warnings = self._points(tmp_path, content="The export also writes a checksum.")
-        assert [w["message"].split()[0] for w in warnings] == ["SRS-001"]
+        assert [w["message"].split(":")[0] for w in warnings] == ["SRS-001"]
 
     def test_a_requirement_whose_test_points_changed_with_it_is_not(self, project: Path, tmp_path: Path) -> None:
         assert self._points(tmp_path, content="The export also writes a checksum.",

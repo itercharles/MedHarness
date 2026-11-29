@@ -33,7 +33,7 @@ def _changes(root: Path, *args: str, since: str = "main") -> tuple[int, dict, st
 
 
 def _branch_errors(answer: dict) -> list[str]:
-    return [e for e in answer["errors"] if e.startswith(("dhf_branch", "code_branch"))]
+    return [e for e in answer["errors"] if e.startswith(("CR-001: lists", "CR-001: the branch changes", "CR-001: no DHF item", "code: no product code"))]
 
 
 def _fails(root: Path, *needles: str, args: tuple[str, ...] = ()) -> dict:
@@ -61,17 +61,17 @@ def unlisted_update(root: Path) -> None:
     edit(root, "CR-001", affected_items=["SYS-001"])
     edit(root, "SYS-001", content="The dose is scaled by the calibration factor.")
     edit(root, "UC-001", content="A use case the request never mentioned.")
-    _fails(root, "dhf_branch", "UC-001")
+    _fails(root, "does not list", "UC-001")
 
 
 def unlisted_create_or_delete(root: Path) -> None:
     edit(root, "CR-001", affected_items=["SYS-001"])
     edit(root, "SYS-001", content="The dose is scaled by the calibration factor.")
     _copy_as(root, "SRS-001", "SRS-002")
-    _fails(root, "dhf_branch", "SRS-002")
+    _fails(root, "does not list", "SRS-002")
     item_path(root, "SRS-002").unlink()
     item_path(root, "UC-001").unlink()
-    _fails(root, "dhf_branch", "UC-001")
+    _fails(root, "does not list", "UC-001")
 
 
 def the_cr_need_not_list_itself(root: Path) -> None:
@@ -85,11 +85,11 @@ def the_cr_need_not_list_itself(root: Path) -> None:
 def listed_item_unchanged(root: Path) -> None:
     edit(root, "CR-001", affected_items=["SYS-001", "SRS-001"])
     edit(root, "SYS-001", content="The dose is scaled by the calibration factor.")
-    _fails(root, "dhf_branch", "SRS-001")
+    _fails(root, "does not change them", "SRS-001")
 
 
 def nothing_listed_nothing_changed(root: Path) -> None:
-    _fails(root, "dhf_branch", "lists no affected_items")
+    _fails(root, "lists no affected_items")
 
 
 # --- SRS-032: --code-path ------------------------------------------------------------------------
@@ -101,7 +101,7 @@ def _listed_change(root: Path) -> None:
 
 def no_code_change_under_the_path(root: Path) -> None:
     _listed_change(root)
-    _fails(root, "code_branch", "src", args=("--code-path", "src"))
+    _fails(root, "no product code changes", "src", args=("--code-path", "src"))
 
 
 def code_change_under_the_path(root: Path) -> None:
@@ -122,9 +122,9 @@ def unreachable_ref_accuses_no_cr(root: Path) -> None:
         edit(root, "CR-001", affected_items=listed)
         code, answer, _ = _changes(root, since="origin/main")
         check(code == 1, f"exited {code} with an unreachable ref")
-        check(any(e.startswith("diff_unavailable") and "origin/main" in e for e in answer["errors"]),
-              f"not reported as diff_unavailable: {answer['errors']}")
-        check(not any(e.startswith("dhf_branch") for e in answer["errors"]), f"the CR is accused: {answer['errors']}")
+        check(any(e.startswith("diff: ") and "origin/main" in e for e in answer["errors"]),
+              f"not reported as a diff error: {answer['errors']}")
+        check(not any(e.startswith("CR-001: ") for e in answer["errors"]), f"the CR is accused: {answer['errors']}")
 
 
 def missing_ref_on_the_command_line(root: Path) -> None:

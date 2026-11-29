@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from medharness.results import GateResult
@@ -11,6 +12,22 @@ from medharness.results import GateResult
 #: A caller — a CI script or an agent — parses this once and handles any gate, present
 #: or future.
 ENVELOPE_KEYS = tuple(GateResult.model_fields)
+
+
+#: What an error or warning of a `verify` command starts with, before its first colon, besides an item ID, a
+#: file path or `release VERSION`: a word for what was checked.
+SUBJECT_WORDS = (
+    "approvals", "branch", "chains", "code", "config", "coverage", "diff", "items", "junit", "links",
+    "osv", "schema", "soup",
+)
+
+_SUBJECT = re.compile(
+    r"(?:[A-Z][A-Z0-9]*-\d+|[^\s:]+/[^\s:]+|[\w-]+\.(?:md|ya?ml|toml|json|lock|txt|xml|cfg|ini)|release \S+|" + "|".join(SUBJECT_WORDS) + r"): \S")
+
+
+def has_subject(message: str) -> bool:
+    """Whether *message* reads ``<subject>: <sentence>``."""
+    return _SUBJECT.match(message) is not None
 
 
 #: What a gate hands back in-process. One key wider than what is emitted: the

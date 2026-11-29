@@ -65,7 +65,7 @@ def test_the_release_fails_naming_each_missing_role_until_all_have_signed(projec
     assert "SYS document" in errors and "system-architect: Sam" in errors
     assert "RISK document" in errors and "risk-manager: Pat" in errors
     assert "SRS document" in errors and "software-lead: Lead" in errors
-    assert "The release of 1.0.0" in errors and "quality-lead: Quinn" in errors
+    assert "release 1.0.0: the release has no signature" in errors and "quality-lead: Quinn" in errors
 
     project.sign("Lead")
     project.sign("Pat")
@@ -89,7 +89,7 @@ def test_the_release_needs_the_release_roles_signature_even_when_every_document_
     answer = project.verify("--release", "1.0.0")
 
     assert answer["passed"] is False
-    assert len(answer["errors"]) == 1 and answer["errors"][0].startswith("The release of 1.0.0")
+    assert len(answer["errors"]) == 1 and answer["errors"][0].startswith("release 1.0.0: the release has no signature")
     assert "quality-lead: Quinn" in answer["errors"][0]
 
 
@@ -104,7 +104,7 @@ def test_a_manifest_rebuilt_after_the_release_role_signed_needs_the_signature_ag
 
     errors = project.verify("--release", "1.0.0")["errors"]
 
-    assert any(e.startswith("The release of 1.0.0") for e in errors), errors
+    assert any(e.startswith("release 1.0.0: the release has no signature") for e in errors), errors
 
 
 @pytest.mark.dhf_links("SRS-023")
@@ -139,7 +139,7 @@ def test_editing_an_item_after_the_manifest_fails_with_a_drift_finding(project: 
 
     answer = project.verify("--release", "1.0.0")
     assert answer["passed"] is False
-    assert any("SWDD-001 (SWDD) was edited after the manifest" in e and "build release" in e for e in answer["errors"])
+    assert any("SWDD-001: was edited after the manifest" in e and "build release" in e for e in answer["errors"])
 
 
 @pytest.mark.dhf_links("SRS-021")
@@ -149,7 +149,7 @@ def test_an_item_added_or_removed_after_the_manifest_is_named(project: Project) 
 
     errors = " ".join(project.verify("--release", "1.0.0")["errors"])
 
-    assert "SOUP-001 (SOUP) was removed after the manifest" in errors
+    assert "SOUP-001: was removed after the manifest" in errors
 
 
 @pytest.mark.dhf_links("SRS-021")
@@ -252,7 +252,7 @@ def test_an_approvers_list_edited_after_the_manifest_is_reported(project: Projec
     entries.append(entry("Mallory", project.keys["Mallory"], ["software-lead"]))
     project.write_approvers(entries)
 
-    assert any("approvers list changed after the manifest" in e for e in project.verify("--release", "1.0.0")["errors"])
+    assert any("the approvers list changed after its manifest" in e for e in project.verify("--release", "1.0.0")["errors"])
 
 
 @pytest.mark.dhf_links("SRS-018")
@@ -265,7 +265,7 @@ def test_a_release_cannot_be_verified_without_an_approvers_list(tmp_path: Path) 
     answer = project.verify("--release", "1.0.0")
 
     assert answer["passed"] is False
-    assert "Approvals are not configured" in answer["errors"][0]
+    assert "does not exist, so release 1.0.0 cannot be signed" in answer["errors"][0]
 
 
 @pytest.mark.dhf_links("SRS-023")

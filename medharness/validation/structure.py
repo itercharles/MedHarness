@@ -89,24 +89,24 @@ def mistyped_field_is_a_message(root: Path) -> None:
 def dangling_link(root: Path) -> None:
     path = item_path(root, "RCM-001")
     path.write_text(path.read_text(encoding="utf-8").replace("RISK-001", "RISK-404"), encoding="utf-8")
-    answer, stderr = _fails(root, "RISK-404: target does not exist")
+    answer, stderr = _fails(root, "RCM-001: mitigates → RISK-404, which does not exist")
     check("FAIL [dangling]" in stderr, f"stderr: {stderr[-400:]!r}")
 
 
 def dangling_link_in_a_multiselect(root: Path) -> None:
     edit(root, "DEF-001", violated_requirements=["SRS-999"])
-    _fails(root, "DEF-001.violated_requirements → SRS-999: target does not exist")
+    _fails(root, "DEF-001: violated_requirements → SRS-999, which does not exist")
 
 
 def link_to_the_wrong_type(root: Path) -> None:
     edit(root, "SYS-001", satisfies=["CRS-001", "RISK-001"])
-    _fails(root, "SYS-001.satisfies → RISK-001: RISK is not one of CRS")
+    _fails(root, "SYS-001: satisfies → RISK-001, but RISK is not one of CRS")
 
 
 def link_in_the_wrong_field_is_no_coverage(root: Path) -> None:
     _new(root, "SRS-001", "SRS-002", title="Second", content="Second requirement.")
     edit(root, "SWDD-001", module=["MODULE-001", "SRS-002"])
-    _fails(root, "SWDD-001.module → SRS-002", "SRS->SWDD: 1 uncovered", flags=("--strict",))
+    _fails(root, "SWDD-001: module → SRS-002", "coverage: 1 SRS has no SWDD", flags=("--strict",))
 
 
 def link_in_a_field_of_any_type(root: Path) -> None:
@@ -156,8 +156,8 @@ def dropped_rules_ask_nothing(root: Path) -> None:
 
 def reversed_chain(root: Path) -> None:
     edit(root, "SYS-001", satisfies=["SRS-001"])
-    answer, _ = _fails(root, "Traceability cycle")
-    cycle = next(e for e in answer["errors"] if "Traceability cycle" in e)
+    answer, _ = _fails(root, "links: traceability cycle")
+    cycle = next(e for e in answer["errors"] if "traceability cycle" in e)
     check("SRS-001" in cycle and "SYS-001" in cycle, f"the cycle does not name its items: {cycle!r}")
 
 
@@ -246,7 +246,7 @@ def cr_type_without_the_plan_fields(root: Path) -> None:
                           if not (isinstance(p, dict) and p["name"] in ("impact_analysis", "triage_result"))]
     (root / "DHF" / "config" / "doc_types").mkdir(exist_ok=True)
     (root / "DHF" / "config" / "doc_types" / "cr.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
-    _fails(root, "CR does not declare triage_result, impact_analysis")
+    _fails(root, "config: CR does not declare triage_result, impact_analysis")
 
 
 def healthy_dhf_reports_none(root: Path) -> None:
@@ -264,9 +264,9 @@ def empty_dhf_passes_saying_so(root: Path) -> None:
     for item in (root / "DHF" / "items").rglob("*.yaml"):
         item.unlink()
     answer, stderr = _passes(root, "--strict")
-    check(any("The DHF has no items: nothing was checked." in w for w in answer["warnings"]),
+    check(any("items: the DHF has none, so nothing was checked." in w for w in answer["warnings"]),
           f"no warning says nothing was checked: {answer['warnings']}")
-    check("WARN [empty] The DHF has no items" in stderr, f"stderr: {stderr!r}")
+    check("WARN [empty] items: the DHF has none" in stderr, f"stderr: {stderr!r}")
 
 
 def clean_scaffold_passes(root: Path) -> None:

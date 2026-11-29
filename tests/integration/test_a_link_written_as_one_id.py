@@ -34,7 +34,7 @@ def test_a_single_id_that_exists_is_no_dangling_link(tmp_path: Path) -> None:
     dhf = tmp_path / "DHF"
     _derive_srs_from(dhf, "SYS-001")
 
-    assert not [e for e in _verify(dhf)["errors"] if "target does not exist" in e]
+    assert not [e for e in _verify(dhf)["errors"] if "which does not exist" in e]
 
 
 def test_a_single_id_that_does_not_exist_is_one_dangling_link(tmp_path: Path) -> None:
@@ -43,8 +43,8 @@ def test_a_single_id_that_does_not_exist_is_one_dangling_link(tmp_path: Path) ->
     dhf = tmp_path / "DHF"
     _derive_srs_from(dhf, "SYS-999")
 
-    dangling = [e for e in _verify(dhf)["errors"] if "target does not exist" in e]
-    assert dangling == ["SRS-001.derives_from → SYS-999: target does not exist"]
+    dangling = [e for e in _verify(dhf)["errors"] if "which does not exist" in e]
+    assert dangling == ["SRS-001: derives_from → SYS-999, which does not exist"]
 
 
 def test_every_command_reads_a_single_id_as_one_link(tmp_path: Path) -> None:

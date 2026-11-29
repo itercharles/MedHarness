@@ -56,7 +56,7 @@ def test_no_evidence_says_how_to_produce_and_link_it(tmp_path: Path) -> None:
 
     code, answer, stderr = invoke(tmp_path, "verify", "tests", "--cr", "CR-001")
 
-    assert code == 1 and "No JUnit files found — pass --junit." in answer["errors"]
+    assert code == 1 and "junit: no JUnit files found — pass --junit." in answer["errors"]
     assert "--junit-xml" in stderr and "dhf_links" in stderr and "medharness.links" in stderr
     assert "medharness --dhf DHF verify tests --cr CR-001 --junit test-results" in stderr
 
@@ -70,5 +70,5 @@ def test_an_empty_junit_directory_is_named_and_not_called_missing(tmp_path: Path
     code, answer, stderr = invoke(tmp_path, "verify", "tests", "--cr", "CR-001", "--junit", str(empty))
 
     assert code == 1
-    assert any(str(empty) in e and "No JUnit XML found" in e for e in answer["errors"])
+    assert any(str(empty) in e and "no JUnit XML found" in e for e in answer["errors"])
     assert "pass --junit" not in stderr and str(empty) in stderr and "--junit-xml" in stderr

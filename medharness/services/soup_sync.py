@@ -352,7 +352,7 @@ def load_soup_sources(dhf_path: Path, project_dir: Path) -> tuple[list[dict], li
     try:
         data = yaml.safe_load(sources_file.read_text(encoding="utf-8")) or {}
     except Exception as exc:
-        return [], [f"Failed to parse soup-sources.yaml: {exc}"]
+        return [], [f"soup-sources.yaml: failed to parse: {exc}"]
 
     packages: list[dict] = []
     errors: list[str] = []
@@ -373,7 +373,7 @@ def load_soup_sources(dhf_path: Path, project_dir: Path) -> tuple[list[dict], li
                 pkgs = _dispatch_parser(manifest_path)
                 packages.extend(pkgs)
             except Exception as exc:
-                errors.append(f"Failed to parse {raw_path}: {exc}")
+                errors.append(f"{raw_path}: failed to parse: {exc}")
 
         elif entry_type == "command":
             cmd = entry.get("run", "")
@@ -386,7 +386,7 @@ def load_soup_sources(dhf_path: Path, project_dir: Path) -> tuple[list[dict], li
                                              cwd=project_dir)
                 packages.extend(pkgs)
             except Exception as exc:
-                errors.append(f"Command failed '{cmd}': {exc}")
+                errors.append(f"soup-sources.yaml: command '{cmd}' failed: {exc}")
 
         elif entry_type == "manual":
             for item in entry.get("items") or []:
@@ -543,9 +543,9 @@ def collect_manifest_packages(
             packages.extend(pkgs)
             manifests_parsed.append(str(path))
         except ValueError as exc:
-            errors.append(str(exc))
+            errors.append(f"{path}: {exc}")
         except Exception as exc:
-            errors.append(f"Failed to parse {path}: {exc}")
+            errors.append(f"{path}: failed to parse: {exc}")
 
     # 2. soup-sources.yaml (when no explicit sources given)
     if not dependency_files:
@@ -563,7 +563,7 @@ def collect_manifest_packages(
                     packages.extend(pkgs)
                     manifests_parsed.append(str(manifest_path))
                 except Exception as exc:
-                    errors.append(f"Failed to parse {manifest_path.name}: {exc}")
+                    errors.append(f"{manifest_path.name}: failed to parse: {exc}")
 
     # One entry per package and version. Two versions of one package both ship, so neither
     # may be dropped: the register is checked against each.

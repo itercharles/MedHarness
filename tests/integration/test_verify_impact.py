@@ -89,7 +89,7 @@ def test_a_cr_with_no_impact_analysis_fails_naming_what_is_missing(repo: Path) -
     path.write_text(yaml.safe_dump(data))
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert any(e.startswith("impact_analysis") for e in answer["errors"]), answer["errors"]
+    assert any("`impact_analysis`" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-013")
@@ -109,7 +109,7 @@ def test_a_dependent_of_a_changed_item_nobody_reviewed_fails(repo: Path) -> None
     _edit(repo, "CR-001.yaml", reviewed_items=["CRS-001", "SRS-001", "SYSARCH-001"])
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert any(e.startswith("impact.RCM-001") for e in answer["errors"]), answer["errors"]
+    assert any(e.startswith("RCM-001: depends on") for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-015")
@@ -135,22 +135,22 @@ def test_a_cr_marked_rejected_whose_branch_changes_items_is_checked(repo: Path) 
     path.write_text(yaml.safe_dump(data))
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert answer["errors"][0].startswith("triage_result:"), answer["errors"]
-    assert any(e.startswith("impact_analysis") for e in answer["errors"]), answer["errors"]
+    assert "marked rejected" in answer["errors"][0], answer["errors"]
+    assert any("`impact_analysis`" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-014")
 @pytest.mark.dhf_testing("T1")
 def test_a_cr_that_is_not_in_the_dhf_is_named(repo: Path) -> None:
     result, answer = _impact(repo, "CR-099")
-    assert result.exit_code == 1 and answer["errors"][0].startswith("cr_item:")
+    assert result.exit_code == 1 and answer["errors"][0].startswith("CR-099: not in the DHF")
 
 
 @pytest.mark.dhf_links("SRS-014")
 @pytest.mark.dhf_testing("T2")
 def test_a_ref_that_cannot_be_reached_is_not_an_empty_diff(repo: Path) -> None:
     result, answer = _run(repo, "verify", "impact", "--cr", "CR-001", "--since-ref", "origin/nowhere")
-    assert result.exit_code == 1 and answer["errors"][0].startswith("diff_unavailable:")
+    assert result.exit_code == 1 and answer["errors"][0].startswith("diff: ")
 
 
 @pytest.mark.dhf_links("SRS-008")
@@ -163,7 +163,7 @@ def test_a_changed_requirement_whose_parent_nobody_settled_fails(repo: Path) -> 
                                     unchanged=[{"id": "SWDD-001", "reason": "still holds after the change"}]))
     result, answer = _impact(repo)
     assert result.exit_code == 1 and answer["passed"] is False
-    assert any(e.startswith("impact_analysis.parents:") and "SRS-001 changed but its parent SYS-001" in e
+    assert any("SRS-001 changed but its parent SYS-001" in e
                for e in answer["errors"]), answer["errors"]
 
 
@@ -173,7 +173,7 @@ def test_a_risk_control_of_a_changed_item_missing_from_affected_risk_items_fails
     _edit(repo, "CR-001.yaml", affected_risk_items=[])
     result, answer = _impact(repo)
     assert result.exit_code == 1 and answer["passed"] is False
-    risk = [e for e in answer["errors"] if e.startswith("impact_analysis.risk:")]
+    risk = [e for e in answer["errors"] if "`affected_risk_items`" in e]
     assert any("RCM-001 controls SYS-001, which changed, but RCM-001 is not in `affected_risk_items`" in e
                for e in risk), answer["errors"]
     assert any("RISK-001 is mitigated by RCM-001" in e for e in risk), answer["errors"]
@@ -187,11 +187,11 @@ def test_a_new_item_of_a_type_with_no_title_or_content_is_not_a_possible_duplica
     (soup / "SOUP-001.yaml").write_text(yaml.safe_dump(existing))
     (soup / "SOUP-002.yaml").write_text(yaml.safe_dump({**existing, "id": "SOUP-002", "name": "another-library"}))
     _, answer = _impact(repo)
-    assert not [w for w in answer["warnings"] if w.startswith("possible_duplicate")], answer["warnings"]
+    assert not [w for w in answer["warnings"] if "reads like" in w], answer["warnings"]
 
 
 def _branch_errors(answer: dict) -> list[str]:
-    return [e for e in answer["errors"] if e.startswith(("dhf_branch", "code_branch"))]
+    return [e for e in answer["errors"] if e.startswith(("CR-001: lists", "CR-001: the branch changes", "CR-001: no DHF item", "code: no product code"))]
 
 
 def _item(repo: Path, uid: str) -> Path:
@@ -267,7 +267,7 @@ def test_a_cr_that_lists_nothing_on_a_branch_that_changes_nothing_fails(repo: Pa
 def test_no_changed_file_under_the_code_path_fails(repo: Path) -> None:
     result, answer = _impact(repo, "CR-001", "--code-path", "src")
     assert result.exit_code == 1
-    assert any(e.startswith("code_branch") and "src" in e for e in answer["errors"]), answer["errors"]
+    assert any(e.startswith("code: no product code") and "src" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-032")
@@ -275,14 +275,14 @@ def test_no_changed_file_under_the_code_path_fails(repo: Path) -> None:
 def test_a_changed_file_under_the_code_path_satisfies_it(repo: Path) -> None:
     _write_code(repo)
     _, answer = _impact(repo, "CR-001", "--code-path", "src")
-    assert not [e for e in answer["errors"] if e.startswith("code_branch")], answer["errors"]
+    assert not [e for e in answer["errors"] if e.startswith("code: no product code")], answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-032")
 @pytest.mark.dhf_testing("T3")
 def test_without_a_code_path_code_is_not_looked_at(repo: Path) -> None:
     _, answer = _impact(repo)
-    assert not [e for e in answer["errors"] if e.startswith("code_branch")], answer["errors"]
+    assert not [e for e in answer["errors"] if e.startswith("code: no product code")], answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-033")
@@ -293,7 +293,7 @@ def test_an_unreachable_ref_is_reported_and_does_not_accuse_the_cr(repo: Path, l
     result, answer = _run(repo, "verify", "impact", "--cr", "CR-001", "--since-ref", "origin/nowhere")
     assert result.exit_code == 1
     assert answer["errors"] == [
-        a for a in answer["errors"] if a.startswith("diff_unavailable:") and "origin/nowhere" in a]
+        a for a in answer["errors"] if a.startswith("diff: ") and "origin/nowhere" in a]
     assert not _branch_errors(answer)
 
 

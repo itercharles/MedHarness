@@ -30,9 +30,9 @@ depends on it was neither updated nor reviewed:
 
 ```
 $ medharness verify impact --cr CR-004
-FAIL [impact] dhf_branch: The branch changes SRS-001 since main, but CR-004 does not list them in affected_items.
+FAIL [impact] CR-004: the branch changes SRS-001 since main, which it does not list in affected_items.
     Fix: Add them: medharness item update CR-004 --data '{"affected_items": [...]}' — or revert the changes this CR should not make.
-FAIL [impact] impact.SWDD-001: SWDD-001 depends on SRS-001, which this branch changes, but SWDD-001 is neither changed nor listed in CR-004's reviewed_items.
+FAIL [impact] SWDD-001: depends on SRS-001, which this branch changes, but is neither changed nor listed in CR-004's reviewed_items.
     Fix: Update SWDD-001 to follow the change, or if it needs none run `medharness item update CR-004 --data '{"reviewed_items": [..., "SWDD-001"]}'`.
 ```
 

@@ -107,11 +107,11 @@ def register(main):
                     click.echo(f"FAIL [test-coverage] {message}", err=True)
         for row in rows:
             if row["passed"]:
-                click.echo(f"PASS [test-coverage] {row['type']}: "
-                           f"{row['covered']}/{row['total']} requirements covered", err=True)
+                click.echo(f"PASS [test-coverage] coverage: "
+                           f"{row['covered']} of {row['total']} {row['type']} covered by a passing test", err=True)
             else:
-                click.echo(f"FAIL [test-coverage] {row['type']}: "
-                           f"{row['covered']}/{row['total']} requirements covered", err=True)
+                click.echo(f"FAIL [test-coverage] coverage: "
+                           f"{row['covered']} of {row['total']} {row['type']} covered by a passing test", err=True)
                 for uid in row.get("uncovered", []):
                     click.echo(f"      ↳ uncovered: {uid}", err=True)
                     click.echo(f"        Fix: tag a passing test with {uid} — the JUnit property "
@@ -181,7 +181,7 @@ def register(main):
                        else f"PASS [impact] {cr_id}: its impact record holds for the branch.", err=True)
             return
         for finding in details(payload).get("findings", []):
-            click.echo(f"FAIL [impact] {finding['field']}: {finding['issue']}", err=True)
+            click.echo(f"FAIL [impact] {finding['issue']}", err=True)
             click.echo(f"    Fix: {finding['fix']}", err=True)
         raise click.exceptions.Exit(1)
 

@@ -217,8 +217,8 @@ def _stops(omit: Callable[[Path], None], gate: str, finding: str = "") -> Callab
         stopped = stopped_by(repo, names_cr=omit is not no_cr_named)
         check(gate in stopped, f"{omit.__name__} ({omit.__doc__}) was not stopped by `{gate}`; "
                                f"stopped by: {sorted(stopped) or 'nothing'}")
-        check(any(e.startswith(finding) for e in stopped[gate]),
-              f"{omit.__name__} was stopped by `{gate}`, but not by a `{finding}` finding: {stopped[gate]}")
+        check(any(finding in e for e in stopped[gate]),
+              f"{omit.__name__} was stopped by `{gate}`, but not by a finding that says {finding!r}: {stopped[gate]}")
     return run
 
 
@@ -237,11 +237,13 @@ STOPPED = [
     (no_cr_named, "verify impact", "SRS-075", "T5"),
 ]
 
-#: The finding that must stop an omission, where any finding of its gate would not show it was caught.
+#: A phrase of the finding that must stop an omission, where any finding of its gate would not show it was caught.
 FINDING = {
-    undeclared_item_change: "dhf_branch", declared_item_not_changed: "dhf_branch",
-    record_denies_the_change: "impact_analysis.dimensions", reasons_left_as_placeholders: "impact_analysis.reasons",
-    no_cr_named: "cr",
+    undeclared_item_change: "which it does not list in affected_items",
+    declared_item_not_changed: "but the branch does not change them",
+    record_denies_the_change: "but dimension '",
+    reasons_left_as_placeholders: "says nothing",
+    no_cr_named: "names no CR",
 }
 
 CASES = [

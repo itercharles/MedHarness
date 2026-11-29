@@ -45,7 +45,7 @@ def ci_test_coverage_gate(
         if cr_item is None:
             return gate_result(
                 "verify tests", False, f"{cr_id}: not in the DHF.",
-                errors=[f"cr_item: CR {cr_id} is not in the DHF."], warnings=[], results=[],
+                errors=[f"{cr_id}: not in the DHF."], warnings=[], results=[],
                 missing_method=[], unverified_test=[], manual_review_required=[],
             )
         scope = {uid for uid in cr_item.get("affected_items") or [] if isinstance(uid, str)}
@@ -141,7 +141,7 @@ def ci_test_coverage_gate(
 
     findings = list(closing)
     errors = [f["error"] for f in closing] + [
-        f"{row['type']}: {row['covered']}/{row['total']} requirements covered"
+        f"coverage: {row['covered']} of {row['total']} {row['type']} covered by a passing test"
         for row in results if not row.get("passed")
     ] + [
         f"{tp['req_id']}: test points {', '.join(tp['uncovered'])} uncovered"
@@ -151,7 +151,7 @@ def ci_test_coverage_gate(
     covered = sum(r.get("covered", 0) for r in results)
     total = sum(r.get("total", 0) for r in results)
     if cr_id is not None and total == 0:
-        warnings.append(f"{cr_id} changed no requirement that needs a test: no test result was checked.")
+        warnings.append(f"{cr_id}: changed no requirement that needs a test, so no test result was checked.")
 
     # Coverage alone reads every requirement as one that should have a test. A
     # requirement verified by Inspection has none by design, and asking the two
@@ -174,7 +174,7 @@ def ci_test_coverage_gate(
     ]
     if not junit_paths and scope is None:
         warnings.append(
-            "No JUnit evidence given, so test results were not checked — "
+            "junit: no evidence given, so test results were not checked — "
             "pass --junit to verify them."
         )
     # A test that links an ID the DHF does not have is evidence for nothing: the item
@@ -238,8 +238,8 @@ def ci_test_coverage_gate(
 
 
 def _no_evidence_finding(junit_given: tuple[Path, ...], dhf: str, cr_id: str | None) -> dict:
-    error = (f"No JUnit XML found under {', '.join(str(p) for p in junit_given)}." if junit_given
-             else "No JUnit files found — pass --junit.")
+    error = (f"junit: no JUnit XML found under {', '.join(str(p) for p in junit_given)}" if junit_given
+             else "junit: no JUnit files found — pass --junit.")
     rerun = (f"medharness --dhf {dhf} verify tests --cr {cr_id} --junit test-results" if cr_id
              else f"medharness --dhf {dhf} verify tests --junit test-results")
     return {"error": error,

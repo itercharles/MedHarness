@@ -145,7 +145,7 @@ def test_a_project_without_approvers_cannot_have_a_sheet(tmp_path: Path) -> None
     result, report = _sheet(project)
 
     assert result.exit_code == 1 and report.path is None
-    assert "not configured" in report.errors[0]
+    assert "does not exist" in report.errors[0]
 
 
 @pytest.mark.dhf_links("SRS-066")

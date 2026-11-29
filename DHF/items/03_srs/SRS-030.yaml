@@ -4,8 +4,9 @@ risk: high
 content: '`verify impact` shall fail when the branch, uncommitted work included, creates,
   updates or deletes a DHF item that the CR does not list in `affected_items`, apart
   from the CR itself, so that a change nothing records is not merged unseen.'
-verification_criteria: The exit code is 1 and `errors` holds a `dhf_branch` finding
-  naming each unlisted item. The CR itself need not list itself.
+verification_criteria: 'The exit code is 1 and `errors` holds a finding of the form
+  `<CR>: the branch changes <items> since <ref>, which it does not list in affected_items`,
+  naming each unlisted item. The CR itself need not list itself.'
 testing: 'T1: An item the branch updates that the CR does not list fails, naming it.
 
   T2: An item the branch creates or deletes that the CR does not list fails too.

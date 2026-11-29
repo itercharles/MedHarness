@@ -33,15 +33,15 @@ def _global(root: Path, text: str) -> None:
 def code_is_not_checked(root: Path) -> None:
     code, _, lines = _blind(root)
     check(code == 0, f"exited {code}")
-    _says(lines, "Code is not checked: no MODULE declares `paths`")
+    _says(lines, "code: not checked, as no MODULE declares `paths`")
 
 
 def module_reaches_nothing(root: Path) -> None:
     edit(root, "MODULE-001", paths=["src/dose/"])
     edit(root, "SWDD-001", module=[])
     _, _, lines = _blind(root)
-    _says(lines, "MODULE-001 owns src/dose/, but no design item links to it")
-    check(not any("Code is not checked" in line for line in lines), f"code is called unchecked: {lines}")
+    _says(lines, "MODULE-001: owns src/dose/, but no design item links to it")
+    check(not any("code: not checked" in line for line in lines), f"code is called unchecked: {lines}")
 
 
 def item_linked_to_nothing(root: Path) -> None:
@@ -50,7 +50,7 @@ def item_linked_to_nothing(root: Path) -> None:
     data.update(id="UC-002", title="Export a dose report")
     (source.parent / "UC-002.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     _, _, lines = _blind(root)
-    _says(lines, "1 UC item(s) linked to nothing in a traceability chain (UC-002)")
+    _says(lines, "links: 1 UC item(s) linked to nothing in a traceability chain (UC-002)")
 
 
 def type_outside_every_chain(root: Path) -> None:
@@ -66,15 +66,15 @@ def type_outside_every_chain(root: Path) -> None:
 def dependents_are_not_checked(root: Path) -> None:
     _global(root, "impact_depth: 0")
     _, _, lines = _blind(root)
-    _says(lines, "Dependents and code are not checked: `impact_depth` is 0")
-    check(not any("Code is not checked" in line for line in lines), f"reported twice: {lines}")
+    _says(lines, "config: dependents and code are not checked: `impact_depth` is 0")
+    check(not any("code: not checked" in line for line in lines), f"reported twice: {lines}")
 
 
 def never_blocks_under_strict(root: Path) -> None:
     code, answer, lines = _blind(root, "--strict")
     check(lines, "no [blind] line under --strict")
     check(code == 0 and answer["passed"] is True, f"exited {code}: {answer['errors']}")
-    check(any("Code is not checked" in w for w in answer["warnings"]), f"not a warning: {answer['warnings']}")
+    check(any("code: not checked" in w for w in answer["warnings"]), f"not a warning: {answer['warnings']}")
 
 
 def mapped_project_has_none(root: Path) -> None:
