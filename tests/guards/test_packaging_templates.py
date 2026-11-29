@@ -193,6 +193,16 @@ class TestEveryPullRequestIsChecked:
         step = next(s for s in self._steps() if "pull_request.title" in str(s.get("env")))
         assert step["if"] == "steps.cr.outputs.id != ''" and "exit 1" in step["run"]
 
+    @pytest.mark.parametrize("title, ok", [
+        ("CR-12: Scale the dose", True), ("develop/CR-12", True),
+        ("CR-123: another change", False), ("Scale the dose", False),
+    ])
+    def test_the_title_check_matches_the_whole_id(self, title: str, ok: bool) -> None:
+        step = next(s for s in self._steps() if "pull_request.title" in str(s.get("env")))
+        done = subprocess.run(["bash", "-c", step["run"]], env={"CR": "CR-12", "TITLE": title, "PATH": "/usr/bin:/bin"},
+                              capture_output=True, text=True)
+        assert (done.returncode == 0) is ok, done.stdout
+
     def test_tests_wait_for_a_cr(self) -> None:
         gated = [s for s in self._steps() if "verify tests" in s.get("run", "") or "test_command" in s.get("run", "")]
         assert gated and all(s.get("if") == "steps.cr.outputs.id != ''" for s in gated)

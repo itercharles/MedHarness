@@ -73,10 +73,10 @@ jobs:
           CR: ${{ steps.cr.outputs.id }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          case "$TITLE" in
-            *"$CR"*) ;;
-            *) echo "::error::Start the pull request title with '$CR: ' - the squash commit on main carries the title."; exit 1 ;;
-          esac
+          if ! printf '%s' "$TITLE" | grep -qwF "$CR"; then
+            echo "::error::Start the pull request title with '$CR: ' - the squash commit on main carries the title."
+            exit 1
+          fi
 
       - name: Impact record against the branch
         if: steps.cr.outputs.id != ''

@@ -91,7 +91,7 @@ def unreviewed_dependents(store, cr_item: dict | None, dhf_item_changes: dict[st
     return {dep: origins_ for dep, origins_ in reached.items() if dep not in settled}
 
 
-def _owns(entry: str, path: str) -> bool:
+def owns(entry: str, path: str) -> bool:
     return path.startswith(entry) if entry.endswith("/") else path == entry or fnmatchcase(path, entry)
 
 
@@ -137,9 +137,9 @@ def code_dependents(store, cr_item: dict | None, code_changes: list[str],
     found: dict[str, dict[str, list[str]]] = {}
     for path in sorted(set(code_changes)):
         owners = {m: [i for i in v["reaches"] if i not in settled]
-                  for m, v in modules.items() if any(_owns(e, path) for e in v["paths"])}
+                  for m, v in modules.items() if any(owns(e, path) for e in v["paths"])}
         if not owners:
-            if not any(_owns(e, path) for e in unowned):
+            if not any(owns(e, path) for e in unowned):
                 found[path] = {"": []}
         elif unsettled := {m: i for m, i in owners.items() if i}:
             found[path] = unsettled

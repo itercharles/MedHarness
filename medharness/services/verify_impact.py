@@ -12,7 +12,7 @@ from pathlib import Path
 
 from dhfkit.store import open_store
 from medharness.services import design_validation, git
-from medharness.services.impact import _owns, module_reach
+from medharness.services.impact import owns, module_reach
 from medharness.services.envelope import envelope_from
 
 
@@ -84,7 +84,7 @@ def _needing_a_cr(store, repo_root: Path, dhf_path: Path, since_ref: str) -> tup
                     if (dt := store.config.doc_type_of(uid)) is None or dt.code not in exempt})
     owned = [e for m in module_reach(store.list_items(), store.config).values() for e in m["paths"]]
     files = [path for path in git.collect_code_changes(repo_root, since_ref, dhf_path)
-             if any(_owns(e, path) for e in owned)]
+             if any(owns(e, path) for e in owned)]
     return items, files
 
 
