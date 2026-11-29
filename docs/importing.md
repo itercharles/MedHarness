@@ -52,7 +52,7 @@ medharness --dhf DHF verify dhf
 
 The script prints `{'Report export': 'CRS-002', 'PDF export': 'SYS-002', ...}`, and `verify dhf`
 reports no error. Expect those verification warnings, warnings for the starter items' placeholder
-text (delete them or fill them in) and `SYS->SRS: 1 uncovered`: *Print export* has no SRS yet. Gaps are advisory until `--strict`.
+text (delete them or fill them in) and `coverage: 1 SYS has no SRS (SYS-003)`: *Print export* has no SRS yet. Gaps are advisory until `--strict`.
 
 To write YAML files directly instead, see
 [configuration.md](configuration.md#items-from-another-system).

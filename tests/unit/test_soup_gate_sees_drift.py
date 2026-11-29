@@ -77,7 +77,7 @@ class TestItSeesTheRegisterDrift:
                                                "--dependency-file", str(manifest), "--on-unreachable", "warn"])
         answer = json.loads(result.stdout.splitlines()[0])
         assert result.exit_code == 1
-        assert "SOUP-001 records 1.0.0, manifests resolve 2.0.0" in answer["errors"], answer["errors"]
+        assert "SOUP-001: records 1.0.0, manifests resolve 2.0.0" in answer["errors"], answer["errors"]
 
 
 class TestTheDriftHalfIsLocal:

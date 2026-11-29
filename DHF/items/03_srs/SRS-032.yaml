@@ -5,9 +5,9 @@ content: '`verify impact --code-path PATH` shall fail when no file under PATH ha
   been created, changed or deleted by the branch, and without the option shall not
   look at code, so that a CR that records an implementation is not closed with none.'
 verification_criteria: With --code-path and no change under it the exit code is 1
-  and `errors` holds a `code_branch` finding naming the paths; with a change under
-  it that finding is absent; without the option no code finding is made.
-testing: 'T1: No changed file under the path fails with a code_branch finding.
+  and `errors` holds a `code:` finding naming the paths; with a change under it that
+  finding is absent; without the option no code finding is made.
+testing: 'T1: No changed file under the path fails with a `code:` finding.
 
   T2: A changed file under the path passes the code check.
 

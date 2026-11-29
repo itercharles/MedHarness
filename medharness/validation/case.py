@@ -14,6 +14,7 @@ from typing import Callable, Literal
 from click.testing import CliRunner
 
 from medharness.cli import main
+from medharness.services.envelope import has_subject
 
 
 class CaseFailed(Exception):
@@ -56,6 +57,9 @@ def invoke(root: Path, *args: str) -> tuple[int, dict, str]:
         answer = json.loads(lines[0]) if lines else {}
     except json.JSONDecodeError as exc:
         raise CaseFailed(f"`{' '.join(args)}` printed no JSON: {result.stdout[:200]!r}") from exc
+    if args[0] == "verify":
+        unsubjected = [m for m in answer.get("errors", []) + answer.get("warnings", []) if not has_subject(m)]
+        check(not unsubjected, f"`{' '.join(args)}` answered a message with no subject before its colon: {unsubjected}")
     return result.exit_code, answer, result.stderr
 
 

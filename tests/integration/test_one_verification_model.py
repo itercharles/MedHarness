@@ -73,7 +73,7 @@ def test_a_requirement_verified_by_inspection_needs_no_test(dhf: Path, tmp_path:
 @pytest.mark.dhf_testing("T1")
 def test_a_requirement_that_declares_a_test_still_needs_one(dhf: Path, tmp_path: Path) -> None:
     result, answer = _tests(dhf, _junit(tmp_path, ("t", "CRS-001,SYS-001", False)))
-    assert result.exit_code == 1 and any(e.startswith("SRS:") for e in answer["errors"]), answer["errors"]
+    assert result.exit_code == 1 and any(e.startswith("coverage: ") and "SRS covered" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-024")

@@ -28,18 +28,18 @@ def _parse_accepted_vulns(item: dict, soup_id: str) -> tuple[dict[str, str], lis
     for entry in item.get("accepted_vulns") or []:
         if not isinstance(entry, dict):
             problems.append(
-                f"{soup_id} — accepted_vulns entry {entry!r} must be a mapping with "
+                f"{soup_id}: accepted_vulns entry {entry!r} must be a mapping with "
                 "'id' and 'rationale'; the vulnerability still blocks."
             )
             continue
         vuln_id = str(entry.get("id") or "").strip()
         rationale = str(entry.get("rationale") or "").strip()
         if not vuln_id:
-            problems.append(f"{soup_id} — accepted_vulns entry is missing 'id'.")
+            problems.append(f"{soup_id}: accepted_vulns entry is missing 'id'.")
             continue
         if not rationale:
             problems.append(
-                f"{soup_id} — accepted_vulns entry {vuln_id} is missing 'rationale'; "
+                f"{soup_id}: accepted_vulns entry {vuln_id} is missing 'rationale'; "
                 "record why the vulnerability is acceptable or it will keep blocking."
             )
             continue
@@ -103,7 +103,7 @@ def _vuln_detail(vuln_id: str, batch_entry: dict, *, fetch: bool,
 def _drift_messages(drift: dict) -> list[str]:
     """The drift findings that change severity with `--strict`."""
     return [
-        f"{name} ships but has no SOUP item — it is also never scanned for "
+        f"soup: {name} ships but has no SOUP item — it is also never scanned for "
         f"vulnerabilities." for name in drift.get("undocumented", [])
     ] + list(drift.get("misversioned", []))
 
@@ -195,11 +195,11 @@ def soup_gate(
     base_errors = _drift_messages(drift) if drift_blocks else []
     base_warnings = (
         list(acceptance_problems)
-        + [f"{item['soup_id']} was not checked: {item['reason']}" for item in skipped]
+        + [f"{item['soup_id']}: was not checked: {item['reason']}" for item in skipped]
         + ([] if drift_blocks else _drift_messages(drift))
-        + [f"{soup_id} has no purpose recorded — §8.1.2 asks why the component "
+        + [f"{soup_id}: has no purpose recorded — §8.1.2 asks why the component "
            f"is used." for soup_id in drift["undescribed"]]
-        + [f"{soup_id} is in the register but no manifest resolves it."
+        + [f"{soup_id}: is in the register but no manifest resolves it."
            for soup_id in drift["no_longer_shipped"]]
         + list(drift["errors"])
     )
@@ -226,7 +226,7 @@ def soup_gate(
             return outcome(True, f"0 of {n_soup} SOUP item(s) scanned: none has a version and an ecosystem.",
                            errors=[], warnings=[])
         return outcome(True, "No SOUP items in DHF.", errors=[],
-                       warnings=["No SOUP items in the DHF: nothing was scanned. Run `medharness build soup` to fill "
+                       warnings=["soup: no SOUP items in the DHF, so nothing was scanned. Run `medharness build soup` to fill "
                                  "the register from your dependency files."])
 
     queries = [
@@ -251,12 +251,12 @@ def soup_gate(
                     if not 400 <= one.code < 500:
                         raise
                     results.append({})
-                    refused.append(f"{meta['soup_id']} ({meta['name']}, ecosystem {meta['ecosystem']!r}) "
+                    refused.append(f"{meta['soup_id']}: {meta['name']} (ecosystem {meta['ecosystem']!r}) "
                                    f"was refused by osv.dev (HTTP {one.code}) and not checked — "
                                    f"is the ecosystem spelt as osv.dev names it (PyPI, npm, Go, …)?")
     except OSError as exc:
         tolerated = on_unreachable == "warn"
-        outage = f"osv.dev unreachable: {exc}"
+        outage = f"osv: osv.dev unreachable: {exc}"
         return outcome(tolerated, (
             f"SOUP vulnerability scan skipped — osv.dev unreachable ({exc}). "
             "Gate tolerated the outage (--on-unreachable warn); scan SOUP through "
@@ -312,7 +312,7 @@ def soup_gate(
         # included — so the CLI renders the envelope instead of rebuilding the
         # same line beside it.
         errors=[
-            f"{item['soup_id']} ({item['name']}@{item['version']}): {v['id']} — "
+            f"{item['soup_id']}: {item['name']}@{item['version']} has {v['id']} — "
             + (f"[{v['severity']}] " if v.get("severity") else "")
             + (v.get("summary") or v.get("url") or "see osv.dev")
             for item in vulnerable for v in item["vulns"]
@@ -347,7 +347,7 @@ def _soup_drift(
         "manifests_read": len(packages),
         "undocumented": list(dict.fromkeys(p["name"] for p in diff["to_create"])),
         "misversioned": [
-            f"{e['item']['id']} records {e['old_version']}, manifests resolve "
+            f"{e['item']['id']}: records {e['old_version']}, manifests resolve "
             f"{e['pkg']['version']}"
             for e in diff["to_update"]
         ],

@@ -6,8 +6,8 @@ content: '`verify impact` shall fail a change request when an item the branch ch
   `affected_risk_items`, so that a change is never made without recording its effect
   on risk.'
 verification_criteria: The exit code is 1, `passed` is false and `errors` contains
-  an `impact_analysis.risk` finding naming the control, the changed item and the risk
-  it mitigates.
+  a finding that `affected_risk_items` lacks the control, the changed item or the
+  risk, naming the control, the changed item and the risk it mitigates.
 testing: 'T1: A changed SYS controlled by an RCM that mitigates a RISK, with `affected_risk_items`
   empty: fails, naming the RCM and the RISK.
 

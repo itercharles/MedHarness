@@ -292,7 +292,7 @@ def _rejected_but_changed(cr_id: str, beyond: list[str]) -> dict:
     shown = ", ".join(beyond[:5]) + (f" and {len(beyond) - 5} more" if len(beyond) > 5 else "")
     return {
         "field": "triage_result",
-        "issue": f"{cr_id} is marked rejected, but the branch changes {shown}; a rejected CR changes nothing.",
+        "issue": f"{cr_id}: marked rejected, but the branch changes {shown}; a rejected CR changes nothing.",
         "fix": f"Revert the changes, or remove the rejection from {cr_id}'s triage_result and record its impact.",
     }
 
@@ -308,8 +308,8 @@ def _unreviewed_impact(dhf_path: Path, cr_id: str, changed_items: dict[str, list
     })
     return [{
         "field": f"impact.{dependent}",
-        "issue": f"{dependent} depends on {', '.join(origins)}, which this branch changes, "
-                 f"but {dependent} is neither changed nor listed in {cr_id}'s reviewed_items.",
+        "issue": f"{dependent}: depends on {', '.join(origins)}, which this branch changes, "
+                 f"but is neither changed nor listed in {cr_id}'s reviewed_items.",
         "fix": f"Update {dependent} to follow the change, or if it needs none run "
                f"`medharness item update {cr_id} --data '{{\"reviewed_items\": [..., \"{dependent}\"]}}'`.",
     } for dependent, origins in unreviewed.items()]
@@ -330,13 +330,13 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
         if "" in modules:
             findings.append({
                 "field": f"code.{path}",
-                "issue": f"{path} changed, but it belongs to no module: no MODULE's `paths` matches it.",
+                "issue": f"{path}: changed, but it belongs to no module: no MODULE's `paths` matches it.",
                 "fix": f"Add {path} to the `paths` of the MODULE that owns it, or create that MODULE.",
             })
         for module, unsettled in modules.items():
             findings.extend({
                 "field": f"code.{path}",
-                "issue": f"{path} changed in {module}, whose design reaches {item}, "
+                "issue": f"{path}: changed in {module}, whose design reaches {item}, "
                          f"but {item} is neither changed nor listed in {cr_id}'s reviewed_items.",
                 "fix": f"Update {item} to follow the change, or if it needs none run "
                        f"`medharness item update {cr_id} --data '{{\"reviewed_items\": [..., \"{item}\"]}}'`.",
@@ -435,7 +435,7 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str = "DHF") -> list[dict]
     fix = _IA_FIX.format(cr=cr_id, dhf=dhf)
     if not isinstance(ia, dict):
         return [{"field": "impact_analysis",
-                 "issue": f"{cr_id} has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.",
+                 "issue": f"{cr_id}: has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.",
                  "fix": fix}]
     errors = []
 
@@ -627,7 +627,7 @@ def check_near_duplicates(dhf_path: Path, changed_items: dict[str, list[str]]) -
             warnings.append({
                 "code": "possible_duplicate",
                 "field": uid,
-                "message": f"{uid} reads like {closest[0]} (similarity {closest[1]:.2f}); "
+                "message": f"{uid}: reads like {closest[0]} (similarity {closest[1]:.2f}); "
                            f"update {closest[0]} instead if it is the same requirement.",
             })
     return warnings
@@ -654,7 +654,7 @@ def check_large_edits(repo_root: Path, since_ref: str, dhf_path: Path, cr_id: st
         {
             "code": "large_edit",
             "field": Path(path).stem,
-            "message": f"{Path(path).stem} gained {count} lines; a change to one behaviour is usually a line or two. "
+            "message": f"{Path(path).stem}: gained {count} lines; a change to one behaviour is usually a line or two. "
                        f"Check it has not taken on a second behaviour that needs its own item.",
         }
         for path, count in sorted(added.items()) if count > LARGE_EDIT_LINES and Path(path).stem != cr_id
@@ -692,7 +692,7 @@ def check_test_points_follow_requirements(repo_root: Path, dhf_path: Path, since
             warnings.append({
                 "code": "test_points_unchanged",
                 "field": uid,
-                "message": f"{uid} changed what it requires but its `testing` points did not. "
+                "message": f"{uid}: changed what it requires but its `testing` points did not. "
                            f"Edit the point whose expectation changed, or add the next `T<n>` for a new case.",
             })
     return warnings

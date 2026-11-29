@@ -74,7 +74,7 @@ def test_modifying_a_committed_approval_fails_append_only(project: Project) -> N
     answer = project.verify()
 
     assert answer["passed"] is False
-    assert any(f"{record.name} was modified" in e and "append-only" in e for e in answer["errors"])
+    assert any(f"{record.name}: was modified" in e and "append-only" in e for e in answer["errors"])
 
 
 @pytest.mark.dhf_links("SRS-020")
@@ -84,7 +84,7 @@ def test_modifying_a_committed_signature_fails_append_only(project: Project) -> 
     sig = record.with_name(record.name + ".sig")
     sig.write_text(sig.read_text() + "\n", encoding="utf-8")
 
-    assert any(f"{sig.name} was modified" in e for e in project.verify()["errors"])
+    assert any(f"{sig.name}: was modified" in e for e in project.verify()["errors"])
 
 
 @pytest.mark.dhf_links("SRS-020")
@@ -96,7 +96,7 @@ def test_deleting_a_committed_approval_fails_append_only(project: Project) -> No
     answer = project.verify()
 
     assert answer["passed"] is False
-    assert any(f"{record.name} was deleted" in e for e in answer["errors"])
+    assert any(f"{record.name}: was deleted" in e for e in answer["errors"])
 
 
 @pytest.mark.dhf_links("SRS-065")
@@ -106,4 +106,4 @@ def test_a_since_ref_that_cannot_be_reached_fails_rather_than_passing_the_log(pr
 
     answer = json.loads(result.stdout.splitlines()[0])
     assert result.exit_code == 1 and answer["passed"] is False
-    assert "Could not diff against no-such-ref" in answer["errors"][0]
+    assert "diff: could not diff against no-such-ref" in answer["errors"][0]

@@ -113,4 +113,4 @@ def test_verify_tests_without_junit_fails_unless_a_cr_needs_no_evidence(project:
     result = _run("verify", "tests")
 
     assert result.exit_code == 1
-    assert "No JUnit files found — pass --junit." in result.stderr
+    assert "junit: no JUnit files found — pass --junit." in result.stderr

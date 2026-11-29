@@ -43,7 +43,7 @@ def _warns(result: dict, needle: str) -> None:
 # --- SRS-024: a requirement no passing test covers -----------------------------------------------
 
 def requirement_with_no_linked_test(root: Path) -> None:
-    _fails(_tests(root, ("test_others", OTHERS, "passed")), "SRS: 0/1 requirements covered", "SRS-001")
+    _fails(_tests(root, ("test_others", OTHERS, "passed")), "coverage: 0 of 1 SRS covered by a passing test", "SRS-001")
 
 
 def failed_or_errored_test_is_not_evidence(root: Path) -> None:

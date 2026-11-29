@@ -83,7 +83,7 @@ def _impact(repo: Path):
 def test_a_changed_file_reaches_its_modules_design_and_requirement(repo: Path) -> None:
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert len(answer["errors"]) == 2 and all(e.startswith("code.src/dose.py: ") for e in answer["errors"])
+    assert len(answer["errors"]) == 2 and all(e.startswith("src/dose.py: ") for e in answer["errors"])
     errors = " ".join(answer["errors"])
     assert "MODULE-001" in errors and "SWDD-001" in errors and "SRS-001" in errors
 
@@ -113,8 +113,8 @@ def test_a_cr_marked_rejected_whose_branch_changes_a_file_is_stopped(repo: Path)
     _edit(repo, "CR-001.yaml", triage_result={"verdict": "rejected", "notes": "duplicate"})
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert answer["errors"][0].startswith("triage_result: ")
-    assert any(e.startswith("code.src/dose.py: ") for e in answer["errors"]), answer["errors"]
+    assert "marked rejected" in answer["errors"][0]
+    assert any(e.startswith("src/dose.py: ") for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-011")
@@ -125,7 +125,7 @@ def test_a_file_no_module_owns_fails_once_a_module_declares_paths(repo: Path) ->
     result, answer = _impact(repo)
     assert result.exit_code == 1
     assert len(answer["errors"]) == 1
-    assert answer["errors"][0].startswith("code.src/export.py: ") and "belongs to no module" in answer["errors"][0]
+    assert answer["errors"][0].startswith("src/export.py: ") and "belongs to no module" in answer["errors"][0]
 
 
 @pytest.mark.dhf_links("SRS-010")
@@ -144,7 +144,7 @@ def test_a_directory_prefix_and_a_glob_each_own_their_files(repo: Path) -> None:
 def test_a_deleted_file_reaches_its_module_too(repo: Path) -> None:
     (repo / "src" / "dose.py").unlink()
     result, answer = _impact(repo)
-    assert result.exit_code == 1 and answer["errors"][0].startswith("code.src/dose.py: ")
+    assert result.exit_code == 1 and answer["errors"][0].startswith("src/dose.py: ")
 
 
 def test_no_module_declaring_paths_turns_the_check_off(repo: Path) -> None:
@@ -181,4 +181,4 @@ def test_a_project_can_take_the_exemptions_away(repo: Path) -> None:
     global_yaml.write_text(global_yaml.read_text() + "\nunowned_paths: []\n")
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert answer["errors"][0].startswith("code.README.md: ") and "belongs to no module" in answer["errors"][0]
+    assert answer["errors"][0].startswith("README.md: ") and "belongs to no module" in answer["errors"][0]

@@ -58,7 +58,7 @@ def _changes(repo: Path):
 
 def _impact(answer: dict) -> list[str]:
     """The dependents named as unsettled; the `impact_analysis` findings these CRs lack are not what is judged here."""
-    return sorted(e.split(":")[0].removeprefix("impact.") for e in answer["errors"] if e.startswith("impact."))
+    return sorted(e.split(":")[0] for e in answer["errors"] if ": depends on " in e)
 
 
 @pytest.mark.dhf_links("SRS-007")
@@ -68,7 +68,7 @@ def test_items_that_depend_on_a_changed_one_are_named(repo: Path) -> None:
     result, answer = _changes(repo)
     assert result.exit_code == 1
     assert _impact(answer) == ["RCM-001", "SRS-001", "SYSARCH-001"]
-    assert any("SRS-001 depends on SYS-001, which this branch changes" in e for e in answer["errors"])
+    assert any("SRS-001: depends on SYS-001, which this branch changes" in e for e in answer["errors"])
 
 
 @pytest.mark.dhf_links("SRS-015")

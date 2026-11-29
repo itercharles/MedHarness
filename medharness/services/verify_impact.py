@@ -19,7 +19,7 @@ from medharness.services.envelope import envelope_from
 def _failed(cr_id: str | None, since_ref: str, summary: str, field: str, issue: str, fix: str) -> dict:
     return envelope_from("verify impact", {
         "cr_id": cr_id, "since_ref": since_ref, "passed": False, "summary": summary,
-        "errors": [f"{field}: {issue}"], "findings": [{"field": field, "issue": issue, "fix": fix}],
+        "errors": [issue], "findings": [{"field": field, "issue": issue, "fix": fix}],
     })
 
 
@@ -41,7 +41,7 @@ def judge_branch(
     if code_paths and not any(code_changes[bucket] for bucket in ("created", "updated", "deleted")):
         findings.append({
             "field": "code_branch",
-            "issue": f"No product code changes found under {', '.join(code_paths)} since {since_ref}.",
+            "issue": f"code: no product code changes found under {', '.join(code_paths)} since {since_ref}.",
             "fix": "Add the implementation changes on the same branch before opening a PR.",
         })
 
@@ -50,22 +50,22 @@ def judge_branch(
     if unchanged := sorted(promised - changed):
         findings.append({
             "field": "dhf_branch",
-            "issue": f"{cr_id} lists {', '.join(unchanged)} in affected_items, "
+            "issue": f"{cr_id}: lists {', '.join(unchanged)} in affected_items, "
                      f"but the branch does not change them since {since_ref}.",
             "fix": "Make the change the CR proposed, or update affected_items to match what this CR actually touches.",
         })
     elif not promised and not changed:
         findings.append({
             "field": "dhf_branch",
-            "issue": f"No DHF item YAML changes found on the branch since {since_ref}, "
-                     f"and {cr_id} lists no affected_items to check against.",
+            "issue": f"{cr_id}: no DHF item YAML changes found on the branch since {since_ref}, "
+                     f"and it lists no affected_items to check against.",
             "fix": "Run `build plan` so the CR records what it affects.",
         })
     if unlisted := sorted(changed - promised - {cr_id}):
         findings.append({
             "field": "dhf_branch",
-            "issue": f"The branch changes {', '.join(unlisted)} since {since_ref}, "
-                     f"but {cr_id} does not list them in affected_items.",
+            "issue": f"{cr_id}: the branch changes {', '.join(unlisted)} since {since_ref}, "
+                     f"which it does not list in affected_items.",
             "fix": f"Add them: medharness item update {cr_id} --data '{{\"affected_items\": [...]}}' "
                    f"— or revert the changes this CR should not make.",
         })
@@ -97,7 +97,7 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
         items, files = _needing_a_cr(store, repo_root, dhf_path, since_ref)
     except git.DiffUnavailable as exc:
         return _failed(None, since_ref, f"Could not read the diff against {since_ref}.", "diff_unavailable",
-                       f"Could not diff against {since_ref}: {exc}.",
+                       f"diff: could not diff against {since_ref}: {exc}.",
                        f"Fetch it (`git fetch origin main`), or pass --since-ref with a ref that exists here. "
                        f"A shallow clone or a repo with no remote has no {since_ref}.")
     if not items and not files:
@@ -108,7 +108,7 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
     changed = "; ".join(part for part in (
         f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)
     return _failed(None, since_ref, f"The branch changes the DHF since {since_ref} and names no CR.",
-                   "cr", f"The branch changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR)
+                   "cr", f"branch: changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR)
 
 
 def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_ref: str | None = None,
@@ -119,14 +119,14 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         return envelope_from("verify impact", {
             "cr_id": cr_id, "since_ref": since_ref, "passed": False,
             "summary": f"{cr_id or 'the branch'}: the items are not files in Git, so there is no diff to check.",
-            "errors": [git.FILES_IN_GIT.format(command="verify impact", store=store.store_type)],
+            "errors": [f"diff: {git.FILES_IN_GIT.format(command='verify impact', store=store.store_type)}"],
         })
     if cr_id is None:
         return _verify_without_cr(repo_root, dhf_path, since_ref, store)
     cr_item = store.get_item(cr_id)
     if cr_item is None:
         return _failed(cr_id, since_ref, f"{cr_id}: not in the DHF.", "cr_item",
-                       f"CR item '{cr_id}' is not in the DHF.", f"Create {cr_id}, or name the CR the branch is for.")
+                       f"{cr_id}: not in the DHF.", f"Create {cr_id}, or name the CR the branch is for.")
     try:
         changed = git.collect_dhf_item_changes(repo_root, since_ref, dhf_path)
         code_changed = git.collect_code_changes(repo_root, since_ref, dhf_path)
@@ -136,7 +136,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
     except git.DiffUnavailable as exc:
         return _failed(
             cr_id, since_ref, f"{cr_id}: could not read the diff against {since_ref}.", "diff_unavailable",
-            f"Could not diff against {since_ref}: {exc}.",
+            f"diff: could not diff against {since_ref}: {exc}.",
             f"Fetch it (`git fetch origin main`), or pass --since-ref with a ref that exists here. "
             f"A shallow clone or a repo with no remote has no {since_ref}.",
         )
@@ -157,7 +157,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         "since_ref": since_ref,
         "passed": not findings,
         "summary": f"{cr_id}: {len(findings)} finding(s) in its impact record since {since_ref}.",
-        "errors": [f"{f['field']}: {f['issue']}" for f in findings],
-        "warnings": [f"{w['code']}: {w['message']}" for w in warnings],
+        "errors": [f["issue"] for f in findings],
+        "warnings": [w["message"] for w in warnings],
         "findings": findings,
     })

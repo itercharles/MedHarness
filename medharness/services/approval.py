@@ -159,7 +159,7 @@ def evaluate(dhf_path: Path, roster: Roster) -> tuple[list[Approval], list[str]]
             if problem is None and hashes is None:
                 problem = f"{uid} does not list its documents as {{id, hash}} entries"
         if problem is not None or approver is None or hashes is None:
-            problems.append(f"{problem}. It counts for nothing; an approver records a new approval with `medharness item approve`.")
+            problems.append(f"approvals: {problem}. It counts for nothing; an approver records a new approval with `medharness item approve`.")
             continue
         valid.append(Approval(uid, record.get("release"), tuple(record["roles"]), hashes, approver,
                               str(record.get("signed_at") or ""), str(record.get("statement") or ""), record["key"]))

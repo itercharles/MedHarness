@@ -172,7 +172,7 @@ def affected_item_absent(root: Path) -> None:
 
 def cr_not_in_the_dhf(root: Path) -> None:
     code, answer, _ = _tests(root, cr="CR-404")
-    check(code == 1 and any(e.startswith("cr_item") and "CR-404" in e for e in answer["errors"]),
+    check(code == 1 and any(e.startswith("CR-404: not in the DHF") for e in answer["errors"]),
           f"exited {code}; errors: {answer['errors']}")
 
 
@@ -239,7 +239,7 @@ def verified_items_close(root: Path) -> None:
 
 def nothing_affected_closes(root: Path) -> None:
     answer = _closes(root)
-    check(any("CR-001 changed no requirement that needs a test" in w for w in answer["warnings"]),
+    check(any("CR-001: changed no requirement that needs a test" in w for w in answer["warnings"]),
           f"no warning says nothing was checked: {answer['warnings']}")
 
 

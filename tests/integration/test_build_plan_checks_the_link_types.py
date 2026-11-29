@@ -23,5 +23,5 @@ def test_a_link_to_the_wrong_type_is_reported_before_ci_fails_on_it(tmp_path: Pa
     crs.write_text(crs.read_text(encoding="utf-8") + "derives_from:\n- SYS-001\n", encoding="utf-8")
 
     [found] = [e for e in validate_dhf_structure(dhf) if "mistyped" in e["field"]]
-    assert "CRS-001.derives_from → SYS-001" in found["issue"]
+    assert "CRS-001: derives_from → SYS-001" in found["issue"]
     assert "UC" in found["issue"]

@@ -29,9 +29,10 @@ It exits 1 and says on stderr what the branch did that the CR does not account f
 a `Fix:` line under each (run it again after every fix; the findings change):
 
 ```text
-FAIL [impact] dhf_branch: The branch changes SRS-001 since main, but CR-002 does not list them in affected_items.
-FAIL [impact] impact.SWDD-001: SWDD-001 depends on SRS-001, which this branch changes, but SWDD-001 is neither changed nor listed in CR-002's reviewed_items.
-FAIL [impact] impact_analysis: CR-002 has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.
+WARN [impact] SRS-001: changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
+FAIL [impact] CR-002: the branch changes SRS-001 since main, which it does not list in affected_items.
+FAIL [impact] SWDD-001: depends on SRS-001, which this branch changes, but is neither changed nor listed in CR-002's reviewed_items.
+FAIL [impact] CR-002: has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.
 ```
 
 ## Fix it, one finding at a time
@@ -71,7 +72,7 @@ medharness item update CR-002 --data '{"reviewed_items": ["SYS-001"]}'
 medharness verify impact --cr CR-002 --since-ref main
 ```
 ```text
-WARN [impact] test_points_unchanged: SRS-001 changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
+WARN [impact] SRS-001: changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
 PASS [impact] CR-002: its impact record holds for the branch.
 ```
 The `WARN` (it was there on the first run too) reminds you that the requirement's test points may need to follow the change; it does not block.

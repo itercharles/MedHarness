@@ -5,11 +5,11 @@ content: '`verify impact` shall fail, and say it could not read the diff, when `
   cannot be reached or the items are not files in Git, and shall not report the CR
   as having broken its promise, so that an unchecked branch is not passed and a sound
   CR is not blamed.'
-verification_criteria: The exit code is 1 and `errors` holds a `diff_unavailable`
-  finding naming the ref and git's reason, with a fix that fetches the ref; no `dhf_branch`
-  finding is made. For a store that keeps no item files the error names the store
-  and says to use a yaml store.
-testing: 'T1: An unreachable ref is reported as diff_unavailable, whether the CR promised
+verification_criteria: The exit code is 1 and `errors` holds a `diff:` error naming
+  the ref and git's reason, with a fix that fetches the ref; no finding accuses the
+  CR of breaking its promise. For a store that keeps no item files the error names
+  the store and says to use a yaml store.
+testing: 'T1: An unreachable ref is reported as a `diff:` error, whether the CR promised
   something or nothing, and the CR is not accused.
 
   T2: On the command line a --since-ref that does not exist exits 1 and names the

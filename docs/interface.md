@@ -77,7 +77,7 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
   "gate": "verify tests",
   "passed": false,
   "summary": "1/3 requirement(s) covered by passing tests.",
-  "errors": ["SYS: 0/1 requirements covered"],
+  "errors": ["coverage: 0 of 1 SRS covered by a passing test"],
   "warnings": ["SRS-001: no verification_method declared — pass --strict to block on this"]
 }
 ```
@@ -93,6 +93,8 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
 <!-- END GENERATED: envelope -->
 
 `errors` and `warnings` are strings already phrased for a reader, and they are the whole of what the check found: a caller that prints them produces a usable report without knowing which check it ran. `summary` says how many things were checked. A check that lacks what it needs (no JUnit, no approvers list, an unreadable diff) fails. One that has it but finds nothing in scope passes with a warning saying nothing was checked, so `passed: true` never means the check looked at nothing unannounced. A check that fails always populates `errors`.
+
+Every `verify` error and warning reads `<subject>: <sentence>`. The subject before the first colon is stable and is what to fix or what was checked: an item ID (`SRS-001`), a file path (`src/dose.py`, `DHF/config/approvers.yaml`), `release` and its version (`release 1.0.0`), or one of `approvals`, `branch`, `chains`, `code`, `config`, `coverage`, `diff`, `items`, `junit`, `links`, `osv`, `schema`, `soup`; the sentence after it is prose and may change.
 
 ### What blocks a build
 

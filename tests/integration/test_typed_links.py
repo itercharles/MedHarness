@@ -61,7 +61,7 @@ def test_a_link_to_the_wrong_type_fails(dhf: Path) -> None:
     _write(_file(dhf, "SYS-001.yaml"), satisfies=["CRS-001", "RISK-001"])
     result, answer = _verify(dhf)
     assert result.exit_code == 1
-    assert "SYS-001.satisfies → RISK-001: RISK is not one of CRS" in answer["errors"]
+    assert "SYS-001: satisfies → RISK-001, but RISK is not one of CRS" in answer["errors"]
     assert "[link-type]" in result.stderr
 
 
@@ -86,8 +86,8 @@ def test_a_link_in_the_wrong_field_does_not_count_as_coverage(dhf: Path) -> None
     result, answer = _verify(dhf, "--strict")
 
     assert result.exit_code == 1
-    assert any("SWDD-001.module → SRS-002" in e for e in answer["errors"]), answer["errors"]
-    assert any("SRS->SWDD: 1 uncovered" in e for e in answer["errors"]), answer["errors"]
+    assert any("SWDD-001: module → SRS-002" in e for e in answer["errors"]), answer["errors"]
+    assert any("coverage: 1 SRS has no SWDD" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.parametrize("name,field,target", [
@@ -100,7 +100,7 @@ def test_a_dangling_link_in_a_multiselect_field_is_found(dhf: Path, name: str, f
     _write(_file(dhf, name), **{field: [target]})
     result, answer = _verify(dhf)
     assert result.exit_code == 1
-    assert any(f".{field} → {target}: target does not exist" in e for e in answer["errors"]), answer["errors"]
+    assert any(f": {field} → {target}, which does not exist" in e for e in answer["errors"]), answer["errors"]
 
 
 class TestWritesAreRefusedToo:

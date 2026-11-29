@@ -112,7 +112,7 @@ def test_a_coverage_gap_in_the_chain_blocks_the_release(tmp_path: Path) -> None:
     result, report = _release(dhf, "--write", junit=junit)
 
     assert result.exit_code == 1 and report.rel_id is None
-    assert any(e.startswith("DHF:") and "SRS->SWDD: 1 uncovered" in e for e in report.errors), report.errors
+    assert any(e.startswith("DHF:") and "coverage: 1 SRS has no SWDD" in e for e in report.errors), report.errors
 
 
 @pytest.mark.dhf_links("SRS-048")

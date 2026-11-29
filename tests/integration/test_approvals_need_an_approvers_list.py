@@ -22,7 +22,7 @@ def test_a_project_without_an_approvers_list_fails_saying_nothing_was_checked(tm
 
     assert result.exit_code == 1 and answer["passed"] is False
     assert "nothing was checked" in answer["summary"]
-    assert "approvers.yaml does not exist" in answer["errors"][0] and "Signing a release" in answer["errors"][0]
+    assert "approvers.yaml: does not exist" in answer["errors"][0] and "Signing a release" in answer["errors"][0]
     assert "approvers.yaml" in result.stderr
 
 
@@ -86,4 +86,4 @@ def test_a_project_that_never_had_a_list_is_told_so_when_the_reference_cannot_be
     answer = _verify_against(project, "origin/nowhere")
 
     assert answer["passed"] is False
-    assert "not configured" in answer["summary"] and "approvers.yaml does not exist" in answer["errors"][0]
+    assert "not configured" in answer["summary"] and "approvers.yaml: does not exist" in answer["errors"][0]

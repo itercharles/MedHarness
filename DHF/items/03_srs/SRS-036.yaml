@@ -5,9 +5,9 @@ content: '`verify dhf` shall fail, with or without --strict, when a link names a
   item that does not exist or an item of a type the field does not accept, and shall
   not count a link in the wrong field as coverage, so that a typo or a deleted item
   never passes as traceability.'
-verification_criteria: 'The exit code is 1 and `errors` holds `<source>.<field> →
-  <target>: target does not exist` or `<source>.<field> → <target>: <TYPE> is not
-  one of <accepted types>`, as a dangling or link-type finding; a link in a field
+verification_criteria: 'The exit code is 1 and `errors` holds `<source>: <field> →
+  <target>, which does not exist` or `<source>: <field> → <target>, but <TYPE> is
+  not one of <accepted types>`, as a dangling or link-type finding; a link in a field
   that takes any type passes.'
 testing: 'T1: A dangling link fails without --strict, naming the source, the field
   and the target.

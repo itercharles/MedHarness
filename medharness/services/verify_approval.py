@@ -28,10 +28,10 @@ def approval_gate(dhf_path: Path, *, since_ref: str | None = None, release: str 
     try:
         return _judge(repo_root, dhf_path, since_ref, release)
     except (ApprovalError, DHFDataError) as exc:
-        return gate_result(GATE, False, "Approvals could not be checked.", errors=[str(exc)])
+        return gate_result(GATE, False, "Approvals could not be checked.", errors=[f"approvals: {exc}"])
     except git.DiffUnavailable as exc:
         return gate_result(GATE, False, f"Could not diff against {since_ref}.", errors=[
-            f"Could not diff against {since_ref}: {exc}. Fetch it (`git fetch origin main`), or pass "
+            f"diff: could not diff against {since_ref}: {exc}. Fetch it (`git fetch origin main`), or pass "
             f"--since-ref with a ref that exists here."])
 
 
@@ -42,18 +42,18 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
     if standing is None:
         if _existed_at(repo_root, since_ref, rel_list) or git.in_history(repo_root, rel_list):
             return gate_result(GATE, False, "The approvers list is gone.", errors=[
-                f"{rel_list} existed on this branch or at {since_ref} and is deleted: removing it would switch "
+                f"{rel_list}: existed on this branch or at {since_ref} and is deleted, and removing it would switch "
                 f"approvals off. Restore it."])
         what = f"release {release} cannot be signed" if release is not None else "no approval can be checked"
         return gate_result(GATE, False, "Approvals are not configured: nothing was checked.", errors=[
-            f"Approvals are not configured: {rel_list} does not exist, so {what}. Add it to sign releases "
+            f"{rel_list}: does not exist, so {what}. Add it to sign releases "
             f"(docs/ci.md, 'Signing a release'); a project that does not sign releases does not run this check, "
             f"since approval during development is the review of the pull request."])
     if not standing.store.tracks_files:
         raise ApprovalError(git.FILES_IN_GIT.format(command=GATE, store=standing.store.store_type))
 
     errors = list(standing.problems)
-    warnings = [f"{a.id} was signed with a key marked no_touch_required: made without proven presence."
+    warnings = [f"approvals: {a.id} was signed with a key marked no_touch_required: made without proven presence."
                 for a in standing.approvals if a.approver.no_touch_required]
 
     errors += _append_only(repo_root, dhf_path, since_ref)
@@ -92,7 +92,7 @@ def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str
             continue
         names = [a.name for a in standing.roster.holding(roles)]
         errors.append(
-            f"{'The release' if doc_id == RELEASE_ID else doc_id + ' document'} of {version} has no signature over its current "
+            f"release {version}: the {'release' if doc_id == RELEASE_ID else doc_id + ' document'} has no signature over its current "
             f"content. It needs one from {' or '.join(roles)}: {', '.join(names) if names else 'no one on approvers.yaml holds it yet'}. "
             f"They run `medharness item approve --release {version} --key <KEY>`.")
     items = documented(standing.store.list_items(), config)
@@ -113,7 +113,7 @@ def _append_only(repo_root: Path, dhf_path: Path, since_ref: str) -> list[str]:
     for bucket, verb in (("updated", "modified"), ("deleted", "deleted")):
         for path in changes[bucket]:
             if path.endswith((".yaml", ".yaml.sig")):
-                found.append(f"{path} was {verb} since {since_ref}: approvals are append-only. "
+                found.append(f"{path}: was {verb} since {since_ref}, and approvals are append-only. "
                              f"Restore it from {since_ref} and record a new approval instead.")
     return found
 
@@ -126,12 +126,12 @@ def _approvers_list(repo_root: Path, dhf_path: Path, since_ref: str, rel_path: s
     if before == now:
         return [], []
     if before is None:
-        return [], [f"{rel_path} is new since {since_ref}: it is the root of trust, accepted without an earlier signer."]
+        return [], [f"{rel_path}: is new since {since_ref}, and is the root of trust, accepted without an earlier signer."]
     old_roster = Roster(parse_approvers(before, f"{rel_path} at {since_ref}"))
     approvals, _ = evaluate(dhf_path, old_roster)
     wanted = content_hash(path)
     if any(a.hashes.get(APPROVERS_ID) == wanted for a in approvals):
         return [], []
     names = ", ".join(a.name for a in old_roster.approvers)
-    return [f"{rel_path} changed since {since_ref} without an approval from someone on the list as it was then "
+    return [f"{rel_path}: changed since {since_ref} without an approval from someone on the list as it was then "
             f"({names}). One of them runs `medharness item approve --approvers --key <KEY>`."], []
