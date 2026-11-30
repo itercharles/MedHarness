@@ -18,6 +18,7 @@ from click.testing import CliRunner
 
 from medharness.cli import main
 from medharness.results import ValidationReport
+from medharness.services.envelope import has_subject
 from medharness.services import validation
 from medharness.validation import CASES
 from medharness.validation import case as case_module
@@ -48,7 +49,9 @@ def _run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cases: list[Case], *ar
     result = CliRunner().invoke(main, ["build", "validation", "--out-dir", str(out), "--jobs", str(jobs), *args])
     answer = json.loads(result.stdout)
     ValidationReport.model_validate(answer)
-    assert answer == {key: report[0][key] for key in ("result", "path", "errors")}
+    assert {key: answer[key] for key in ("result", "path", "errors")} == {key: report[0][key] for key in ("result", "path", "errors")}
+    assert answer["passed"] == (result.exit_code == 0) and answer["summary"].strip()
+    assert all(has_subject(e) for e in answer["errors"]), answer["errors"]
     return result, report[0], out
 
 
@@ -94,7 +97,7 @@ def test_a_failing_case_fails_the_validation_and_names_the_point(tmp_path, monke
     assert report["result"] == "failed"
     assert _points(report)["SRS-009 T2"] == ("failed", "bad: the gate let the omission through")
     assert _points(report)["SRS-007 T4"] == ("passed", "")
-    assert "FAIL [validation] FAILED SRS-009 T2" in result.stderr
+    assert "FAIL [validation] SRS-009: T2 failed" in result.stderr
 
 
 @pytest.mark.dhf_links("SRS-071")
@@ -127,7 +130,7 @@ def test_a_missing_tool_leaves_its_points_not_run_and_the_result_incomplete(tmp_
     assert report["result"] == "incomplete"
     assert _points(report) == {f"SRS-016 {p}": ("not_run", "signs: no-such-tool-for-medharness not found on PATH")
                                for p in ("T1", "T2")}
-    assert "2 of 2 test point(s) were not run" in report["errors"]
+    assert "validation: 2 of 2 test point(s) were not run" in report["errors"]
 
 
 def _record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tested_with: list[dict] = ()) -> None:
@@ -148,7 +151,7 @@ def test_a_point_of_the_release_record_no_case_exercises_is_not_run(tmp_path, mo
     assert result.exit_code == 1 and report["result"] == "incomplete"
     assert _points(report) == {"SRS-007 T1": ("not_run", "no validation case exercises this point yet"),
                                "SRS-007 T4": ("passed", "")}
-    assert "1 of 2 test point(s) were not run" in report["errors"]
+    assert "validation: 1 of 2 test point(s) were not run" in report["errors"]
 
 
 @pytest.mark.dhf_links("SRS-073")
@@ -174,7 +177,7 @@ def test_a_case_for_a_point_the_release_does_not_define_fails(tmp_path, monkeypa
     monkeypatch.setattr(validation, "RELEASE_RECORD", record)
     _, report, _ = _run(tmp_path, monkeypatch, [Case("stray", "SRS-007", ("T9",), _nothing, _passes, tools=())])
     assert report["result"] == "failed"
-    assert "case stray exercises SRS-007 T9, which the release does not define" in report["errors"]
+    assert "validation: case stray exercises SRS-007 T9, which the release does not define" in report["errors"]
 
 
 @pytest.mark.dhf_links("SRS-073")

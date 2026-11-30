@@ -33,12 +33,12 @@ def _push_to_pr(repo_root: Path, pr_number: int, message: str, errors: list[dict
     """Commit the run's work and push it to the PR's branch."""
     rc, branch = gh(["pr", "view", str(pr_number), "--json", "headRefName", "-q", ".headRefName"])
     if rc != 0 or not branch:
-        errors.append({"field": "pr_push", "issue": f"PR #{pr_number}'s branch could not be read: {branch}",
+        errors.append({"field": "pr_push", "issue": f"pr: the branch of PR #{pr_number} could not be read: {branch}",
                        "fix": "Check GH_TOKEN and that the PR exists."})
         return
     problem = git.commit_and_push(repo_root, message, branch)
     if problem:
-        errors.append({"field": "pr_push", "issue": f"The run's work did not reach PR #{pr_number}: {problem}",
+        errors.append({"field": "pr_push", "issue": f"pr: the run's work did not reach PR #{pr_number}: {problem}",
                        "fix": "Commit and push the working tree by hand; nothing was lost locally."})
 
 
@@ -59,12 +59,12 @@ def _get_pr_feedback(pr_number: int) -> dict:
     def _fetch(kind: str, path: str) -> tuple[object, dict | None]:
         rc, out = gh(["api", f"repos/{{owner}}/{{repo}}/pulls/{pr_number}{path}"])
         if rc != 0:
-            return [], _warning(f"github_{kind}_unavailable", f"GitHub {kind} fetch failed: {out}.")
+            return [], _warning(f"github_{kind}_unavailable", f"github: the {kind} fetch failed: {out}.")
         try:
             return json.loads(out or "[]"), None
         except json.JSONDecodeError as exc:
             return [], _warning(f"github_{kind}_decode_error",
-                                f"GitHub {kind} response could not be decoded: {exc}.")
+                                f"github: the {kind} response could not be decoded: {exc}.")
 
     pull, pull_warning = _fetch("pull", "")
     comments, comments_warning = _fetch("comments", "/comments")
@@ -90,7 +90,7 @@ def _get_pr_feedback(pr_number: int) -> dict:
         "diagnostics": {"comments": len(asked_comments), "reviews": len(asked)},
         "warnings": [w for w in (pull_warning, comments_warning, reviews_warning) if w] + ([_warning(
                          "untrusted_reviews_ignored",
-                         f"{len(outsiders)} review(s) by someone who is not an owner, member or collaborator "
+                         f"github: {len(outsiders)} review(s) by someone who is not an owner, member or collaborator "
                          f"were not given to the agent.")] if outsiders else []),
     }
 
@@ -102,7 +102,7 @@ def _auto_post_pr_feedback(pr_number: int, cr_id: str, result: dict, *, token: s
     warnings = result.get("warnings") or []
     if warnings:
         lines = "\n".join(
-            f"- `{w.get('code', '?')}`: {w.get('message', '')}" for w in warnings
+            f"- {w.get('message', '')}" for w in warnings
         )
         url = post_pr_comment(pr_number, f"⚠️ **Warnings for {cr_id}:**\n\n{lines}", token=token)
         if url:
@@ -111,7 +111,7 @@ def _auto_post_pr_feedback(pr_number: int, cr_id: str, result: dict, *, token: s
     errors = result.get("errors") or []
     if result.get("outcome") == "completed_with_errors" and errors:
         lines = "\n".join(
-            f"- **{e.get('field', '?')}**: {e.get('issue', '')}\n  _Fix:_ {e.get('fix', '')}"
+            f"- {e.get('issue', '')}\n  _Fix:_ {e.get('fix', '')}"
             for e in errors
         )
         url = post_pr_comment(

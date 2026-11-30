@@ -69,7 +69,7 @@ class TestTheCrIsExcludedFromItsOwnImpact:
 class TestAnImpactThatCannotBeRecordedSaysWhy:
     def test_a_cr_that_is_not_in_the_dhf(self, dhf: Path) -> None:
         reason = _record_design_impact_in_cr("CR-404", dhf, {"created": ["SRS-020"], "updated": [], "deleted": []})
-        assert reason is not None and "CR-404 is not in the DHF" in reason
+        assert reason is not None and "CR-404: affected_items not recorded: it is not in the DHF" in reason
 
 
 class TestTheResultPassesTheGateThatCaughtIt:

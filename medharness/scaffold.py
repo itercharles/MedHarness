@@ -224,7 +224,8 @@ def run_init() -> dict:
         [str(f.relative_to(project_dir)) for f in (project_dir / "DHF").rglob("*") if f.is_file()]
         + [name for name in root_files if name not in existing]
     )
-    say(f"  Created {len(created)} files.")
+    summary = f"Created {len(created)} files in {project_dir}."
+    say(f"  {summary}")
 
     say()
     say("━" * 45)
@@ -246,4 +247,5 @@ def run_init() -> dict:
     say("       https://github.com/itercharles/MedHarness/blob/main/docs/ci.md#setting-up-ci", bold=True)
     say()
 
-    return {"project_dir": str(project_dir), "project_name": project_name, "created": created}
+    return {"passed": True, "summary": summary, "project_dir": str(project_dir), "project_name": project_name,
+            "created": created}

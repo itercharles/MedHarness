@@ -12,7 +12,7 @@ import click
 
 from dhfkit.store import open_store
 from medharness.cli.options import collect_junit_paths, junit_option
-from medharness.cli.output import emit
+from medharness.cli.output import details, emit
 from medharness.services.verify_dhf import missing_cr_fields
 
 
@@ -38,6 +38,12 @@ def _format_summary(stage_label: str, verb: str, cr_id: str, result: dict, start
 
     prefix = {"tool_error": "ERROR", "rejected": "REJECTED"}.get(result.get("outcome"), "OK")
     return f"{prefix} {stage_label} {verb} for {cr_id} ({', '.join(details)})."
+
+
+def _print_findings(result: dict) -> None:
+    for finding in details(result).get("findings", []):
+        click.echo(f"  FAIL {finding['issue']}", err=True)
+        click.echo(f"    Fix: {finding['fix']}", err=True)
 
 
 def _raise_for_outcome_error(result: dict) -> None:
@@ -140,9 +146,7 @@ def register(main):
             _format_summary("DHF cascade", "revised" if pr_number else "generated", cr_id, result, started),
             err=True,
         )
-        for error in result.get("errors") or []:
-            click.echo(f"  FAIL ({error['field']}): {error['issue']}", err=True)
-            click.echo(f"    Fix: {error['fix']}", err=True)
+        _print_findings(result)
         _raise_for_outcome_error(result)
 
     @build.command("code")
@@ -190,9 +194,7 @@ def register(main):
         emit(result)
         click.echo(
             _format_summary("Implementation", "revised" if pr_number else "generated", cr_id, result, started), err=True)
-        for error in result.get("errors") or []:
-            click.echo(f"  FAIL ({error['field']}): {error['issue']}", err=True)
-            click.echo(f"    Fix: {error['fix']}", err=True)
+        _print_findings(result)
         _raise_for_outcome_error(result)
 
     @build.command("release")
@@ -240,22 +242,21 @@ def register(main):
             junit_paths=collect_junit_paths(junit_paths),
             doc_format=doc_format, write=write,
         )
-        click.echo(json.dumps(result))
+        if result["errors"]:
+            note = " No REL item was recorded." if write else ""
+            summary = f"Release {version} is not ready: {len(result['errors'])} problem(s).{note}"
+        else:
+            rel_note = f", recorded as {result['rel_id']}" if result["rel_id"] else " (dry run)"
+            summary = (f"OK build release {version}{rel_note}: {len(result['cr_ids'])} CR(s), "
+                       f"{len(result['files'])} file(s) in {out_dir}.")
+        click.echo(json.dumps({"passed": not result["errors"], "summary": summary, **result}))
         for warning in result["warnings"]:
             click.echo(f"WARN [release] {warning}", err=True)
         for err in result["errors"]:
             click.echo(f"FAIL [release] {err}", err=True)
+        click.echo(summary, err=True)
         if result["errors"]:
-            note = " No REL item was recorded." if write else ""
-            click.echo(f"Release {version} is not ready: {len(result['errors'])} "
-                       f"problem(s).{note}", err=True)
             sys.exit(1)
-        rel_note = f", recorded as {result['rel_id']}" if result["rel_id"] else " (dry run)"
-        click.echo(
-            f"OK build release {version}{rel_note}: {len(result['cr_ids'])} CR(s), "
-            f"{len(result['files'])} file(s) in {out_dir}.",
-            err=True,
-        )
 
     @build.command("approvals")
     @click.option("--release", "version", required=True, metavar="VERSION",
@@ -281,15 +282,16 @@ def register(main):
         from medharness.services.approval_sheet import build_sheet  # noqa: PLC0415
 
         result = build_sheet(ctx.obj["dhf"], version, out_dir, doc_format=doc_format, since_ref=since_ref)
-        click.echo(json.dumps(result))
+        summary = (f"No approval sheet written for release {version}." if result["errors"]
+                   else f"OK build approvals {version}: {result['path']}.")
+        click.echo(json.dumps({"passed": not result["errors"], "summary": summary, **result}))
         for warning in result["warnings"]:
             click.echo(f"WARN [approvals] {warning}", err=True)
         for err in result["errors"]:
             click.echo(f"FAIL [approvals] {err}", err=True)
+        click.echo(summary, err=True)
         if result["errors"]:
-            click.echo(f"No approval sheet written for release {version}.", err=True)
             sys.exit(1)
-        click.echo(f"OK build approvals {version}: {result['path']}.", err=True)
 
     @build.command("validation")
     @click.option("--out-dir", required=True, type=click.Path(file_okay=False, path_type=Path),
@@ -312,15 +314,18 @@ def register(main):
         from medharness.services.validation import build_validation as run, default_jobs  # noqa: PLC0415
 
         report = run(out_dir, doc_format, jobs or default_jobs())
-        click.echo(json.dumps({key: report[key] for key in ("result", "path", "errors")}))
+        points = [p for r in report["requirements"] for p in r["points"]]
+        points_passed = sum(p["status"] == "passed" for p in points)
+        written = f" in {report['path']}" if report["path"] else "; no report was written"
+        summary = (f"{report['result'].upper()} build validation: {points_passed} of {len(points)} test point(s) "
+                   f"passed{written}.")
+        passed = report["result"] == "passed" and bool(report["path"])
+        click.echo(json.dumps({"passed": passed, "summary": summary,
+                               **{key: report[key] for key in ("result", "path", "errors")}}))
         for err in report["errors"]:
             click.echo(f"{'FAIL' if report['result'] == 'failed' else 'WARN'} [validation] {err}", err=True)
-        points = [p for r in report["requirements"] for p in r["points"]]
-        passed = sum(p["status"] == "passed" for p in points)
-        written = f" in {report['path']}" if report["path"] else "; no report was written"
-        click.echo(f"{report['result'].upper()} build validation: {passed} of {len(points)} test point(s) "
-                   f"passed{written}.", err=True)
-        if report["result"] != "passed" or not report["path"]:
+        click.echo(summary, err=True)
+        if not passed:
             sys.exit(1)
 
     @build.command("soup")
@@ -334,17 +339,17 @@ def register(main):
         IEC 62304 §8.1.2 wants the SOUP a release ships to be the SOUP it
         documents. A package in a lockfile with no SOUP item is an undocumented
         component; a SOUP item no manifest resolves is a record of something that
-        no longer ships.
+        no longer ships. A drifted version is set on the item; an item that is not
+        shipped is reported and left for a CR to remove.
         """
         from medharness.services.soup_sync import sync_soup_items
 
         result = sync_soup_items(ctx.obj["dhf"], list(dependency_files))
-        click.echo(json.dumps(result))
-        click.echo(
-            f"{'FAIL' if result['errors'] else 'OK'} build soup: {len(result['items_created'])} created, "
-            f"{len(result['to_update'])} updated, {len(result['orphans'])} orphan(s), "
-            f"{result['packages_found']} package(s) read.", err=True,
-        )
+        summary = (f"{'FAIL' if result['errors'] else 'OK'} build soup: {len(result['created'])} created, "
+                   f"{len(result['updated'])} updated, {len(result['not_shipped'])} not shipped, "
+                   f"{result['packages_found']} package(s) read.")
+        click.echo(json.dumps({"passed": not result["errors"], "summary": summary, **result}))
+        click.echo(summary, err=True)
         for err in result["errors"]:
             click.echo(f"  FAIL: {err}", err=True)
         if result["errors"]:

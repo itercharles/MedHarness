@@ -62,12 +62,12 @@ def _nothing_recorded(root: Path) -> None:
 
 def dangling_link_blocks_the_release(root: Path) -> None:
     edit(root, "RCM-001", mitigates=["RISK-404"])
-    _refused(root, "DHF:", "RISK-404", args=("--write",))
+    _refused(root, "RISK-404", args=("--write",))
     _nothing_recorded(root)
 
 
 def placeholder_starter_cannot_be_released(root: Path) -> None:
-    _refused(root, "DHF:", "placeholder")
+    _refused(root, "placeholder text")
 
 
 def coverage_gap_blocks_the_release(root: Path) -> None:
@@ -118,7 +118,7 @@ def default_crs_are_the_unreleased_completed_ones(root: Path) -> None:
 
 def unassessed_defect_blocks_the_release(root: Path) -> None:
     edit(root, "DEF-001", status="open")
-    _refused(root, "DEF-001 is unresolved (state 'open') and has no release_rationale", args=("--write",))
+    _refused(root, "DEF-001: is unresolved (state 'open') and has no release_rationale", args=("--write",))
     _nothing_recorded(root)
 
 
@@ -128,7 +128,7 @@ def one_unassessed_among_several(root: Path) -> None:
         source = item_path(root, "DEF-001")
         (source.parent / f"{uid}.yaml").write_text(source.read_text(encoding="utf-8").replace("DEF-001", uid), encoding="utf-8")
     edit(root, "DEF-003", release_rationale=None)
-    report = _refused(root, "DEF-003 is unresolved")
+    report = _refused(root, "DEF-003: is unresolved")
     check(not any(e.startswith(("DEF-001", "DEF-002")) for e in report["errors"]), f"assessed defects blamed: {report['errors']}")
 
 
@@ -138,7 +138,7 @@ def which_states_are_anomalies(root: Path) -> None:
         _released(root)
     for state in ("draft", "open", "in_progress", None):
         edit(root, "DEF-001", status=state)
-        _refused(root, "DEF-001 is unresolved")
+        _refused(root, "DEF-001: is unresolved")
 
 
 def assessed_defect_is_carried_as_an_anomaly(root: Path) -> None:
@@ -156,7 +156,7 @@ def assessed_defect_is_carried_as_an_anomaly(root: Path) -> None:
 def unverified_requirement_blocks_the_release(root: Path) -> None:
     partial = junit(root / "results" / "partial.xml", ("test_others", "CRS-001,SYS-001", "passed"))
     report = _refused(root, results=partial)
-    check(any(e.startswith("Tests:") and "SRS" in e for e in report["errors"]), f"no Tests: finding: {report['errors']}")
+    check(any("covered by a passing test" in e for e in report["errors"]), f"no test-coverage finding: {report['errors']}")
 
 
 def verified_requirements_release(root: Path) -> None:
@@ -300,12 +300,12 @@ def manifest_without_approvers(root: Path) -> None:
 
 def unreadable_manifest_is_named(root: Path) -> None:
     (root / "deps.lock").write_text("not a manifest\n", encoding="utf-8")
-    _refused(root, f"Unsupported manifest format for BOM: {root / 'deps.lock'}", args=("--dependency-file", str(root / "deps.lock")))
+    _refused(root, f"{root / 'deps.lock'}: unsupported manifest format for the BOM", args=("--dependency-file", str(root / "deps.lock")))
 
 
 def malformed_package_json_is_a_parse_failure(root: Path) -> None:
     (root / "package.json").write_text("{not json", encoding="utf-8")
-    report = _refused(root, f"Failed to parse BOM manifest {root / 'package.json'}", args=("--dependency-file", str(root / "package.json")))
+    report = _refused(root, f"{root / 'package.json'}: the BOM manifest could not be parsed", args=("--dependency-file", str(root / "package.json")))
     check(not any("Unsupported" in e for e in report["errors"]), f"reported as unsupported: {report['errors']}")
 
 

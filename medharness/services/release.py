@@ -428,7 +428,7 @@ def _collect_bom(dhf: Path, dependency_files: list[Path]) -> tuple[dict, list[st
         # and reporting that as "unsupported format" would send a reader looking
         # for the wrong problem.
         if path.name not in _KNOWN_MANIFESTS:
-            bom_errors.append(f"Unsupported manifest format for BOM: {path}")
+            bom_errors.append(f"{path}: unsupported manifest format for the BOM")
             continue
         try:
             # The same dispatch `build soup` uses. This listed requirements.txt and
@@ -437,7 +437,7 @@ def _collect_bom(dhf: Path, dependency_files: list[Path]) -> tuple[dict, list[st
             # its SOUP register and then not build a release from it.
             manifest_packages.extend(_dispatch_parser(path))
         except Exception as exc:  # noqa: BLE001
-            bom_errors.append(f"Failed to parse BOM manifest {path}: {exc}")
+            bom_errors.append(f"{path}: the BOM manifest could not be parsed: {exc}")
 
     return {"dhf_soup": dhf_soup, "manifest_packages": manifest_packages}, bom_errors
 
@@ -563,14 +563,14 @@ def build_release_baseline(
         baseline_path.write_text(json.dumps(baseline, indent=2), encoding="utf-8")
         artifacts.append(str(baseline_path))
     except Exception as exc:  # noqa: BLE001
-        errors.append(f"Failed to write release-baseline.json: {exc}")
+        errors.append(f"release-baseline.json: could not be written: {exc}")
 
     try:
         bom_path = out_dir / "software-bom.json"
         bom_path.write_text(json.dumps(bom_record, indent=2), encoding="utf-8")
         artifacts.append(str(bom_path))
     except Exception as exc:  # noqa: BLE001
-        errors.append(f"Failed to write software-bom.json: {exc}")
+        errors.append(f"software-bom.json: could not be written: {exc}")
 
     # The same components in the format a regulator asks for. software-bom.json
     # is dhfkit's own shape and stays as it is; this is the CycloneDX view of
@@ -601,7 +601,7 @@ def build_release_baseline(
                                   props.get("dhfkit:ecosystem", ""))
                 warnings.append(f"{component['bom-ref']}: no purl in the SBOM — {reason}")
     except Exception as exc:  # noqa: BLE001
-        errors.append(f"Failed to write sbom.cdx.json: {exc}")
+        errors.append(f"sbom.cdx.json: could not be written: {exc}")
 
     return {
         "version": version,
@@ -660,8 +660,7 @@ def build_release(
     )
 
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
-    errors = ([f"DHF: {e}" for e in gate["errors"]] + [f"Tests: {e}" for e in tests["errors"]]
-              + baseline["errors"] + closure_errors)
+    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors
     warnings = list(baseline.get("warnings", [])) + closure_warnings
     rel_id: Optional[str] = None
     if write and not errors:
@@ -670,7 +669,7 @@ def build_release(
         except Exception as exc:  # noqa: BLE001
             # The artifacts are written; a REL the store refused is reported,
             # not raised, so the run still says what it produced.
-            errors.append(f"Failed to create REL item: {exc}")
+            errors.append(f"items: the REL item could not be created: {exc}")
         else:
             store = open_store(dhf)
             if store.tracks_files:
@@ -679,9 +678,9 @@ def build_release(
                     write_release_files(dhf, version, store.list_items(), manifest["specifications"], out_dir,
                                         baseline["cr_ids"], store.config)
                 except ApprovalError as exc:
-                    errors.append(f"Failed to write the release manifest: {exc}")
+                    errors.append(f"items: the release manifest could not be written: {exc}")
             else:
-                warnings.append(f"No release manifest: the '{store.store_type}' store keeps no item files to hash.")
+                warnings.append(f"items: no release manifest: the '{store.store_type}' store keeps no item files to hash.")
 
     return {
         "version": version,

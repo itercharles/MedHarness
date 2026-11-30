@@ -62,7 +62,7 @@ def _run_claude_step(
         warnings.append(
             _warning(
                 "resume_session_unavailable",
-                f"Session `{resume_session}` is not on this machine; "
+                f"session: `{resume_session}` is not on this machine; "
                 f"step `{name}` ran without it.",
             )
         )
@@ -71,7 +71,7 @@ def _run_claude_step(
         warnings.append(
             _warning(
                 "claude_cli_missing" if (is_anthropic and not cli_found) else "claude_step_failed",
-                f"Step `{name}` exited with code {rc}" + (f": {excerpt}" if excerpt else "."),
+                f"step: `{name}` exited with code {rc}" + (f": {excerpt}" if excerpt else "."),
             )
         )
     return rc, output, session_id
@@ -146,6 +146,7 @@ def _build_response(
     )
     return {
         "cr_id": cr_id,
+        "passed": outcome in ("ok", "corrected"),
         "outcome": outcome,
         "summary": _build_summary(
             stage=stage,
@@ -238,7 +239,7 @@ def _review_not_approved(kind: str, verdict: str) -> dict | None:
     if verdict == "approved":
         return None
     return _warning("review_not_approved",
-                    f"The {kind} review's last verdict is '{verdict}', not approved. "
+                    f"review: the {kind} review's last verdict is '{verdict}', not approved. "
                     f"Read the review before merging.")
 
 
@@ -257,7 +258,7 @@ def _leave_uncommitted(repo_root: Path, start_head: str | None, warnings: list[d
     if undone:
         warnings.append(_warning(
             "agent_commits_undone",
-            f"The agent committed {len(undone)} time(s); the commits were undone and "
+            f"branch: the agent committed {len(undone)} time(s); the commits were undone and "
             f"their changes left staged for the caller to commit: {', '.join(c[:7] for c in undone)}.",
         ))
 
@@ -301,7 +302,7 @@ class Run:
         if self.pr_number and any(llm.provider != "anthropic" for llm in self.llms):
             self.warnings.append(_warning(
                 "non_anthropic_provider_no_session",
-                "Revision mode is active but one or more stages use a non-anthropic provider. "
+                "session: revision mode is active but one or more stages use a non-anthropic provider. "
                 "Session continuity is not supported outside the Anthropic Claude CLI; "
                 "this run cannot resume from or persist to a previous session.",
             ))

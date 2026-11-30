@@ -71,7 +71,8 @@ def test_build_code_uncommits_and_reports_both_files(repo: Path, monkeypatch) ->
     assert "apps/new_committed.py" in _git(repo, "diff", "--cached", "--name-only")
     assert set(result["artifacts"]["files_changed"]["created"]) >= {
         "apps/new_untracked.py", "apps/new_committed.py"}
-    assert any(w["code"] == "agent_commits_undone" for w in result["warnings"])
+    assert any(w.startswith("branch: the agent committed") for w in result["warnings"])
+    assert result["passed"] is True and result["summary"].strip()
 
 
 def test_build_plan_records_an_uncommitted_item(repo: Path, monkeypatch) -> None:
@@ -92,4 +93,4 @@ def test_a_run_that_commits_nothing_warns_nothing(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(llm, "_run_claude",
                         lambda prompt, *, resume_session="", model="": (0, "done", "s"))
     result = cr_generation.generate_code("CR-001", repo / "DHF")
-    assert not any(w["code"] == "agent_commits_undone" for w in result["warnings"])
+    assert not any("the agent committed" in w for w in result["warnings"])

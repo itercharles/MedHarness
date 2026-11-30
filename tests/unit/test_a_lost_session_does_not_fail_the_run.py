@@ -100,7 +100,7 @@ class TestTheFallback:
         _rc, _out, _sid, _steps, warnings = _step([], [(1, "Error: rate limit exceeded", "")])
         failed = next(w for w in warnings if w["code"] == "claude_step_failed")
         assert failed == {"code": "claude_step_failed",
-                          "message": "Step `run_initial_generation` exited with code 1: Error: rate limit exceeded"}
+                          "message": "step: `run_initial_generation` exited with code 1: Error: rate limit exceeded"}
 
     def test_a_lost_session_that_fails_again_still_fails(self) -> None:
         calls: list[str] = []

@@ -54,7 +54,7 @@ def known_anomalies(dhf: Path) -> tuple[list[dict], list[str]]:
         anomalies.append(entry)
         if not rationale:
             errors.append(
-                f"{uid} is unresolved (state '{state}') and has no "
+                f"{uid}: is unresolved (state '{state}') and has no "
                 f"release_rationale. §9.7 requires the residual anomalies a "
                 f"release ships with to be documented and assessed — record why "
                 f"it is acceptable, or resolve it before baselining."
@@ -92,6 +92,6 @@ def still_closed(dhf: Path, cr_ids: list[str], junit_paths: list[Path]) -> tuple
     warnings: list[str] = []
     for cr_id in cr_ids:
         tests = ci_test_coverage_gate(dhf, junit_paths, cr_id=cr_id)
-        errors += [f"{cr_id}: {e}" for e in tests["errors"]]
-        warnings += [f"{cr_id}: {w}" for w in tests["warnings"]]
+        errors += [e if e.startswith(f"{cr_id}:") else f"{cr_id}: {e}" for e in tests["errors"]]
+        warnings += [w if w.startswith(f"{cr_id}:") else f"{cr_id}: {w}" for w in tests["warnings"]]
     return errors, warnings

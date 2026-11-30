@@ -186,7 +186,7 @@ class TestCollectBom:
             bom, errors = _collect_bom(tmp_path / "DHF", [bad])
         assert bom["manifest_packages"] == []
         assert len(errors) == 1
-        assert "Unsupported manifest format" in errors[0]
+        assert "unsupported manifest format" in errors[0]
 
     def test_malformed_manifest_returns_error(self, tmp_path):
         bad = tmp_path / "package.json"
@@ -194,7 +194,7 @@ class TestCollectBom:
         with patch("dhfkit.item_store.ItemStore.list_items", return_value=[]):
             bom, errors = _collect_bom(tmp_path / "DHF", [bad])
         assert bom["manifest_packages"] == []
-        assert any("Failed to parse" in e for e in errors)
+        assert any("could not be parsed" in e for e in errors)
 
     def test_non_soup_items_excluded(self, tmp_path):
         cr = _cr_item("CR-001", "completed")
@@ -339,7 +339,7 @@ class TestBuildReleaseBaseline:
                 tmp_path / "DHF", "1.0.0", [bad], ["CR-001"], out,
             )
         assert result["errors"]
-        assert any("Failed to parse BOM" in e for e in result["errors"])
+        assert any("could not be parsed" in e for e in result["errors"])
 
     def test_out_dir_created_if_missing(self, tmp_path):
         out = tmp_path / "deeply" / "nested" / "out"

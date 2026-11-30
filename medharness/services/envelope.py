@@ -14,11 +14,11 @@ from medharness.results import GateResult
 ENVELOPE_KEYS = tuple(GateResult.model_fields)
 
 
-#: What an error or warning of a `verify` command starts with, before its first colon, besides an item ID, a
+#: What an error or warning of a command starts with, before its first colon, besides an item ID, a
 #: file path or `release VERSION`: a word for what was checked.
 SUBJECT_WORDS = (
-    "approvals", "branch", "chains", "code", "config", "coverage", "diff", "items", "junit", "links",
-    "osv", "schema", "soup",
+    "approvals", "branch", "build code", "build plan", "chains", "check", "code", "config", "coverage", "dhf", "diff",
+    "git", "github", "items", "junit", "links", "osv", "pr", "review", "schema", "scope", "session", "soup", "step", "validation",
 )
 
 _SUBJECT = re.compile(

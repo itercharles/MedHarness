@@ -199,7 +199,7 @@ def soup_gate(
         + ([] if drift_blocks else _drift_messages(drift))
         + [f"{soup_id}: has no purpose recorded — §8.1.2 asks why the component "
            f"is used." for soup_id in drift["undescribed"]]
-        + [f"{soup_id}: is in the register but no manifest resolves it."
+        + [f"{soup_id}: not shipped: no manifest resolves it"
            for soup_id in drift["no_longer_shipped"]]
         + list(drift["errors"])
     )
@@ -347,11 +347,10 @@ def _soup_drift(
         "manifests_read": len(packages),
         "undocumented": list(dict.fromkeys(p["name"] for p in diff["to_create"])),
         "misversioned": [
-            f"{e['item']['id']}: records {e['old_version']}, manifests resolve "
-            f"{e['pkg']['version']}"
-            for e in diff["to_update"]
+            f"{e['item']['id']}: records {e['old_version']}, ships {e['pkg']['version']}"
+            for e in diff["misversioned"]
         ],
-        "no_longer_shipped": [it["id"] for it in diff["orphans"]],
+        "no_longer_shipped": [it["id"] for it in diff["not_shipped"]],
         # An entry with no purpose satisfies "is it documented" and answers
         # nothing §8.1.2 asks. `build soup` leaves it empty rather than filling
         # in "Dependency from PyPI", so the gap is visible instead of

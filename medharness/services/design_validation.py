@@ -91,7 +91,7 @@ def _validate_schema_and_traceability(dhf_path: Path) -> list[dict]:
     except (FileNotFoundError, ValidationError, ValueError, yaml.YAMLError) as exc:
         return [{
             "field": "schema",
-            "issue": f"The DHF could not be read: {exc}",
+            "issue": f"schema: the DHF could not be read: {exc}",
             "fix": f"Inspect {dhf_path.resolve().name}/items/ for malformed YAML and fix the offending file.",
         }]
     return [
@@ -107,7 +107,7 @@ def _list_items(dhf_path: Path, field: str) -> tuple[list[dict], list[dict]]:
     except (FileNotFoundError, ValidationError, ValueError, yaml.YAMLError) as exc:
         return [], [{
             "field": field,
-            "issue": f"Could not enumerate DHF items to verify expectations: {exc}",
+            "issue": f"items: could not enumerate the DHF items to verify expectations: {exc}",
             "fix": f"Run `medharness --dhf {dhf_path.resolve().name} item list` locally to debug.",
         }]
 
@@ -149,7 +149,7 @@ def _validate_cascade_completeness(
             errors.append({
                 "field": f"cascade.{uid}",
                 "issue": (
-                    f"'{uid}' ({parent_type}) was created by `build plan` but no "
+                    f"{uid}: a {parent_type} created by `build plan`, but no "
                     f"{' or '.join(child_codes)} item in the DHF links back to it."
                 ),
                 "fix": (
@@ -228,7 +228,7 @@ def validate_generate_dhf(
             errors.append({
                 "field": f"changed_items[{idx}]",
                 "issue": (
-                    f"`build plan` reported changed item '{uid}', "
+                    f"{uid}: `build plan` reported it as changed, "
                     "but it is not present in the current DHF item list."
                 ),
                 "fix": (
@@ -242,8 +242,8 @@ def validate_generate_dhf(
             errors.append({
                 "field": f"changed_items[{idx}].verification_criteria",
                 "issue": (
-                    f"`build plan` changed verifiable item '{uid}', "
-                    "but the DHF item has no `verification_criteria`."
+                    f"{uid}: `build plan` changed this verifiable item, "
+                    "but it has no `verification_criteria`."
                 ),
                 "fix": (
                     f"Update '{uid}' and add a `verification_criteria` field "

@@ -21,6 +21,7 @@ from click.testing import CliRunner
 
 from medharness.cli import main
 from medharness.results import CodeReport, PlanReport
+from medharness.services.envelope import has_subject
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 from medharness.validation.project import dimensions
 
@@ -127,6 +128,8 @@ def _report(result) -> dict:
     """The run report, which must match what interface.md declares for the command."""
     report = json.loads(result.stdout.splitlines()[0])
     (PlanReport if "items_changed" in report["artifacts"] else CodeReport).model_validate(report)
+    assert report["passed"] == (result.exit_code == 0) and report["summary"].strip()
+    assert [m for m in report["errors"] + report["warnings"] if not has_subject(m)] == []
     return report
 
 
@@ -157,7 +160,7 @@ class TestBuildPlan:
         _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
 
         by_default = _report(_run("build", "plan", "--cr", "CR-001"))
-        assert any(e["field"] == "changed_items" and "origin/main" in e["issue"] for e in by_default["errors"])
+        assert any(e.startswith("diff: ") and "origin/main" in e for e in by_default["errors"])
 
         _git(project, "checkout", "-q", "--", ".")
         _git(project, "clean", "-fdq", "--", "DHF", "docs")
@@ -208,7 +211,7 @@ class TestBuildPlan:
 
         report = _report(result)
         assert result.exit_code == 1 and report["outcome"] == "completed_with_errors"
-        assert any("SWDD-002" in e["issue"] for e in report["errors"]), report["errors"]
+        assert any("SWDD-002" in e for e in report["errors"]), report["errors"]
 
     def test_a_model_that_fails_is_a_tool_error(self, project: Path, tmp_path: Path) -> None:
         _plan(tmp_path, design=[{"exit": 1, "say": "rate limited"}])
@@ -223,13 +226,13 @@ class TestBuildPlan:
         result = _run("build", "plan", "--cr", "CR-001")
         report = _report(result)
         assert result.exit_code == 1
-        assert any(e["field"] == "scope" and "src/backdoor.py" in e["issue"] for e in report["errors"]), report["errors"]
+        assert any(e.startswith("build plan: ") and "src/backdoor.py" in e for e in report["errors"]), report["errors"]
 
     def test_files_that_were_already_uncommitted_are_not_the_runs(self, project: Path, tmp_path: Path) -> None:
         (project / "notes.md").write_text("mine\n")
         _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
         result = _run("build", "plan", "--cr", "CR-001")
-        assert not [e for e in _report(result)["errors"] if e["field"] == "scope"]
+        assert not [e for e in _report(result)["errors"] if e.startswith("build plan: ")]
 
     def test_a_cr_triage_rejects_stops_there_failing_with_its_state_untouched(self, project: Path, tmp_path: Path) -> None:
         reject = [f"{MH} item update CR-001 --data " + _json(
@@ -240,9 +243,10 @@ class TestBuildPlan:
 
         report = _report(result)
         assert result.exit_code == 1 and report["outcome"] == "rejected"
-        assert [e["field"] for e in report["errors"]] == ["triage_result"]
-        assert "duplicate of CRS-001" in report["errors"][0]["issue"] and "duplicate of CRS-001" in report["summary"]
-        assert not [w for w in report["warnings"] if w["code"] == "triage_rejected"]
+        assert len(report["errors"]) == 1 and report["errors"][0].startswith("CR-001: triage rejected it")
+        assert "duplicate of CRS-001" in report["errors"][0] and "duplicate of CRS-001" in report["summary"]
+        assert "Fix: Close the change request" in result.stderr
+        assert not [w for w in report["warnings"] if "triage" in w]
         assert [c["stage"] for c in _calls(project)] == ["design"], "a design review ran on no design"
         cr = json.loads(_run("item", "get", "CR-001").stdout)
         assert cr["status"] == "new" and cr["triage_result"]["verdict"] == "rejected"
@@ -268,7 +272,7 @@ class TestBuildPlan:
 
         assert _git(project, "rev-parse", "HEAD") == head
         assert _git(project, "status", "--porcelain")
-        assert any(w["code"] == "agent_commits_undone" for w in _report(result)["warnings"])
+        assert any("the agent committed" in w for w in _report(result)["warnings"])
 
 
 
@@ -323,7 +327,7 @@ class TestBuildPlanChangeImpact:
         result = _run("build", "plan", "--cr", "CR-001")
         report = _report(result)
         assert result.exit_code == 1 and report["outcome"] == "completed_with_errors"
-        assert {e["field"] for e in report["errors"]} == {"impact.RCM-001", "impact.SRS-001", "impact.SYSARCH-001"}
+        assert {e.split(":")[0] for e in report["errors"]} == {"RCM-001", "SRS-001", "SYSARCH-001"}
 
 
 class TestBuildPlanImpactAnalysis:
@@ -340,47 +344,46 @@ class TestBuildPlanImpactAnalysis:
                 "implementation_notes": "Follow the plan."}
         return f"{MH} item update CR-001 --data " + _json({**base, **fields})
 
-    def _fields(self, report: dict) -> set[str]:
-        return {e["field"] for e in report["errors"]}
-
     def test_a_complete_record_adds_no_error(self, project: Path, tmp_path: Path) -> None:
         report = self._plan_and_run(tmp_path, DESIGN)
-        assert not [f for f in self._fields(report) if f.startswith("impact_analysis")]
+        assert not [e for e in report["errors"] if "`impact_analysis" in e]
 
     def test_a_run_that_wrote_no_record_is_told_which_field(self, project: Path, tmp_path: Path) -> None:
-        report = self._plan_and_run(tmp_path, DESIGN[:-1] + [self._cr()])
-        assert "impact_analysis" in self._fields(report)
-        fix = next(e["fix"] for e in report["errors"] if e["field"] == "impact_analysis")
-        assert "item update CR-001" in fix
+        _plan(tmp_path, design=[{"run": DESIGN[:-1] + [self._cr()]}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        result = _run("build", "plan", "--cr", "CR-001")
+        assert any("CR-001: has no `impact_analysis` mapping" in e for e in _report(result)["errors"])
+        assert "Fix: " in result.stderr and "item update CR-001" in result.stderr
 
     def test_a_created_item_without_a_reason_is_an_error(self, project: Path, tmp_path: Path) -> None:
         record = _impact(created=self.CREATED[:-1], unchanged=("UC-001", "MODULE-001"), anchors=("UC-001",))
         report = self._plan_and_run(tmp_path, DESIGN[:-1] + [
             self._cr(reviewed_items=["UC-001", "MODULE-001"], impact_analysis=record)])
-        errors = [e for e in report["errors"] if e["field"] == "impact_analysis.created"]
-        assert [e["issue"].split()[1] for e in errors] == ["SWDD-002"]
+        errors = [e for e in report["errors"] if "has no `created` entry" in e]
+        assert [e.split()[1] for e in errors] == ["SWDD-002"]
 
     def test_a_parent_that_is_neither_changed_nor_reviewed_is_an_error(self, project: Path, tmp_path: Path) -> None:
         report = self._plan_and_run(tmp_path, DESIGN[:-1] + [self._cr(
             reviewed_items=[], impact_analysis=_impact(created=self.CREATED))])
-        parents = [e["issue"] for e in report["errors"] if e["field"] == "impact_analysis.parents"]
-        assert any("CRS-002 changed but its parent UC-001" in issue for issue in parents)
+        assert any("CRS-002 changed but its parent UC-001" in e for e in report["errors"])
 
     def test_the_parents_of_a_design_item_need_not_be_reviewed(self, project: Path, tmp_path: Path) -> None:
         report = self._plan_and_run(tmp_path, DESIGN[:-1] + [self._cr(
             reviewed_items=["UC-001"], impact_analysis=_impact(created=self.CREATED, unchanged=("UC-001",)))])
-        assert "impact_analysis.parents" not in self._fields(report)
+        assert not [e for e in report["errors"] if "changed but its parent" in e]
 
     def test_a_risk_control_of_a_changed_item_must_be_recorded(self, project: Path, tmp_path: Path) -> None:
         update = f"{MH} item update SYS-001 --data " + _json({"content": "Changed.", "verification_criteria": "PDF opens"})
         reviewed = ["CRS-001", "SRS-001", "SYSARCH-001", "RCM-001"]
-        report = self._plan_and_run(tmp_path, [update, self._cr(
-            reviewed_items=reviewed, impact_analysis=_impact(unchanged=reviewed, anchors=("SYS-001",)))])
-        risk = [e for e in report["errors"] if e["field"] == "impact_analysis.risk"]
-        assert {e["issue"].split(" ")[1] for e in risk} == {"RCM-001", "RISK-001"}
-        assert any("RCM-001 controls SYS-001" in e["issue"] for e in risk)
-        assert any("RISK-001" in e["fix"] and "affected_risk_items" in e["fix"] for e in risk)
-        assert not [f for f in self._fields(report) if f.startswith("impact.")]
+        _plan(tmp_path, design=[{"run": [update, self._cr(
+            reviewed_items=reviewed, impact_analysis=_impact(unchanged=reviewed, anchors=("SYS-001",)))]}, {"run": []}],
+            design_review=[{"run": [APPROVED_REVIEW]}])
+        result = _run("build", "plan", "--cr", "CR-001")
+        report = _report(result)
+        risk = [e for e in report["errors"] if e.startswith("CR-001: ") and "risk" in e]
+        assert {e.split(" ")[1] for e in risk} == {"RCM-001", "RISK-001"}
+        assert any("RCM-001 controls SYS-001" in e for e in risk)
+        assert "affected_risk_items" in result.stderr and "RISK-001" in result.stderr
+        assert not [e for e in report["errors"] if e.split(":")[0] in ("RCM-001", "SRS-001", "SYSARCH-001")]
 
     def test_a_created_item_that_reads_like_an_existing_one_is_a_warning(self, project: Path, tmp_path: Path) -> None:
         sys_001 = json.loads(_run("item", "get", "SYS-001").stdout)
@@ -388,19 +391,19 @@ class TestBuildPlanImpactAnalysis:
                                         "verification_criteria") if k in sys_001}
         create = f"{MH} item create --type SYS --data " + _json(copy)
         report = self._plan_and_run(tmp_path, [create, self._cr()])
-        duplicate = [w for w in report["warnings"] if w["code"] == "possible_duplicate"]
+        duplicate = [w for w in report["warnings"] if "reads like" in w]
         assert len(duplicate) == 1
-        assert "SYS-002: reads like SYS-001" in duplicate[0]["message"]
-        assert "possible_duplicate" not in {e["field"] for e in report["errors"]}, "a warning, not an error"
+        assert "SYS-002: reads like SYS-001" in duplicate[0]
+        assert not [e for e in report["errors"] if "reads like" in e], "a warning, not an error"
 
-    def _edit_swdd(self, tmp_path: Path, content: str) -> list[dict]:
+    def _edit_swdd(self, tmp_path: Path, content: str) -> list[str]:
         update = f"{MH} item update SWDD-001 --data " + _json({"content": content})
         report = self._plan_and_run(tmp_path, [update, self._cr()])
-        return [w for w in report["warnings"] if w["code"] == "large_edit"]
+        return [w for w in report["warnings"] if "gained" in w and "lines" in w]
 
     def test_an_existing_item_that_gains_many_lines_is_a_warning(self, project: Path, tmp_path: Path) -> None:
         warnings = self._edit_swdd(tmp_path, "\n".join(f"Step {n} of a second behaviour." for n in range(60)))
-        assert [w["message"].split(":")[0] for w in warnings] == ["SWDD-001"]
+        assert [w.split(":")[0] for w in warnings] == ["SWDD-001"]
 
     def test_a_one_line_change_to_an_existing_item_is_not(self, project: Path, tmp_path: Path) -> None:
         assert self._edit_swdd(tmp_path, "One changed line.") == []
@@ -409,7 +412,7 @@ class TestBuildPlanImpactAnalysis:
         """A real `impact_analysis` is a hundred lines; the CR existing on main made every plan warn about itself."""
         notes = "\n".join(f"Step {n} of the plan." for n in range(80))
         report = self._plan_and_run(tmp_path, [self._cr(implementation_notes=notes)])
-        assert [w for w in report["warnings"] if w["code"] == "large_edit"] == []
+        assert [w for w in report["warnings"] if "gained" in w and "lines" in w] == []
 
     def _copy_of(self, uid: str, item_type: str, **extra) -> str:
         item = json.loads(_run("item", "get", uid).stdout)
@@ -417,21 +420,21 @@ class TestBuildPlanImpactAnalysis:
                                      "verification_criteria", "description") if k in item}
         return f"{MH} item create --type {item_type} --data " + _json({**copy, **extra})
 
-    def _duplicates(self, tmp_path: Path, commands: list[str]) -> list[dict]:
+    def _duplicates(self, tmp_path: Path, commands: list[str]) -> list[str]:
         report = self._plan_and_run(tmp_path, commands + [self._cr()])
-        return [w for w in report["warnings"] if w["code"] == "possible_duplicate"]
+        return [w for w in report["warnings"] if "reads like" in w]
 
     def test_a_cr_that_reads_like_another_cr_is_not_a_possible_duplicate(self, project: Path, tmp_path: Path) -> None:
         assert self._duplicates(tmp_path, [self._copy_of("CR-001", "CR")]) == []
 
-    def _points(self, tmp_path: Path, **fields) -> list[dict]:
+    def _points(self, tmp_path: Path, **fields) -> list[str]:
         update = f"{MH} item update SRS-001 --data " + _json(fields)
         report = self._plan_and_run(tmp_path, [update, self._cr()])
-        return [w for w in report["warnings"] if w["code"] == "test_points_unchanged"]
+        return [w for w in report["warnings"] if "`testing` points did not" in w]
 
     def test_a_requirement_that_says_more_without_new_test_points_is_a_warning(self, project: Path, tmp_path: Path) -> None:
         warnings = self._points(tmp_path, content="The export also writes a checksum.")
-        assert [w["message"].split(":")[0] for w in warnings] == ["SRS-001"]
+        assert [w.split(":")[0] for w in warnings] == ["SRS-001"]
 
     def test_a_requirement_whose_test_points_changed_with_it_is_not(self, project: Path, tmp_path: Path) -> None:
         assert self._points(tmp_path, content="The export also writes a checksum.",
@@ -499,7 +502,7 @@ class TestBuildCode:
         stages = [c["stage"] for c in _calls(project)]
         assert stages.count("code_review") == 3 and stages.count("code_fix") == 2, stages
         assert [c["verdict"] for c in _report(result)["code_review"]["cycles"]] == ["needs_revision"] * 3
-        assert "review_not_approved" in [w["code"] for w in _report(result)["warnings"]]
+        assert any(w.startswith("review: ") and "not approved" in w for w in _report(result)["warnings"])
 
     def test_a_structural_gap_found_before_the_run_is_reported_as_a_warning(self, project: Path, tmp_path: Path) -> None:
         """The pre-flight findings were added as raw dicts, which the answer's own shape rejects."""
@@ -510,8 +513,7 @@ class TestBuildCode:
 
         report = _report(_run("build", "code", "--cr", "CR-001"))
 
-        found = [w for w in report["warnings"] if w["code"] == "preflight_traceability"]
-        assert found and "SRS-404" in found[0]["message"], report["warnings"]
+        assert any("SRS-404" in w for w in report["warnings"]), report["warnings"]
 
     def test_a_model_that_fails_is_a_tool_error(self, project: Path, tmp_path: Path) -> None:
         _design_merged(project)
@@ -590,8 +592,9 @@ class TestBuildCodeChecks:
         assert result.exit_code == 1
         assert [c["stage"] for c in _calls(project)].count("check_fix") == 2
         assert report["checks"] == [{"command": "echo broken >&2; exit 3", "exit_code": 3, "passed": False}]
-        error = next(e for e in report["errors"] if e["field"] == "check")
-        assert "exited 3" in error["issue"] and "broken" in error["issue"]
+        error = next(e for e in report["errors"] if e.startswith("check: "))
+        assert "exited 3" in error and "broken" in error
+        assert "Fix: Make the check pass" in result.stderr
 
     def test_a_command_that_cannot_run_is_a_failure_not_a_guess(self, project: Path, tmp_path: Path) -> None:
         result = self._code(project, tmp_path, "--check", "no-such-tool-for-this-test", check_fix=[{"run": []}])
@@ -614,7 +617,7 @@ class TestBuildCodeChecks:
         before = _remote_files(project, "design/CR-001")
         result = self._code(project, tmp_path, "--check", "false", "--pr", "7", check_fix=[{"run": []}])
         assert result.exit_code == 1
-        assert not any(e["field"] == "pr_push" for e in _report(result)["errors"])
+        assert not any(e.startswith("pr: ") for e in _report(result)["errors"])
         assert _remote_files(project, "design/CR-001") == before
 
 
@@ -678,4 +681,4 @@ class TestWithAPullRequest:
         result = _run("build", "plan", "--cr", "CR-001", "--pr", "7")
 
         assert result.exit_code == 1
-        assert any(e["field"] == "pr_push" for e in _report(result)["errors"])
+        assert any(e.startswith("pr: ") for e in _report(result)["errors"])

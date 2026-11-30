@@ -105,4 +105,4 @@ class TestTheCommandSourceRunsForReal:
         payload = json.loads(r.stdout.splitlines()[0])
         assert r.exit_code == 0, payload["errors"]
         assert payload["packages_found"] == 1
-        assert len(payload["items_created"]) == 1
+        assert len(payload["created"]) == 1

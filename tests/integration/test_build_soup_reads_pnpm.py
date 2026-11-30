@@ -63,7 +63,7 @@ def test_each_direct_dependency_becomes_an_npm_soup_item(project: Path) -> None:
     result, answer = _soup(project)
 
     assert result.exit_code == 0, answer["errors"]
-    assert len(answer["items_created"]) == 2
+    assert len(answer["created"]) == 2
     listed = CliRunner().invoke(main, ["--dhf", str(project / "DHF"), "item", "list", "--type", "SOUP"])
     items = {i["name"]: i for i in map(json.loads, listed.stdout.splitlines()) if "name" in i}
     assert set(items) == {"@adobe/css-tools", "react-dom"}

@@ -478,11 +478,11 @@ def diff_against_dhf(
 
         {
           "to_create": [pkg, ...],   # in manifests, no SOUP item found
-          "to_update": [             # SOUP item exists but version differs
+          "misversioned": [          # SOUP item exists but version differs
               {"pkg": pkg, "item": item, "old_version": str},
               ...
           ],
-          "orphans": [item, ...],    # SOUP item exists but not in any manifest
+          "not_shipped": [item, ...],  # SOUP item exists but not in any manifest
           "matched": [               # in manifests and SOUP item matches
               {"pkg": pkg, "item": item},
               ...
@@ -490,7 +490,7 @@ def diff_against_dhf(
         }
     """
     to_create: list[dict] = []
-    to_update: list[dict] = []
+    misversioned: list[dict] = []
     matched: list[dict] = []
     matched_item_ids: set[str] = set()
 
@@ -503,15 +503,15 @@ def diff_against_dhf(
             soup_ver = _normalize_version(item.get("version") or "")
             manifest_ver = _normalize_version(pkg["version"])
             if soup_ver != manifest_ver:
-                to_update.append({"pkg": pkg, "item": item, "old_version": soup_ver})
+                misversioned.append({"pkg": pkg, "item": item, "old_version": soup_ver})
             else:
                 matched.append({"pkg": pkg, "item": item})
 
-    orphans = [it for it in soup_items if it["id"] not in matched_item_ids]
+    not_shipped = [it for it in soup_items if it["id"] not in matched_item_ids]
     return {
         "to_create": to_create,
-        "to_update": to_update,
-        "orphans": orphans,
+        "misversioned": misversioned,
+        "not_shipped": not_shipped,
         "matched": matched,
     }
 
@@ -599,7 +599,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
         store = open_store(dhf)
         soup_items = [it for it in store.list_items() if it.get("type") == "SOUP"]
     except Exception as exc:
-        errors.append(f"Failed to list SOUP items: {exc}")
+        errors.append(f"soup: the SOUP items could not be listed: {exc}")
 
     diff = diff_against_dhf(packages, soup_items)
     # One SOUP item records one version, so a package shipping at two is left alone, not flipped on every run.
@@ -609,14 +609,14 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
     twice = {key: pkgs for key, pkgs in by_package.items() if len(pkgs) > 1}
     for pkgs in twice.values():
         errors.append(
-            f"{pkgs[0]['name']} ships at " + " and ".join(f"{p['version']} ({p.get('source') or '?'})" for p in pkgs)
+            f"soup: {pkgs[0]['name']} ships at " + " and ".join(f"{p['version']} ({p.get('source') or '?'})" for p in pkgs)
             + "; one SOUP item records one version — align the manifests, or register each version itself"
         )
     several = {name for _eco, name in twice}
     diff["to_create"] = [p for p in diff["to_create"] if _normalize_name(p["name"]) not in several]
-    diff["to_update"] = [e for e in diff["to_update"] if _normalize_name(e["pkg"]["name"]) not in several]
+    diff["misversioned"] = [e for e in diff["misversioned"] if _normalize_name(e["pkg"]["name"]) not in several]
     if store is None:
-        diff["to_create"] = diff["to_update"] = []
+        diff["to_create"] = diff["misversioned"] = []
 
     items_created: list[str] = []
     for pkg in diff["to_create"]:
@@ -635,26 +635,26 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
             })
             items_created.append(new_item["id"])
         except Exception as exc:
-            errors.append(f"Failed to create SOUP item for {pkg['name']}: {exc}")
+            errors.append(f"soup: no SOUP item could be created for {pkg['name']}: {exc}")
 
     updated: list[dict] = []
-    for entry in diff["to_update"]:
+    for entry in diff["misversioned"]:
         item = entry["item"]
         try:
             store.update_item(item["id"], {"version": entry["pkg"]["version"]})
             updated.append(entry)
         except Exception as exc:
-            errors.append(f"Failed to update {item['id']}: {exc}")
+            errors.append(f"{item['id']}: the version could not be updated: {exc}")
 
     return {
         "dependency_files": manifests_parsed,
         "packages_found": len(packages),
-        "to_update": [
+        "created": items_created,
+        "updated": [
             {"id": e["item"]["id"], "name": e["pkg"]["name"],
              "old_version": e["old_version"], "new_version": e["pkg"]["version"]}
             for e in updated
         ],
-        "orphans": [{"id": it["id"], "name": it.get("name", "")} for it in diff["orphans"]],
-        "items_created": items_created,
+        "not_shipped": [{"id": it["id"], "name": it.get("name", "")} for it in diff["not_shipped"]],
         "errors": errors,
     }

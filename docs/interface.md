@@ -94,7 +94,7 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
 
 `errors` and `warnings` are strings already phrased for a reader, and they are the whole of what the check found: a caller that prints them produces a usable report without knowing which check it ran. `summary` says how many things were checked. A check that lacks what it needs (no JUnit, no approvers list, an unreadable diff) fails. One that has it but finds nothing in scope passes with a warning saying nothing was checked, so `passed: true` never means the check looked at nothing unannounced. A check that fails always populates `errors`.
 
-Every `verify` error and warning reads `<subject>: <sentence>`. The subject before the first colon is stable and is what to fix or what was checked: an item ID (`SRS-001`), a file path (`src/dose.py`, `DHF/config/approvers.yaml`), `release` and its version (`release 1.0.0`), or one of `approvals`, `branch`, `chains`, `code`, `config`, `coverage`, `diff`, `items`, `junit`, `links`, `osv`, `schema`, `soup`; the sentence after it is prose and may change.
+Every error and warning, of every command, reads `<subject>: <sentence>`. The subject before the first colon is stable and is what to fix or what was checked: an item ID (`SRS-001`), a file path (`src/dose.py`, `DHF/config/approvers.yaml`), `release` and its version (`release 1.0.0`), or one of `approvals`, `branch`, `build code`, `build plan`, `chains`, `check`, `code`, `config`, `coverage`, `dhf`, `diff`, `git`, `github`, `items`, `junit`, `links`, `osv`, `pr`, `review`, `schema`, `scope`, `session`, `soup`, `step`, `validation`; the sentence after it is prose and may change.
 
 ### What blocks a build
 
@@ -134,10 +134,10 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 
 ## Build
 
-`build` commands do not answer with the envelope; each answers with its own report.
+`build` commands do not answer with the envelope; each answers with its own report. Every report, and `init`'s, carries `passed` and `summary` as the envelope does: `passed` always agrees with the exit code, and `summary` is one line, never empty. A report may add a finer verdict (`outcome`, `result`); `passed` is the one to read to know whether the command succeeded. Where a report has `errors` and `warnings` they are strings under the same rule as for `verify`; `build plan` and `build code` print each error's Fix on stderr, and the pull-request comment carries it.
 
 - **`build plan` and `build code`** exit `1` when the `outcome` is `completed_with_errors`, `tool_error` or `rejected`. Their execution boundary is in [ai-security.md](ai-security.md).
-- **`build soup`** always writes the SOUP items in the working tree. Exit `1` when `errors` is not empty.
+- **`build soup`** always writes the SOUP items in the working tree: a `created` item for each package that had none, and the new version on each `updated` item. It never removes an item: one `not_shipped` is reported and left, because removing a SOUP item is a design change for a CR. Exit `1` when `errors` is not empty.
 - **`build release`** exits `1` when any check failed; a failing release still writes its evidence to `--out-dir`, so you can read why, but records no REL item.
 - **`build approvals`** runs `verify approval --release` first and exits `1` when it fails, writing no sheet.
 - **`build validation`** runs the validation set that ships in the package against scratch projects; it reads no DHF, and `--dhf` is ignored. It answers with the verdict and the path of the report it wrote, which holds the rest. It exits `1` unless `result` is `passed`. See [adopting.md](adopting.md#validating-your-installation).
@@ -149,10 +149,11 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 |---|---|---|
 | `cr_id` | string | The CR the run was for |
 | `outcome` | `ok` · `corrected` · `completed_with_errors` · `tool_error` · `rejected` | `ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; `tool_error` when a critical step failed; `rejected` when triage turned the CR down (the reason is in `errors`, no design was generated). The last three exit 1 |
-| `summary` | string | The outcome in a sentence |
+| `passed` | boolean | Whether the run produced what it is for: true for `ok` and `corrected`. Always agrees with the exit code |
+| `summary` | string | One line, never empty |
 | `steps` | list of `Step` | Every step, in order |
-| `warnings` | list of `RunWarning` | What the run noticed without failing |
-| `errors` | list of `RunError` | Empty unless the run ended with errors |
+| `warnings` | list of strings | What the run noticed without failing |
+| `errors` | list of strings | Empty unless the run ended with errors |
 | `pr_comments` | list of strings or null | With `--pr`: the URLs of the comments it posted on the PR to report warnings or errors |
 | `artifacts` | `PlanArtifacts` | What the run changed |
 | `design_review` | `Review` or null | The design review rounds, when one ran |
@@ -163,21 +164,6 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 |---|---|---|
 | `name` | string | The step, e.g. `run_initial_generation`, `validate_initial`, `run_review` |
 | `outcome` | string | `ok`, `warning` or `failed` |
-
-`RunWarning`:
-
-| Field | Type | Meaning |
-|---|---|---|
-| `code` | string | A stable identifier, e.g. `agent_commits_undone` |
-| `message` | string | The warning, phrased for a reader |
-
-`RunError`:
-
-| Field | Type | Meaning |
-|---|---|---|
-| `field` | string | What was wrong, as a dotted path such as `traceability.dangling.satisfies` |
-| `issue` | string | The problem, phrased for a reader |
-| `fix` | string | What to do about it |
 
 `PlanArtifacts`:
 
@@ -213,10 +199,11 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 |---|---|---|
 | `cr_id` | string | The CR the run was for |
 | `outcome` | `ok` · `corrected` · `completed_with_errors` · `tool_error` · `rejected` | `ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; `tool_error` when a critical step failed; `rejected` when triage turned the CR down (the reason is in `errors`, no design was generated). The last three exit 1 |
-| `summary` | string | The outcome in a sentence |
+| `passed` | boolean | Whether the run produced what it is for: true for `ok` and `corrected`. Always agrees with the exit code |
+| `summary` | string | One line, never empty |
 | `steps` | list of `Step` | Every step, in order |
-| `warnings` | list of `RunWarning` | What the run noticed without failing |
-| `errors` | list of `RunError` | Empty unless the run ended with errors |
+| `warnings` | list of strings | What the run noticed without failing |
+| `errors` | list of strings | Empty unless the run ended with errors |
 | `pr_comments` | list of strings or null | With `--pr`: the URLs of the comments it posted on the PR to report warnings or errors |
 | `artifacts` | `CodeArtifacts` | What the run changed |
 | `code_review` | `Review` or null | The code review rounds, when one ran |
@@ -236,20 +223,22 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 | `exit_code` | integer | What it exited with in the last run; 124 when it timed out |
 | `passed` | boolean | Whether it exited 0 |
 
-`Step`, `RunWarning`, `RunError`, `Review`, `ChangeSet`, `ReviewCycle` are as listed above.
+`Step`, `Review`, `ChangeSet`, `ReviewCycle` are as listed above.
 
 #### `build soup`
 
 | Field | Type | Meaning |
 |---|---|---|
+| `passed` | boolean | Whether every manifest was read and every item written. Always agrees with the exit code |
+| `summary` | string | One line, never empty |
 | `dependency_files` | list of strings | The dependency files it read |
 | `packages_found` | integer | Packages across them |
-| `to_update` | list of `SoupDrift` | SOUP items whose version has drifted |
-| `orphans` | list of `SoupOrphan` | SOUP items no manifest resolves |
-| `items_created` | list of strings | SOUP items it wrote, in the working tree |
+| `created` | list of strings | SOUP items it created, one per package that had none, in the working tree |
+| `updated` | list of `SoupUpdated` | SOUP items whose recorded version it set to the one that ships |
+| `not_shipped` | list of `SoupNotShipped` | SOUP items no manifest resolves. Reported and left in the register: removing one is a design change |
 | `errors` | list of strings | Manifests or commands that could not be read; any exits 1 |
 
-`SoupDrift`:
+`SoupUpdated`:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -258,7 +247,7 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 | `old_version` | string | What the register says |
 | `new_version` | string | What the manifest says |
 
-`SoupOrphan`:
+`SoupNotShipped`:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -269,6 +258,8 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 
 | Field | Type | Meaning |
 |---|---|---|
+| `passed` | boolean | Whether the release is ready. Always agrees with the exit code |
+| `summary` | string | One line, never empty |
 | `version` | string | The version released |
 | `cr_ids` | list of strings | The completed CRs it includes |
 | `rel_id` | string or null | The REL item recorded; null without `--write` or when a check failed |
@@ -280,6 +271,8 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 
 | Field | Type | Meaning |
 |---|---|---|
+| `passed` | boolean | Whether the sheet was written. Always agrees with the exit code |
+| `summary` | string | One line, never empty |
 | `version` | string | The release the sheet is for |
 | `path` | string or null | The sheet written; null when the release is not fully signed |
 | `errors` | list of strings | Why no sheet was written, as `verify approval --release` reports it; any exits 1 |
@@ -289,6 +282,8 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 
 | Field | Type | Meaning |
 |---|---|---|
+| `passed` | boolean | Whether `result` is `passed`. Always agrees with the exit code |
+| `summary` | string | One line, never empty |
 | `result` | `passed` · `failed` · `incomplete` | `failed` when a point failed or an installed file differs; `incomplete` when a point did not run, the build has no release record or the install cannot be checked. Only `passed` exits 0 |
 | `path` | string or null | The report written; null when it could not be rendered |
 | `errors` | list of strings | Why the result is not `passed` |
@@ -297,6 +292,8 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 
 | Field | Type | Meaning |
 |---|---|---|
+| `passed` | boolean | Always true: a failed `init` exits 1 with no report |
+| `summary` | string | One line, never empty |
 | `project_name` | string | The name written into `global.yaml` |
 | `project_dir` | string | Where the project was scaffolded |
 | `created` | list of strings | Files created, relative to `project_dir` |

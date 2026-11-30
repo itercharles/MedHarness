@@ -132,7 +132,7 @@ def _requirements(record: dict | None, outcomes: list[Outcome]) -> tuple[list[di
         for uid in sorted({c.requirement for c in CASES})
     ]
     known = {(r["id"], p["id"]) for r in declared for p in r["points"]}
-    stale = [f"case {o.case.name} exercises {o.case.requirement} {p}, which the release does not define"
+    stale = [f"validation: case {o.case.name} exercises {o.case.requirement} {p}, which the release does not define"
              for o in outcomes for p in o.case.points if (o.case.requirement, p) not in known]
     requirements = []
     for req in declared:
@@ -147,19 +147,19 @@ def _requirements(record: dict | None, outcomes: list[Outcome]) -> tuple[list[di
 
 def _verdict(installation: dict, record: dict | None, requirements: list[dict], stale: list[str]) -> tuple[str, list[str]]:
     points = [p for r in requirements for p in r["points"]]
-    failed = [f"{r['id']} {p['id']}: {p['message']}" for r in requirements for p in r["points"] if p["status"] == "failed"]
-    errors = [f"FAILED {f}" for f in failed] + stale
-    errors += [f"installed file differs from the release: {f}" for f in installation["altered"]]
+    failed = [f"{r['id']}: {p['id']} failed: {p['message']}" for r in requirements for p in r["points"] if p["status"] == "failed"]
+    errors = failed + stale
+    errors += [f"{f}: the installed file differs from the release" for f in installation["altered"]]
     if errors:
         return "failed", errors
     not_run = sum(p["status"] == "not_run" for p in points)
     if not_run:
-        errors.append(f"{not_run} of {len(points)} test point(s) were not run")
+        errors.append(f"validation: {not_run} of {len(points)} test point(s) were not run")
     if record is None:
-        errors.append("this installation carries no release record: it is not a released build, "
+        errors.append("validation: this installation carries no release record: it is not a released build, "
                       "so there is no tested configuration or requirement text to compare against")
     if not installation["verifiable"]:
-        errors.append("the installed files cannot be checked: the package is not installed from a wheel")
+        errors.append("validation: the installed files cannot be checked: the package is not installed from a wheel")
     return ("incomplete" if errors else "passed"), errors
 
 

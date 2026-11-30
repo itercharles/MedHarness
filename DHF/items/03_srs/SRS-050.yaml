@@ -5,8 +5,9 @@ content: '`build release` shall fail when a dependency file given with --depende
   cannot be read or is not a supported format, and shall list the SOUP items and the
   manifest packages in the BOM, so that an incomplete BOM does not look like a successful
   one.'
-verification_criteria: 'The exit code is 1 and `errors` holds `Unsupported manifest
-  format for BOM: <path>` or `Failed to parse BOM manifest <path>: <reason>`; with
+verification_criteria: 'The exit code is 1 and `errors` holds `<path>: unsupported
+  manifest format for the BOM` or `<path>: the BOM manifest could not be parsed: <reason>`;
+  with
   readable manifests `software-bom.json` lists the DHF''s SOUP items and the packages
   of every manifest.'
 testing: 'T1: A manifest that cannot be read or parsed is an error naming it.

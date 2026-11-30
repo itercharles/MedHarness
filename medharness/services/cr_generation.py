@@ -71,6 +71,19 @@ def _validate_design(run: Run, name: str, items_changed: dict) -> list[dict]:
     return errors
 
 
+def _finish(run: Run, result: dict) -> dict:
+    """Post the PR comment from the findings, which carry the Fix, then answer with them as strings."""
+    if run.pr_number:
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+        result["pr_comments"] = _auto_post_pr_feedback(run.pr_number, run.cr_id, result, token=token)
+    return {
+        **result,
+        "errors": [e["issue"] for e in result["errors"]],
+        "warnings": [w["message"] for w in result["warnings"]],
+        "details": {"findings": result["errors"]},
+    }
+
+
 def _written_outside_the_design(run: Run, dhf_path: Path) -> list[str]:
     """Paths the run wrote that are neither DHF items nor the design review."""
     dhf = Path(os.path.relpath(dhf_path.resolve(), run.repo_root)).as_posix()
@@ -87,11 +100,7 @@ def _stopped(run: Run, stage: str, artifacts: dict, errors: list[dict] | None = 
     Fix passes and reviews on top of a generation that never happened cost calls and say nothing.
     """
     run.leave_uncommitted()
-    result = run.respond(stage, artifacts, errors or [], rejected=rejected)
-    if run.pr_number:
-        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
-        result["pr_comments"] = _auto_post_pr_feedback(run.pr_number, run.cr_id, result, token=token)
-    return result
+    return _finish(run, run.respond(stage, artifacts, errors or [], rejected=rejected))
 
 
 def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
@@ -135,7 +144,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
             run, "generate_dhf",
             {"items_changed": run.items_changed()},
             [{"field": "triage_result",
-              "issue": f"Triage rejected {cr_id}, so no design was generated: {reason}",
+              "issue": f"{cr_id}: triage rejected it, so no design was generated: {reason}",
               "fix": f"Close the change request, or reword it and run `build plan --cr {cr_id}` again."}],
             rejected=True,
         )
@@ -200,7 +209,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
     if outside:
         errors.append({
             "field": "scope",
-            "issue": f"`build plan` changed files outside the DHF: {', '.join(outside[:10])}"
+            "issue": f"build plan: changed files outside the DHF: {', '.join(outside[:10])}"
                      + (f" and {len(outside) - 10} more" if len(outside) > 10 else ""),
             "fix": "Revert them. A design run writes the DHF and its review only; code is `build code`'s. "
                    "Nothing was pushed.",
@@ -217,7 +226,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
         errors.append({
             "field": "changed_items",
             "issue": (
-                f"Could not diff against {since_ref} ({run.unreadable[-1]}), so the "
+                f"diff: could not diff against {since_ref} ({run.unreadable[-1]}), so the "
                 f"items this run changed were not checked."
             ),
             "fix": (
@@ -239,10 +248,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
 
     result = run.respond("generate_dhf", {"items_changed": items_changed}, errors)
     result["design_review"] = _build_review_result(design_review_log)
-    if pr_number:
-        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
-        result["pr_comments"] = _auto_post_pr_feedback(pr_number, cr_id, result, token=token)
-    return result
+    return _finish(run, result)
 
 
 def _run_checks(run: Run, checks: tuple[str, ...], develop_llm) -> list[dict]:
@@ -362,12 +368,12 @@ def generate_code(
     # `verify impact` finds the branch changing items it does not list.
     items_changed = run.items_changed()
     if run.unreadable:
-        run.warnings.append(_warning("diff_unavailable", f"affected_items not updated: {run.unreadable[-1]}"))
+        run.warnings.append(_warning("diff_unavailable", f"diff: affected_items not updated: {run.unreadable[-1]}"))
     else:
         if not_recorded := _record_design_impact_in_cr(cr_id, dhf_path, items_changed):
             run.warnings.append(_warning("affected_items_not_recorded", not_recorded))
     errors: list[dict] = [
-        {"field": "check", "issue": f"`{c['command']}` exited {c['exit_code']} after {_MAX_CHECK_FIX_CYCLES} "
+        {"field": "check", "issue": f"check: `{c['command']}` exited {c['exit_code']} after {_MAX_CHECK_FIX_CYCLES} "
                                    f"fix attempts:\n{c['output'][-1000:]}",
          "fix": "Make the check pass in the working tree, then run `build code` again; nothing was pushed."}
         for c in check_results if not c["passed"]
@@ -380,14 +386,11 @@ def generate_code(
         files_changed = None
         run.warnings.append(_warning(
             "diff_unavailable",
-            f"Could not diff against {since_ref} ({exc}); files_changed is unknown, not empty.",
+            f"diff: could not diff against {since_ref} ({exc}); files_changed is unknown, not empty.",
         ))
 
     result = run.respond("develop", {"files_changed": files_changed}, errors)
     result["code_review"] = _build_review_result(code_review_log)
     if checks:
         result["checks"] = [{k: c[k] for k in ("command", "exit_code", "passed")} for c in check_results]
-    if pr_number:
-        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
-        result["pr_comments"] = _auto_post_pr_feedback(pr_number, cr_id, result, token=token)
-    return result
+    return _finish(run, result)
