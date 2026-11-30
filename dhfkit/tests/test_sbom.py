@@ -315,7 +315,7 @@ class TestReleaseBaselineReadsEveryManifestSoupSyncDoes:
             dhf, "1.0.0", [manifest], [], tmp_path / "out"
         )
         assert result["errors"]
-        assert any("Unsupported manifest format" in e for e in result["errors"])
+        assert any("unsupported manifest format" in e for e in result["errors"])
 
     def test_a_malformed_manifest_is_not_called_unsupported(
         self, dhf: Path, tmp_path: Path
@@ -334,7 +334,7 @@ class TestReleaseBaselineReadsEveryManifestSoupSyncDoes:
             dhf, "1.0.0", [manifest], [], tmp_path / "out"
         )
         assert result["errors"]
-        assert any("Failed to parse" in e for e in result["errors"]), result["errors"]
+        assert any("could not be parsed" in e for e in result["errors"]), result["errors"]
         assert not any("Unsupported" in e for e in result["errors"])
 
 

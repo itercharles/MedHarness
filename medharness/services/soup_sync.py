@@ -599,7 +599,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
         store = open_store(dhf)
         soup_items = [it for it in store.list_items() if it.get("type") == "SOUP"]
     except Exception as exc:
-        errors.append(f"Failed to list SOUP items: {exc}")
+        errors.append(f"soup: the SOUP items could not be listed: {exc}")
 
     diff = diff_against_dhf(packages, soup_items)
     # One SOUP item records one version, so a package shipping at two is left alone, not flipped on every run.
@@ -609,7 +609,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
     twice = {key: pkgs for key, pkgs in by_package.items() if len(pkgs) > 1}
     for pkgs in twice.values():
         errors.append(
-            f"{pkgs[0]['name']} ships at " + " and ".join(f"{p['version']} ({p.get('source') or '?'})" for p in pkgs)
+            f"soup: {pkgs[0]['name']} ships at " + " and ".join(f"{p['version']} ({p.get('source') or '?'})" for p in pkgs)
             + "; one SOUP item records one version — align the manifests, or register each version itself"
         )
     several = {name for _eco, name in twice}
@@ -635,7 +635,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
             })
             items_created.append(new_item["id"])
         except Exception as exc:
-            errors.append(f"Failed to create SOUP item for {pkg['name']}: {exc}")
+            errors.append(f"soup: no SOUP item could be created for {pkg['name']}: {exc}")
 
     updated: list[dict] = []
     for entry in diff["misversioned"]:
@@ -644,7 +644,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
             store.update_item(item["id"], {"version": entry["pkg"]["version"]})
             updated.append(entry)
         except Exception as exc:
-            errors.append(f"Failed to update {item['id']}: {exc}")
+            errors.append(f"{item['id']}: the version could not be updated: {exc}")
 
     return {
         "dependency_files": manifests_parsed,

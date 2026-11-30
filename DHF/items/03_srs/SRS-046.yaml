@@ -4,12 +4,12 @@ risk: high
 content: '`build release` shall refuse the release when any requirement, not only
   those the included CRs touched, is not verified by the JUnit given with --junit,
   and shall not run without one, so that a release is never shipped on no test evidence.'
-verification_criteria: 'The exit code is 1 and `errors` holds `Tests: <finding>` of
+verification_criteria: 'The exit code is 1 and `errors` holds the finding of
   `verify tests --strict` for each requirement or test point the JUnit does not cover;
   without --junit the exit code is 2 and the output names --junit. With every requirement
   verified the release passes.'
-testing: 'T1: A requirement the JUnit does not cover fails the release with a Tests:
-  finding.
+testing: 'T1: A requirement the JUnit does not cover fails the release with the
+  finding of `verify tests`.
 
   T2: The same release passes once the JUnit covers every requirement.
 

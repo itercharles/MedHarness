@@ -237,7 +237,7 @@ class TestARelIsRecordedOnlyWhenEverythingPassed:
         result = build_release(dhf, "1.0.0", tmp_path / "out", write=True,
                                junit_paths=[verify_the_starter(dhf, tmp_path / "tr")])
 
-        assert any(e.startswith("DHF:") and "RISK-404" in e for e in result["errors"]), result["errors"]
+        assert any(e.startswith("RCM-001:") and "RISK-404" in e for e in result["errors"]), result["errors"]
         assert result["rel_id"] is None
         assert self._releases(dhf) == before, "--write recorded a release whose DHF check failed"
 

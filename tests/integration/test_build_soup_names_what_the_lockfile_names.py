@@ -19,6 +19,7 @@ from dhfkit.tests.fixtures import bare_dhf
 from dhfkit.store import open_store
 from medharness.cli import main
 from medharness.results import SoupReport
+from medharness.services.envelope import has_subject
 
 
 @pytest.fixture
@@ -32,6 +33,7 @@ def _soup(project: Path, *args: str):
     answer = json.loads(result.stdout.splitlines()[0])
     SoupReport.model_validate(answer)
     assert answer["passed"] == (result.exit_code == 0) and answer["summary"].strip()
+    assert all(has_subject(e) for e in answer["errors"]), answer["errors"]
     return result, answer
 
 
@@ -82,7 +84,7 @@ def test_a_failed_update_names_the_item_instead_of_crashing(project: Path) -> No
         result, answer = _soup(project)
 
     assert result.exit_code == 1
-    assert any("Failed to update SOUP-" in e and "refused" in e for e in answer["errors"]), answer["errors"]
+    assert any(e.startswith("SOUP-") and "could not be updated" in e and "refused" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-070")

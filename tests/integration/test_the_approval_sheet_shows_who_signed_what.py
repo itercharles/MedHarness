@@ -14,6 +14,7 @@ from fixtures.approvals import build_project
 from medharness.validation.signing import Project
 
 from medharness.results import ApprovalSheetReport
+from medharness.services.envelope import has_subject
 from medharness.services.approval import fingerprint
 
 def _pdf_libraries_load() -> bool:
@@ -43,6 +44,7 @@ def _sheet(project: Project, *extra: str):
                          "--since-ref", "main", *extra)
     report = ApprovalSheetReport.model_validate_json(result.stdout.splitlines()[0])
     assert report.passed == (result.exit_code == 0) and report.summary.strip()
+    assert all(has_subject(m) for m in report.errors + report.warnings), report.errors + report.warnings
     return result, report
 
 

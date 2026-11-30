@@ -275,7 +275,7 @@ class TestSyncSoupItems:
         with patch("dhfkit.item_store.ItemStore.list_items", side_effect=RuntimeError("boom")):
             result = sync_soup_items(tmp_path / "DHF", [req])
 
-        assert any("Failed to list SOUP" in e for e in result["errors"])
+        assert any("could not be listed" in e for e in result["errors"])
 
     def test_deduplication_across_manifests(self, tmp_path):
         # One name in two ecosystems is two packages.
@@ -312,4 +312,4 @@ class TestSyncSoupItems:
             result = sync_soup_items(tmp_path / "DHF", [req])
 
         assert result["created"] == ["SOUP-001"]
-        assert any("Failed to create" in e for e in result["errors"])
+        assert any("no SOUP item could be created for numpy" in e for e in result["errors"])

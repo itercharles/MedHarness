@@ -18,6 +18,7 @@ from click.testing import CliRunner
 from medharness.validation.project import keep_the_starter_text, verify_the_starter
 from medharness.cli import main
 from medharness.results import ReleaseReport
+from medharness.services.envelope import has_subject
 from medharness.scaffold import replace_placeholders, scaffold_dhf
 
 
@@ -42,6 +43,7 @@ def _release(dhf: Path, *extra: str, junit: Path | None = None):
                                        "--out-dir", str(dhf.parent / "rel"), "--junit", str(junit), *extra])
     report = ReleaseReport.model_validate_json(result.stdout.splitlines()[0])
     assert report.passed == (result.exit_code == 0) and report.summary.strip()
+    assert all(has_subject(m) for m in report.errors + report.warnings), report.errors + report.warnings
     return result, report
 
 
@@ -81,7 +83,7 @@ def test_every_requirement_must_be_verified_by_the_junit_given(tmp_path: Path) -
     verify_the_starter(dhf, tmp_path / "unused")
 
     result, failing = _release(dhf, junit=_junit(tmp_path, "CRS-001,SYS-001"))
-    assert result.exit_code == 1 and any(e.startswith("Tests:") and "SRS" in e for e in failing.errors), failing.errors
+    assert result.exit_code == 1 and any("covered by a passing test" in e for e in failing.errors), failing.errors
 
     result, passing = _release(dhf, junit=_junit(tmp_path, "CRS-001,SYS-001,SRS-001"))
     assert result.exit_code == 0, passing.errors
@@ -114,7 +116,7 @@ def test_a_coverage_gap_in_the_chain_blocks_the_release(tmp_path: Path) -> None:
     result, report = _release(dhf, "--write", junit=junit)
 
     assert result.exit_code == 1 and report.rel_id is None
-    assert any(e.startswith("DHF:") and "coverage: 1 SRS has no SWDD" in e for e in report.errors), report.errors
+    assert any(e.startswith("coverage: 1 SRS has no SWDD") for e in report.errors), report.errors
 
 
 @pytest.mark.dhf_links("SRS-048")
