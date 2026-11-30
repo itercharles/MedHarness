@@ -97,6 +97,7 @@ The gates in step 4 are ordinary code. They do not ask a model whether the work 
 |----------|----------------|----------|
 | Session ID | A marker comment on the PR, captured from the `claude` CLI JSON envelope | Correlates a CR stage to a model session, so `--pr` resumes it |
 | DHF item history | Git — the commit on the CR branch that carried the change, authored by whoever made it | Every design input the AI added or modified |
+| AI runs | The CR's `ai_runs` list, in Git | One entry per `build plan` or `build code` run: stage, date, model, and the items or files it changed. It answers which content an AI drafted; who reviewed it is the pull request approval, and at release the signature. An agent working from `--prompt` in its own session is not recorded: the entry says what MedHarness drafted, not that no AI was involved |
 | PR diff | GitHub | Every line of code the AI wrote, under normal review |
 | Design review | `docs/reviews/<CR>-Design-Review.md` | The model's own notes on its design — verdict and open issues, written by `build plan`. It is not a review record: the review is the person's, in the pull request |
 | Release evidence | `medharness build release` output | Specifications, traceability, test evidence and a hashed manifest, per release |

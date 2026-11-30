@@ -11,7 +11,7 @@ Every software change leaves its design-control record in the same review as the
 <!-- BEGIN GENERATED: records — python scripts/generate_interface.py -->
 | File | What it is | Development activity it records |
 |---|---|---|
-| `specifications/` | Specifications: customer and software requirements, architecture, design, risk, risk controls, and the change request specification | Software requirements; architecture and detailed design; change control |
+| `specifications/` | Specifications: customer and software requirements, architecture, design, risk, risk controls, and the change request specification, which lists each CR's `ai_runs`: what `build plan` or `build code` drafted, with what model | Software requirements; architecture and detailed design; change control |
 | `plans/` | Plans kept in the DHF | The activity each plan describes |
 | `traceability/` | Traceability reports, one per configured chain (for example requirement to test, risk to control) | Traceability of risk control measures; verification |
 | `test-results/` | The test results the release was judged on | Verification |
@@ -34,6 +34,7 @@ A release is refused when an included change is not completed and verified, or w
 - It cannot see a link nobody wrote. Two related items with no link look unrelated, so what it catches depends on your traceability links. `verify dhf` lists the places it has nothing to follow.
 - It cannot tell which commit a test result came from. It checks that the tree it judged is the commit it names, and the recipe runs the tests and `build release` in one job on one checkout, so the CI run record is the evidence and the manifest's hash of the results links the two.
 - A passing test is taken at its word. Whether it still checks the requirement is for a person.
+- The `ai_runs` list records what MedHarness's own `build plan` and `build code` drafted. An agent that drafts from `--prompt` in its own session is not in it, so it does not show that no AI was involved. Who reviewed the content is the pull request approval, and at release the signature.
 - During development, approval is the review of the pull request, under your own rules. No check reads who approved it.
 - At release, signatures are a person's. The tool checks that each signature is valid, from the owning role, over the current content; it does not sign for anyone.
 

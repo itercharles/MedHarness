@@ -61,6 +61,9 @@ properties:
 - name: impact_analysis
   label: Impact Analysis
   # {assumptions, anchors, unchanged, created, dimensions} written by `build plan`, steps 1-5
+- name: ai_runs
+  label: AI Runs
+  # [{stage, date, model, changed, pr?}] appended by `build plan` and `build code`; not for people to edit
 - name: target_release
   format: relationship
   target_types:

@@ -11,9 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
-What a release bundle can prove, and how an auditor reads it (`docs/reviews/2026-11-30-m3-m6-audit-findings-design.md`, M3 and M4).
+What a release bundle can prove, and how an auditor reads it: audit findings M3, M4 and M6 of the mock audit (`docs/reviews/2026-11-30-m3-m6-audit-findings-design.md`).
 
 ### Added
+- **`build plan` and `build code` record themselves on the CR.** Each run that changed something appends one entry to the CR's `ai_runs`: the stage, the UTC date, every model its steps used, the items (`plan`) or files (`code`) it changed, and the pull request number with `--pr`. A `--prompt` run, a run triage rejected, one whose first model call failed and one that changed nothing add none. The change request specification lists the entries. A CR type that does not declare `ai_runs` does not fail the run: it warns `CR-001: the run was not recorded in ai_runs: ...`. An agent drafting from `--prompt` in its own session is not recorded, and the docs say so. SRS-079.
 - **The bundle has a `README.md`** naming the release, the commit, the verdict (a refused bundle points to `RELEASE-REFUSED.txt`) and the tool version, with one row per file or folder: what it is and the development activity it records, with no clause numbers. The manifest hashes it. The rows come from one table (`medharness/services/bundle_index.py`) that also generates the record table in `docs/for-quality.md`; SRS-048 gains T7 and T8.
 - **`release-baseline.json` records `tree_clean`**: whether the working tree's content was the commit's. It is null, with a warning, when there is no git commit to compare with.
 - **`build release` warns on a tag event** (`GITHUB_REF_TYPE=tag`) when `HEAD` is not the commit the tag points at.

@@ -78,6 +78,18 @@ This document provides a comprehensive specification of all Change Requests (CRs
 {% endfor %}
 {% endif %}
 
+{% if item.ai_runs %}
+#### AI Runs
+
+Content drafted by `medharness build plan` or `build code`. Human review is the pull request approval and, at release, the signature.
+
+| Date | Stage | Model | Changed |
+|------|-------|-------|---------|
+{% for run in item.ai_runs %}
+| {{ run.date }} | {{ run.stage }}{% if run.pr %} (PR #{{ run.pr }}){% endif %} | {{ run.model|join(', ') }} | {{ run.changed|join(', ') }} |
+{% endfor %}
+{% endif %}
+
 {% if item.implementation_notes %}
 #### Implementation Notes
 

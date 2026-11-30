@@ -22,7 +22,7 @@ The risk is what a wrong **pass** would cause: a command that fails something so
 | High | `verify tests`, `verify approval --release`, `build release`, `verify impact`, `verify dhf` | unverified, unapproved or untraced content is released, or an omission is hidden |
 | Medium | `verify soup`, `item transition`, `item create` / `update`, `verify approval` without `--release`, `build approvals`, `build soup`, `build validation` | wrong data or a missed vulnerability, which a later gate checks again; for `build validation`, a user's validation evidence that overstates, while the release's own suite still verifies every gate |
 | Low | `item get` / `list`, `init` | nothing evidence depends on |
-| Out of scope | `build plan`, `build code` | AI proposals, not relied on |
+| Out of scope | `build plan`, `build code` | AI proposals, not relied on; only the record they leave on the CR is specified (SRS-079) |
 
 ## MedHarness's own DHF
 
@@ -68,6 +68,7 @@ CI runs exactly this in the job `Own DHF - all tests pass, every requirement ver
 | `build validation` | SRS-071 to SRS-074 | covered |
 | `verify impact` without `--cr`: a branch that needs a CR names one | SRS-075 | covered |
 | `verify dhf`, what the checks cannot see and configuration keys it does not read | SRS-076 and SRS-077 | covered |
+| `build plan` and `build code`, the record each leaves on the CR (`ai_runs`) | SRS-079 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |
 
 "Covered" means every test point of every item has at least one passing test, which `verify tests --strict` enforces. It does not mean the requirements are complete for the command: an omission a requirement does not name is not tested. All seven high-risk commands and all seven medium-risk ones are covered. The low-risk commands are rated and not specified.

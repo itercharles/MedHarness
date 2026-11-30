@@ -1,0 +1,34 @@
+id: SRS-079
+title: build plan and build code record themselves on the CR
+risk: medium
+content: '`build plan` and `build code` shall each append one entry to the `ai_runs`
+  list of the CR they ran for, after a run that changed something: the stage (`plan`
+  or `code`), the UTC date, the model of every step the run called, the DHF items
+  (plan) or files (code) it changed, and the pull request number with `--pr`. A run
+  that changed nothing, was rejected by triage, whose first model call failed, or
+  that was a `--prompt` run shall add none. When the CR type does not declare `ai_runs`,
+  or the changes are unknown, the run shall not fail: it shall warn `<CR>: the run
+  was not recorded in ai_runs: <reason>`. The change request specification shall list
+  the entries.'
+verification_criteria: 'After a run, `item get` shows one more `ai_runs` entry with
+  the keys above; two runs show two entries; the runs that must add none leave the
+  list as it was; with a CR type that lacks the field the exit code and outcome are
+  those of a run without the record and the warning is present; the rendered specification
+  has the rows.'
+testing: 'T1: A plan run: stage, date, every distinct model and the changed items.
+
+  T2: A code run: stage, the default model named as such, and the changed files.
+
+  T3: Two runs append two entries; `--pr` names the pull request and the entry is
+  in the pushed commit.
+
+  T4: `--prompt` records nothing.
+
+  T5: A failed first call, a triage rejection and a run that changed nothing record
+  nothing.
+
+  T6: A CR type without `ai_runs`: the run succeeds and warns.
+
+  T7: The change request specification lists the runs.'
+verification_method:
+- Test

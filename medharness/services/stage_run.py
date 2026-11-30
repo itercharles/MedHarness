@@ -296,6 +296,7 @@ class Run:
         self.unreadable: list[str] = []
         self.critical_failed = False
         self.session_id: str | None = None
+        self.models: list[str] = []
 
     def resume_from(self, prior_session: str) -> None:
         """Note the session a revision continues; only the Anthropic CLI can."""
@@ -320,6 +321,9 @@ class Run:
             llm_config=llm,
         )
         self.critical_failed = self.critical_failed or (critical and rc != 0)
+        label = llm.model or "default" if llm.provider == "anthropic" else f"{llm.provider}:{llm.model}"
+        if label not in self.models:
+            self.models.append(label)
         if session_id:
             self.session_id = session_id
         return rc, output
