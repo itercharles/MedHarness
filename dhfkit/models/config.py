@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import typing
 from enum import Enum
 from pathlib import Path
 from pydantic import BaseModel, Field
@@ -50,6 +51,7 @@ class PropertyConfig(BaseModel):
     name: str = Field(..., description="Property name (field name in data)")
     format: PropertyFormat = Field(PropertyFormat.SHORT_TEXT, description="Property format")
     label: Optional[str] = Field(None, description="Human-readable label")
+    description: Optional[str] = Field(None, description="What the field means; `build plan` gives it to the model")
     required: bool = Field(False, description="Whether this field is required")
     default: Optional[Any] = Field(None, description="Default value")
     options: Optional[List[str]] = Field(None, description="Allowed values for select/multiselect")
@@ -83,8 +85,12 @@ class DocTypeConfig(BaseModel):
     directory: Optional[str] = Field(None, description="Storage directory name")
     role: Optional[str] = Field(None, description="Semantic role: a type whose role ends in `_requirement` is a requirement")
     properties: Optional[List[Any]] = Field(None, description="Project-specific field schema")
-    lifecycle: Optional[dict] = Field(None, description="Lifecycle configuration with states and transitions")
+    lifecycle: Optional[dict] = Field(None, description="`transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes `type`. Without a lifecycle the type follows `global_lifecycle`")
     has_verification: bool = Field(False, description="Whether items of this type carry a verification status")
+
+
+#: Keys `global.yaml` reads besides the fields of `ProjectConfig`.
+GLOBAL_FILE_EXTRA_KEYS = {"omit_doc_types": "Item type codes of the defaults this project does not use"}
 
 
 #: Property formats whose value is one or more item IDs.
@@ -119,7 +125,7 @@ class ProjectConfig(BaseModel):
     doc_types: List[DocTypeConfig] = Field(..., description="Document type configurations")
     traceability_matrices: List[TraceabilityMatrix] = Field(default_factory=list, description="The chains coverage is checked along; none means no coverage is checked")
     required_traceability: List[RequiredTraceabilityRule] = Field(default_factory=list, description="Required traceability rules; none means no link is required")
-    document_specifications: dict = Field(default_factory=dict, description="Document specification configurations")
+    document_specifications: dict = Field(default_factory=dict, description="Per item type code, the specification rendered for it: `source` (a template file) and `doc_type_name`")
     impact_depth: int = Field(1, description="How many links from a changed item `verify impact` looks for dependents that were not reviewed; 0 turns it off")
     approval_roles: dict[str, List[str]] = Field(default_factory=dict, description="Per item type code, the roles whose signature the release's specification of that type needs; a type with no entry needs none. Read only when DHF/config/approvers.yaml exists")
     release_role: str = Field("quality-lead", description="The role whose signature the release as a whole needs, over its manifest. Read only when DHF/config/approvers.yaml exists")
@@ -235,3 +241,58 @@ class ProjectConfig(BaseModel):
             if dt.code == code:
                 return dt
         return None
+
+
+def _submodel(annotation) -> tuple[type[BaseModel] | None, bool]:
+    """The model a field holds, and whether it holds a list of them."""
+    args = typing.get_args(annotation)
+    if typing.get_origin(annotation) is list:
+        return _submodel(args[0])[0], True
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return annotation, False
+    for arg in args:
+        sub, many = _submodel(arg)
+        if sub is not None:
+            return sub, many
+    return None, False
+
+
+def _unknown_in(value, model: type[BaseModel], path: str, extra: tuple[str, ...] = ()) -> list[str]:
+    if not isinstance(value, dict):
+        return []
+    found: list[str] = []
+    for key, inner in value.items():
+        field = model.model_fields.get(key)
+        if field is None and key not in extra:
+            found.append(f"{path}{key}")
+        elif field is not None:
+            sub, many = _submodel(field.annotation)
+            if sub is not None:
+                for i, entry in enumerate(inner if many and isinstance(inner, list) else [inner]):
+                    found += _unknown_in(entry, sub, f"{path}{key}[{i}]." if many else f"{path}{key}.")
+    return found
+
+
+def unknown_config_keys(config_dir: Path) -> list[tuple[str, str]]:
+    """Keys in the project's `global.yaml` and `doc_types/*.yaml` that nothing reads.
+
+    ``(file relative to config_dir, key path)`` each, e.g. ``("global.yaml", "required_traceability[0].fild")``.
+    A file that cannot be read gives nothing: loading reports it.
+    """
+    found: list[tuple[str, str]] = []
+    files = [(config_dir / "global.yaml", ProjectConfig, ("omit_doc_types",))]
+    files += [(f, DocTypeConfig, ()) for f in sorted((config_dir / "doc_types").glob("*.yaml"))]
+    for path, model, extra in files:
+        if not path.is_file():
+            continue
+        try:
+            data = _read_mapping(path)
+        except DHFDataError:
+            continue
+        name = path.relative_to(config_dir).as_posix()
+        keys = _unknown_in(data, model, "", extra)
+        if model is DocTypeConfig:
+            for i, prop in enumerate(data.get("properties") or []):
+                keys += _unknown_in(prop, PropertyConfig, f"properties[{i}].")
+        found += [(name, key) for key in keys]
+    return found

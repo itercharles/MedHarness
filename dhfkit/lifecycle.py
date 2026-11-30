@@ -61,6 +61,15 @@ def says_something(text: Any, placeholder_patterns: Sequence[str] = ()) -> bool:
             and not any(re.search(p, text, re.IGNORECASE) for p in placeholder_patterns))
 
 
+#: The `check_type`s a transition's criteria may use; any other value blocks the transition.
+CHECK_TYPES = {
+    "field_present": "The field is set, possibly to an empty list",
+    "field_not_empty": "The field is set and not empty",
+    "field_written": "The field is prose: not a placeholder, at least three words",
+    "not_listed_in": "No item of the criterion's `type` lists this item in `field`",
+}
+
+
 def _validate_criteria(
     item: Dict[str, Any],
     criteria: List[Dict[str, Any]],

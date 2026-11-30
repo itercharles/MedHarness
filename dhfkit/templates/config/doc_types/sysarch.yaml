@@ -20,6 +20,3 @@ properties:
   target_types:
   - SYS
   label: Designs Requirements
-relations:
-- target: SYS
-  label: design

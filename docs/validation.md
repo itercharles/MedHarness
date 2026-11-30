@@ -66,6 +66,8 @@ CI runs exactly this in the job `Own DHF - all tests pass, every requirement ver
 | `build approvals` | SRS-066 and SRS-067 | covered |
 | `build soup` | SRS-068 to SRS-070 | covered |
 | `build validation` | SRS-071 to SRS-074 | covered |
+| `verify impact` without `--cr`: a branch that needs a CR names one | SRS-075 | covered |
+| `verify dhf`, what the checks cannot see and configuration keys it does not read | SRS-076 and SRS-077 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |
 
 "Covered" means every test point of every item has at least one passing test, which `verify tests --strict` enforces. It does not mean the requirements are complete for the command: an omission a requirement does not name is not tested. All seven high-risk commands and all seven medium-risk ones are covered. The low-risk commands are rated and not specified.

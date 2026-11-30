@@ -106,6 +106,10 @@ what. See [ADR-004](docs/adr/ADR-004-signed-approvals.md).
   run `python scripts/generate_interface.py` (a guard fails the build otherwise).
   A new key in a report goes into its model first; tests validate real output
   against the models.
+- What a caller may rely on is the `## Stability` section of `docs/interface.md`.
+  A new check ships as a warning and becomes an error in the next major; a change
+  to a command, option, report field or config key changes `docs/public-surface.json`
+  (`python scripts/generate_interface.py`), and from 1.0 a removal or type change needs a major.
 - Keep code minimal. No speculative abstractions, no over-engineering. Three
   similar lines is better than a premature abstraction.
 - Do not invent what nothing uses yet. This applies to output as much as to
