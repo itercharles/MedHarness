@@ -9,7 +9,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
-## [0.95.0] — 2026-11-30
+## [0.95.1] — 2026-11-30
+
+0.95.0 was tagged but never published: its release run failed. This release carries all of 0.95.0, below, and the fix.
+
+### Fixed
+- **The validation set no longer reads the CI event of the pipeline running it.** On a release tag, `GITHUB_REF_TYPE=tag` reached the cases' own `build release` runs, so `build validation`, or the test suite, run in a tag-triggered job failed three cases. Each case now runs without the host's event, and the one case about tag events passes its own.
+
+## [0.95.0] — 2026-11-30 (not published)
 
 What a release bundle can prove, and how an auditor reads it: audit findings M3, M4 and M6 of the mock audit (`docs/reviews/2026-11-30-m3-m6-audit-findings-design.md`).
 

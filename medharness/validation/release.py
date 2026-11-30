@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import subprocess
-from contextlib import contextmanager
 from importlib import metadata
 from pathlib import Path
 
@@ -31,9 +29,10 @@ def placeholder_starter(root: Path) -> None:
     edit(root, "CR-001", **CLOSED)
 
 
-def _release(root: Path, *args: str, version: str = "1.0.0", results: Path | None = None) -> tuple[int, dict, str]:
+def _release(root: Path, *args: str, version: str = "1.0.0", results: Path | None = None,
+             env: dict[str, str] | None = None) -> tuple[int, dict, str]:
     return invoke(root, "build", "release", "--release", version, "--out-dir", str(root / "out" / version),
-                  "--junit", str(results or root / "results" / "junit.xml"), *args)
+                  "--junit", str(results or root / "results" / "junit.xml"), *args, env=env)
 
 
 def _refused(root: Path, *needles: str, args: tuple[str, ...] = (), results: Path | None = None) -> dict:
@@ -45,8 +44,8 @@ def _refused(root: Path, *needles: str, args: tuple[str, ...] = (), results: Pat
     return report
 
 
-def _released(root: Path, *args: str, version: str = "1.0.0") -> dict:
-    code, report, _ = _release(root, *args, version=version)
+def _released(root: Path, *args: str, version: str = "1.0.0", env: dict[str, str] | None = None) -> dict:
+    code, report, _ = _release(root, *args, version=version, env=env)
     check(code == 0 and report["errors"] == [], f"exited {code}: {report.get('errors')}")
     return report
 
@@ -434,18 +433,8 @@ def outside_a_repository_the_tree_is_unknown(root: Path) -> None:
     check(_baseline(root)["tree_clean"] is None, f"tree_clean is {_baseline(root)['tree_clean']!r}")
 
 
-@contextmanager
-def _tag_event(ref: str):
-    saved = {k: os.environ.get(k) for k in ("GITHUB_REF_TYPE", "GITHUB_REF")}
-    os.environ.update(GITHUB_REF_TYPE="tag", GITHUB_REF=ref)
-    try:
-        yield
-    finally:
-        for key, value in saved.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+def _tag_event(ref: str) -> dict[str, str]:
+    return {"GITHUB_REF_TYPE": "tag", "GITHUB_REF": ref}
 
 
 def tag_event_warns_when_head_is_not_the_tag(root: Path) -> None:
@@ -453,15 +442,15 @@ def tag_event_warns_when_head_is_not_the_tag(root: Path) -> None:
     git(root, "tag", "-a", "v1.0.0", "-m", "release")
     edit(root, "SRS-001", content="Changed after the tag.")
     git(root, "commit", "-qam", "after the tag")
-    with _tag_event("refs/tags/v1.0.0"):
-        report = _released(root)
-        check(any(w.startswith("branch: HEAD is ") and "tag v1.0.0 points at" in w for w in report["warnings"]),
-              f"warnings: {report['warnings']}")
-        git(root, "checkout", "-q", "v1.0.0")
-        check(not any("points at" in w for w in _released(root)["warnings"]), "HEAD at the tag still warns")
-    with _tag_event("refs/tags/v9.9.9"):
-        check(any("v9.9.9 points at could not be read" in w for w in _released(root)["warnings"]),
-              "an unreadable tag is not named")
+    report = _released(root, env=_tag_event("refs/tags/v1.0.0"))
+    check(any(w.startswith("branch: HEAD is ") and "tag v1.0.0 points at" in w for w in report["warnings"]),
+          f"warnings: {report['warnings']}")
+    git(root, "checkout", "-q", "v1.0.0")
+    check(not any("points at" in w for w in _released(root, env=_tag_event("refs/tags/v1.0.0"))["warnings"]),
+          "HEAD at the tag still warns")
+    check(any("v9.9.9 points at could not be read" in w
+              for w in _released(root, env=_tag_event("refs/tags/v9.9.9"))["warnings"]),
+          "an unreadable tag is not named")
     check(not any("points at" in w for w in _released(root)["warnings"]), "a run outside a tag event warns about a tag")
 
 

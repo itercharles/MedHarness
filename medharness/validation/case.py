@@ -47,9 +47,14 @@ class Outcome:
     message: str
 
 
-def invoke(root: Path, *args: str) -> tuple[int, dict, str]:
+#: The CI event a command reads. A case runs in its own scratch project, so the event of the pipeline running
+#: the validation (a release tag, say) is not the case's; a case that needs one passes it.
+_HOST_EVENT = {"GITHUB_REF": None, "GITHUB_REF_TYPE": None}
+
+
+def invoke(root: Path, *args: str, env: dict[str, str] | None = None) -> tuple[int, dict, str]:
     """Run the CLI in-process on the DHF of *root*: the exit code, the JSON answer, stderr."""
-    result = CliRunner().invoke(main, ["--dhf", str(root / "DHF"), *args])
+    result = CliRunner().invoke(main, ["--dhf", str(root / "DHF"), *args], env={**_HOST_EVENT, **(env or {})})
     if result.exception is not None and not isinstance(result.exception, SystemExit):
         raise CaseFailed(f"`{' '.join(args)}` crashed: {result.exception!r}")
     lines = result.stdout.splitlines()
