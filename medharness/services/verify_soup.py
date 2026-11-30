@@ -180,7 +180,7 @@ def soup_gate(
             skipped.append({"soup_id": soup_id, "reason": "missing name or version"})
             continue
         if not ecosystem:
-            skipped.append({"soup_id": soup_id, "reason": "ecosystem not specified — add e.g. ecosystem: PyPI"})
+            skipped.append({"soup_id": soup_id, "reason": "no ecosystem recorded, so osv.dev was not asked; set `ecosystem` (PyPI, npm, NuGet…) if it is a package"})
             continue
         if is_a_range(version):
             skipped.append({"soup_id": soup_id, "reason": (
@@ -199,7 +199,7 @@ def soup_gate(
         + ([] if drift_blocks else _drift_messages(drift))
         + [f"{soup_id}: has no purpose recorded — §8.1.2 asks why the component "
            f"is used." for soup_id in drift["undescribed"]]
-        + [f"{soup_id}: not shipped: no manifest resolves it"
+        + [f"{soup_id}: not shipped: no manifest resolves it; if it ships, list its source in soup-sources.yaml"
            for soup_id in drift["no_longer_shipped"]]
         + list(drift["errors"])
     )

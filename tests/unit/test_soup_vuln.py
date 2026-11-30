@@ -85,6 +85,8 @@ class TestSoupVulnGate:
         assert result["passed"] is True
         assert result["details"]["checked_count"] == 0
         assert any("ecosystem" in s["reason"] for s in result["details"]["skipped"])
+        assert any(w.startswith("SOUP-001: was not checked: no ecosystem recorded, so osv.dev was not asked")
+                   for w in result["warnings"]), result["warnings"]
 
     @pytest.mark.dhf_links("SRS-054")
     @pytest.mark.dhf_testing("T1")
