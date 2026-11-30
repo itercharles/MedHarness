@@ -6,19 +6,23 @@ Every software change leaves its design-control record in the same review as the
 
 ## The records it produces
 
-`build release` writes one folder per version; `build approvals` adds the signed approval sheet. The activity is the IEC 62304 category each record supports.
+`build release` writes one folder per version, with a `README.md` at its root that says what each file is, from the same table as below; `build approvals` adds the signed approval sheet. The last column names the development activity each record supports. It is a listing of what is recorded, not a claim that the record satisfies a standard's clause: that judgment stays with you.
 
-| Record | File | Supports |
+<!-- BEGIN GENERATED: records — python scripts/generate_interface.py -->
+| File | What it is | Development activity it records |
 |---|---|---|
-| Specifications: customer and software requirements, architecture, design, risk, risk controls | `specifications/` | Software requirements; architecture and detailed design |
-| Plans kept in the DHF | `plans/` | The activity each plan describes |
-| Traceability reports, one per configured chain (for example requirement to test, risk to control) | `traceability/` | Traceability of risk control measures; verification |
-| Test evidence: the test results the release was judged on, and the verdict: passed or refused, with every error | `test-results/`, `evidence-summary.json`, and `RELEASE-REFUSED.txt` when it was refused | Verification |
-| Change request specification and release baseline (included CRs, commit, tool version, release notes) | `specifications/`, `release-baseline.json` | Change control; configuration management |
-| Software bill of materials, and the same in CycloneDX format | `software-bom.json`, `sbom.cdx.json` | SOUP (§8.1.2); configuration management |
-| Known anomalies, each with the reason it ships open | `release-baseline.json` | Problem resolution (§9.7) |
-| Hash manifest of every file in the folder | `evidence-manifest.json` | Configuration management |
-| Signed approval sheet: each document, its hashes, every signature over it | `approval-sheet.html` | Change control; configuration management |
+| `specifications/` | Specifications: customer and software requirements, architecture, design, risk, risk controls, and the change request specification | Software requirements; architecture and detailed design; change control |
+| `plans/` | Plans kept in the DHF | The activity each plan describes |
+| `traceability/` | Traceability reports, one per configured chain (for example requirement to test, risk to control) | Traceability of risk control measures; verification |
+| `test-results/` | The test results the release was judged on | Verification |
+| `evidence-summary.json` | The verdict, passed or refused, with every error and warning and the result of each check | Verification |
+| `RELEASE-REFUSED.txt` | Present only when the release was refused: every error | Verification |
+| `release-baseline.json` | Release baseline: included change requests, commit, tool version, release notes, and the known anomalies, each with the reason it ships open | Change control; configuration management; problem resolution |
+| `software-bom.json` | Software bill of materials: the SOUP register and the dependency files' packages | Management of SOUP; configuration management |
+| `sbom.cdx.json` | The same components in CycloneDX format | Management of SOUP; configuration management |
+| `evidence-manifest.json` | Hash of every file in the folder | Configuration management |
+| `approval-sheet.*` | Signed approval sheet, added by `build approvals`: each document, its hashes, every signature over it | Change control; configuration management |
+<!-- END GENERATED: records -->
 
 A release is refused when an included change is not completed and verified, or when an open defect has no rationale. A refused release still writes its evidence so you can read why.
 
@@ -28,6 +32,7 @@ A release is refused when an included change is not completed and verified, or w
 - It does not judge whether a clinical or risk conclusion is right. It makes the judgment visible and open to challenge.
 - It does not decide that a reason is true. "Reviewed, no change needed" passes when the reason says something, so the reviewer reads the reasons that matter.
 - It cannot see a link nobody wrote. Two related items with no link look unrelated, so what it catches depends on your traceability links. `verify dhf` lists the places it has nothing to follow.
+- It cannot tell which commit a test result came from. It checks that the tree it judged is the commit it names, and the recipe runs the tests and `build release` in one job on one checkout, so the CI run record is the evidence and the manifest's hash of the results links the two.
 - A passing test is taken at its word. Whether it still checks the requirement is for a person.
 - During development, approval is the review of the pull request, under your own rules. No check reads who approved it.
 - At release, signatures are a person's. The tool checks that each signature is valid, from the owning role, over the current content; it does not sign for anyone.

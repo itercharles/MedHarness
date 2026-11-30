@@ -62,6 +62,7 @@ def test_the_manifest_is_written_without_an_approvers_list_too(tmp_path: Path) -
 @pytest.mark.dhf_testing("T1")
 def test_the_release_is_recorded_as_a_draft_for_the_signatures_to_cover(tmp_path: Path) -> None:
     project = _released(tmp_path)
+    project.commit()
 
     report = json.loads(project.run("build", "release", "--release", "1.0.1", "--out-dir", str(project.root / "rel" / "1.0.1"),
                                     "--junit", str(project.junit), "--write").stdout.splitlines()[0])

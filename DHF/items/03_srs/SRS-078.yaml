@@ -1,0 +1,35 @@
+id: SRS-078
+title: build release fails to record a release whose evidence is not of the commit it
+  names
+risk: high
+content: '`build release --write` shall fail, record no REL item and name the paths,
+  when the working tree''s content is not that of HEAD: a tracked file modified, staged
+  or deleted, or an untracked file under the DHF folder, leaving out paths under --out-dir
+  and --junit. Without --write the same finding shall be a warning. `release-baseline.json`
+  shall record `tree_clean`, null when there is no git commit to compare with, which
+  shall be a warning. On a tag event (`GITHUB_REF_TYPE` is `tag`) it shall warn when
+  HEAD is not the commit the tag points at, so that the evidence is never silently
+  of other content than the commit it names.'
+verification_criteria: 'With --write on a changed tracked file or an untracked DHF file the exit code is 1,
+  an error `branch: uncommitted changes, so the evidence would not be of commit <sha>:
+  <paths>` is given and no REL item is created; an untracked file outside the DHF and
+  the files of a previous run of --out-dir change nothing; without --write the exit
+  code is 0 with a warning and `tree_clean` is false; outside a repository
+  `tree_clean` is null with a warning; on a tag event with HEAD elsewhere a warning
+  names the tag and both commits.'
+testing: 'T1: --write on a modified tracked file, and on an untracked DHF file: exit
+  1, the path named, no REL item; clean, it records the release.
+
+  T2: An untracked file outside the DHF and the output of an earlier run are not changes;
+  `tree_clean` is true.
+
+  T3: A dry run on a dirty tree passes with a warning and `tree_clean` false.
+
+  T4: Outside a git repository the release passes with a warning and `tree_clean`
+  null.
+
+  T5: On a tag event a warning names the tag and the commit when HEAD is not the commit
+  it points at, none when it is, one when the tag cannot be read.'
+verification_method:
+- Test
+type: SRS

@@ -9,7 +9,8 @@ content: '`build release` shall, when a check fails, still write the evidence bu
   record that it happened.'
 verification_criteria: The exit code is 1, `rel_id` is null, `evidence-manifest.json`
   and the specifications exist under --out-dir, no REL item is created and `DHF/releases/`
-  does not exist.
+  does not exist. The bundle's `README.md` names its release, commit, verdict and tool
+  version and describes every file in it.
 testing: 'T1: A failing release exits 1 with no REL item and nothing under DHF/releases.
 
   T2: A failing release still writes the evidence manifest and the specifications
@@ -26,7 +27,14 @@ testing: 'T1: A failing release exits 1 with no REL item and nothing under DHF/r
   rerun has neither.
 
   T6: `evidence-summary.json` and `evidence-manifest.json` name no path on the machine
-  that built them.'
+  that built them.
+
+  T7: The bundle has a `README.md`, hashed by the manifest, that names the release,
+  the commit, the verdict (a refused bundle points to `RELEASE-REFUSED.txt`) and the
+  tool version, and lists each top-level file or folder with what it is.
+
+  T8: Every top-level file and folder of a passed and of a refused bundle is described
+  by a row of that index.'
 verification_method:
 - Test
 type: SRS

@@ -73,7 +73,14 @@ class Project:
                   affected_items=["SRS-001"])
         self.junit = verify_the_starter(self.dhf, self.root / "test-results")
 
+    def commit(self) -> None:
+        """Commit what is there: `build release --write` refuses a tree that is not its commit."""
+        subprocess.run(["git", "-C", str(self.root), "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(self.root), "commit", "-qm", "work", "--allow-empty"],
+                       check=True, capture_output=True)
+
     def release(self, version: str = "1.0.0", *extra: str):
+        self.commit()
         result = self.run("build", "release", "--release", version, "--out-dir", str(self.root / "rel" / version),
                           "--junit", str(self.junit), "--write", *extra)
         check(result.exit_code == 0, f"build release {version} failed: {result.stderr[-500:]}")

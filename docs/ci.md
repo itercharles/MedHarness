@@ -111,9 +111,12 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # The tag, not main: the tests and the evidence must be of the commit the
+      # tag names, and main may have moved past it. The REL pull request below
+      # comes from a branch made at the tag.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/setup-python@v5
@@ -143,7 +146,8 @@ jobs:
 
       # Through a pull request, not a push to main: a branch protection rule
       # requiring review is the normal configuration for a controlled repo, and
-      # a REL item is a DHF record like any other.
+      # a REL item is a DHF record like any other. The branch starts at the tag,
+      # so the REL commit sits on the commit that was released.
       - name: Open a pull request for the REL item
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -176,7 +180,7 @@ jobs:
 |-----|---------|---------|
 | `dhf-validate` | PRs, pushes to `main` | Schema, required links, dangling links, coverage |
 | `change-check` | PRs | A branch ending in a CR's ID (`develop/CR-012`) must have that ID in its PR title, and `verify impact` and `verify tests --cr` check the CR's record of its impact against the branch and that what it changed is verified. Any other branch runs `verify impact` with no CR, which fails it if it changes a DHF item or a module's file |
-| `release` | `v*` tags | `build release`: the evidence bundle as a workflow artifact, and the REL item back to `main` through a pull request |
+| `release` | `v*` tags | Checks out the tag, runs the tests and `build release` on it: the evidence bundle as a workflow artifact, and the REL item back to `main` through a pull request from a branch made at the tag |
 
 Merge with squash, so the title, and the CR ID in it, becomes the commit on `main`; a rebase merge drops it.
 
@@ -190,13 +194,15 @@ Writing your own pipeline instead? [interface.md](interface.md) is the contract:
 medharness --dhf DHF build release --release 1.2.0 --out-dir release --junit test-results
 ```
 
-One command builds everything a release needs into one directory: the release baseline, the software BOM, a CycloneDX SBOM, the specifications, a traceability report per matrix, test evidence, and `evidence-manifest.json` hashing every file. `--junit` is required: every requirement must be verified by it.
+One command builds everything a release needs into one directory: the release baseline, the software BOM, a CycloneDX SBOM, the specifications, a traceability report per matrix, test evidence, and `evidence-manifest.json` hashing every file, and a `README.md` that says what each file is. `--junit` is required: every requirement must be verified by it.
 
 Before it writes anything to the DHF, it checks that:
 
 - the DHF passes `verify dhf`, with coverage gaps failing;
 - every included CR is `completed` (by default every completed CR not yet in a release; `--cr` chooses) **and still closes**: it meets the criteria of its move to `completed` and what it changed has passing tests. `completed` is a status anyone can write, so this is asked again, with your `--junit` evidence;
 - every open defect carries a `release_rationale` (IEC 62304 §9.7).
+
+The evidence must be of the commit it names. With `--write`, a tracked file that differs from `HEAD` (modified, staged or deleted), or an untracked file under the DHF folder, fails the release: commit it, or run without `--write` to preview. Without `--write` the same finding is a warning, and `release-baseline.json` records `tree_clean`. Paths under `--out-dir` and `--junit` are not counted. On a tag event (`GITHUB_REF_TYPE=tag`), a warning says when `HEAD` is not the commit the tag points at, which is why the release job checks out the tag and not `main`. The tool cannot see which commit the test results came from; the job runs the tests and `build release` on one checkout, and the hash of the results in the manifest ties the two.
 
 `--write` records the REL item, **only when every check passed**. A failing release still writes its evidence so you can read why, and leaves the DHF unchanged.
 

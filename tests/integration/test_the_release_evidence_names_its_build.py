@@ -101,3 +101,23 @@ def test_a_chain_whose_requirements_are_verified_reads_verified_though_design_it
     for row in report["rows"]:
         assert "SWDD" not in row["level_statuses"], "design items are not verified by tests"
         assert row["verification_status"] == "verified", row
+
+
+@pytest.mark.dhf_links("SRS-048")
+@pytest.mark.dhf_testing("T7")
+def test_the_bundle_has_an_index_the_manifest_hashes(project: Path) -> None:
+    release_cases.bundle_has_an_index(project)
+
+
+@pytest.mark.dhf_links("SRS-048")
+@pytest.mark.dhf_testing("T8")
+def test_no_file_of_the_bundle_goes_undescribed(project: Path) -> None:
+    release_cases.every_file_of_the_bundle_is_described(project)
+
+
+def test_every_row_of_the_table_describes_a_distinct_name() -> None:
+    from medharness.services.bundle_index import RECORDS, describe
+
+    assert len({r.pattern for r in RECORDS}) == len(RECORDS)
+    assert all(describe(r.pattern.replace("*", "html")) is r for r in RECORDS)
+    assert describe("README.md") is None and describe("surprise.bin") is None

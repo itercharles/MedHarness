@@ -97,9 +97,12 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # The tag, not main: the tests and the evidence must be of the commit the
+      # tag names, and main may have moved past it. The REL pull request below
+      # comes from a branch made at the tag.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/setup-python@v5
@@ -129,7 +132,8 @@ jobs:
 
       # Through a pull request, not a push to main: a branch protection rule
       # requiring review is the normal configuration for a controlled repo, and
-      # a REL item is a DHF record like any other.
+      # a REL item is a DHF record like any other. The branch starts at the tag,
+      # so the REL commit sits on the commit that was released.
       - name: Open a pull request for the REL item
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

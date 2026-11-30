@@ -320,6 +320,12 @@ def _default_surface() -> dict:
             "required_traceability": rules}
 
 
+def render_records() -> str:
+    from medharness.services.bundle_index import render_all
+
+    return render_all()
+
+
 def render_surface() -> str:
     return json.dumps(build_surface(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
@@ -329,6 +335,7 @@ BLOCKS = {"reference": render_reference, "gates": render_gate_table,
 
 #: Other documents with generated blocks.
 OTHER_BLOCKS = {
+    ROOT / "docs" / "for-quality.md": {"records": render_records},
     ROOT / "docs" / "configuration.md": {"config": render_config},
     ROOT / "docs" / "trust.md": {"seeded-count": render_seeded_count, "seeded-table": render_seeded_table},
     ROOT / "README.md": {"seeded-count": render_seeded_count},
