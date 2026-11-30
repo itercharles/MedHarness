@@ -9,7 +9,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
-## [Unreleased]
+## [0.94.0] — 2026-11-30
 
 What a caller may rely on is now written down, and two things check it. Nothing a caller reads changes, except one new warning.
 
