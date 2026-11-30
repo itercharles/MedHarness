@@ -40,7 +40,9 @@ def _release(dhf: Path, *extra: str, junit: Path | None = None):
     junit = junit or verify_the_starter(dhf, dhf.parent / "test-results")
     result = CliRunner().invoke(main, ["--dhf", str(dhf), "build", "release", "--release", "1.0.0",
                                        "--out-dir", str(dhf.parent / "rel"), "--junit", str(junit), *extra])
-    return result, ReleaseReport.model_validate_json(result.stdout.splitlines()[0])
+    report = ReleaseReport.model_validate_json(result.stdout.splitlines()[0])
+    assert report.passed == (result.exit_code == 0) and report.summary.strip()
+    return result, report
 
 
 def _junit(tmp_path: Path, links: str, failed: bool = False) -> Path:

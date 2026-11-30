@@ -18,6 +18,7 @@ from click.testing import CliRunner
 from dhfkit.tests.fixtures import bare_dhf
 from dhfkit.store import open_store
 from medharness.cli import main
+from medharness.results import SoupReport
 
 
 @pytest.fixture
@@ -28,12 +29,15 @@ def project(tmp_path: Path) -> Path:
 
 def _soup(project: Path, *args: str):
     result = CliRunner().invoke(main, ["--dhf", str(project / "DHF"), "build", "soup", *args])
-    return result, json.loads(result.stdout.splitlines()[0])
+    answer = json.loads(result.stdout.splitlines()[0])
+    SoupReport.model_validate(answer)
+    assert answer["passed"] == (result.exit_code == 0) and answer["summary"].strip()
+    return result, answer
 
 
 def _registered(project: Path, answer: dict) -> list[str]:
     store = open_store(project / "DHF")
-    return sorted(store.get_item(uid)["name"] for uid in answer["items_created"])
+    return sorted(store.get_item(uid)["name"] for uid in answer["created"])
 
 
 @pytest.mark.dhf_links("SRS-069")
@@ -106,7 +110,7 @@ def test_a_package_at_two_versions_is_checked_at_both(project: Path) -> None:
     result, answer = _soup(project, *manifests)
     assert result.exit_code == 1
     assert any("requests ships at 2.33.0" in e and "2.19.0" in e for e in answer["errors"]), answer["errors"]
-    assert answer["items_created"] == [] and answer["to_update"] == []
+    assert answer["created"] == [] and answer["updated"] == []
 
     (project / "fe" / "requirements.txt").write_text("requests==2.33.0\n")
     _soup(project, "--dependency-file", str(project / "be" / "requirements.txt"))
@@ -116,4 +120,4 @@ def test_a_package_at_two_versions_is_checked_at_both(project: Path) -> None:
     answer = soup_gate(project / "DHF", strict=True, query=lambda queries: [{} for _ in queries],
                        dependency_files=[project / "be" / "requirements.txt", project / "fe" / "requirements.txt"])
     assert answer["passed"] is False
-    assert any("manifests resolve 2.19.0" in e for e in answer["errors"]), answer["errors"]
+    assert any("ships 2.19.0" in e for e in answer["errors"]), answer["errors"]

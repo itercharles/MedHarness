@@ -223,4 +223,5 @@ class TestReportsMatchTheirDeclaredShape:
         result = CliRunner().invoke(main, ["init"])
         assert result.exit_code == 0
         report = InitReport.model_validate_json(result.stdout)
+        assert report.passed is True and report.summary.strip()
         assert "DHF/config/global.yaml" in report.created and "AGENTS.md" in report.created

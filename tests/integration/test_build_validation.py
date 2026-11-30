@@ -48,7 +48,8 @@ def _run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cases: list[Case], *ar
     result = CliRunner().invoke(main, ["build", "validation", "--out-dir", str(out), "--jobs", str(jobs), *args])
     answer = json.loads(result.stdout)
     ValidationReport.model_validate(answer)
-    assert answer == {key: report[0][key] for key in ("result", "path", "errors")}
+    assert {key: answer[key] for key in ("result", "path", "errors")} == {key: report[0][key] for key in ("result", "path", "errors")}
+    assert answer["passed"] == (result.exit_code == 0) and answer["summary"].strip()
     return result, report[0], out
 
 

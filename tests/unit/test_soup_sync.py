@@ -174,38 +174,38 @@ class TestDiffAgainstDhf:
         packages = [{"name": "click", "version": "8.0.0", "ecosystem": "pypi"}]
         diff = diff_against_dhf(packages, [])
         assert diff["to_create"] == [packages[0]]
-        assert diff["to_update"] == []
-        assert diff["orphans"] == []
+        assert diff["misversioned"] == []
+        assert diff["not_shipped"] == []
 
     def test_matching_package_goes_to_matched(self):
         soup = [_make_soup_item("SOUP-001", "click", "8.0.0")]
         packages = [{"name": "click", "version": "8.0.0", "ecosystem": "pypi"}]
         diff = diff_against_dhf(packages, soup)
         assert diff["to_create"] == []
-        assert diff["to_update"] == []
-        assert diff["orphans"] == []
+        assert diff["misversioned"] == []
+        assert diff["not_shipped"] == []
         assert len(diff["matched"]) == 1
 
-    def test_version_drift_goes_to_update(self):
+    def test_version_drift_is_misversioned(self):
         soup = [_make_soup_item("SOUP-001", "click", "7.0.0")]
         packages = [{"name": "click", "version": "8.0.0", "ecosystem": "pypi"}]
         diff = diff_against_dhf(packages, soup)
-        assert len(diff["to_update"]) == 1
-        assert diff["to_update"][0]["old_version"] == "7.0.0"
-        assert diff["to_update"][0]["pkg"]["version"] == "8.0.0"
+        assert len(diff["misversioned"]) == 1
+        assert diff["misversioned"][0]["old_version"] == "7.0.0"
+        assert diff["misversioned"][0]["pkg"]["version"] == "8.0.0"
 
-    def test_to_update_entries_are_dicts(self):
+    def test_misversioned_entries_are_dicts(self):
         soup = [_make_soup_item("SOUP-001", "click", "7.0.0")]
         packages = [{"name": "click", "version": "8.0.0", "ecosystem": "pypi"}]
         diff = diff_against_dhf(packages, soup)
-        assert isinstance(diff["to_update"][0], dict)
+        assert isinstance(diff["misversioned"][0], dict)
 
-    def test_extra_soup_item_is_orphan(self):
+    def test_extra_soup_item_is_not_shipped(self):
         soup = [_make_soup_item("SOUP-001", "oldlib", "1.0.0")]
         diff = diff_against_dhf([], soup)
-        assert len(diff["orphans"]) == 1
+        assert len(diff["not_shipped"]) == 1
         # diff_against_dhf returns the raw items, which carry "id".
-        assert diff["orphans"][0]["id"] == "SOUP-001"
+        assert diff["not_shipped"][0]["id"] == "SOUP-001"
 
     def test_fuzzy_name_matching(self):
         soup = [_make_soup_item("SOUP-001", "My_Package", "1.0.0")]
@@ -218,7 +218,7 @@ class TestDiffAgainstDhf:
         soup = [_make_soup_item("SOUP-001", "react", "18.2.0")]
         packages = [{"name": "react", "version": "^18.2.0", "ecosystem": "npm"}]
         diff = diff_against_dhf(packages, soup)
-        assert diff["to_update"] == []
+        assert diff["misversioned"] == []
         assert len(diff["matched"]) == 1
 
 
@@ -234,7 +234,7 @@ class TestSyncSoupItems:
             result = sync_soup_items(tmp_path / "DHF", [req])
 
         mock_create.assert_called_once()
-        assert result["items_created"] == ["SOUP-001"]
+        assert result["created"] == ["SOUP-001"]
 
     def test_write_updates_drifted_items(self, tmp_path):
         req = _req_txt(tmp_path, "click==8.1.7\n")
@@ -244,7 +244,7 @@ class TestSyncSoupItems:
             result = sync_soup_items(tmp_path / "DHF", [req])
 
         mock_update.assert_called_once_with("SOUP-001", {"version": "8.1.7"})
-        assert result["to_update"] == [
+        assert result["updated"] == [
             {"id": "SOUP-001", "name": "click", "old_version": "8.0.0", "new_version": "8.1.7"}]
 
     @pytest.mark.dhf_links("SRS-070")
@@ -265,7 +265,7 @@ class TestSyncSoupItems:
              patch("dhfkit.item_store.ItemStore.create_item", side_effect=[{"id": "SOUP-001"}, {"id": "SOUP-002"}]):
             result = sync_soup_items(tmp_path / "DHF", [req, pkg])
 
-        assert len(result["items_created"]) == 2
+        assert len(result["created"]) == 2
         assert len(result["dependency_files"]) == 2
 
     @pytest.mark.dhf_links("SRS-070")
@@ -301,7 +301,7 @@ class TestSyncSoupItems:
              patch("dhfkit.item_store.ItemStore.create_item", return_value={"id": "SOUP-001"}) as mock_create:
             result = sync_soup_items(tmp_path / "DHF", [pkg])
 
-        assert mock_create.call_count == 1 and len(result["items_created"]) == 1
+        assert mock_create.call_count == 1 and len(result["created"]) == 1
 
     def test_partial_write_failure_is_reported(self, tmp_path):
         # create_item succeeds for first package, fails for second
@@ -311,5 +311,5 @@ class TestSyncSoupItems:
              patch("dhfkit.item_store.ItemStore.create_item", side_effect=side_effects):
             result = sync_soup_items(tmp_path / "DHF", [req])
 
-        assert result["items_created"] == ["SOUP-001"]
+        assert result["created"] == ["SOUP-001"]
         assert any("Failed to create" in e for e in result["errors"])

@@ -207,7 +207,7 @@ def _enrich(prompt: str, builder, dhf_path: Path, warnings: list[dict] | None) -
         if warnings is not None:
             warnings.append({
                 "code": "dhf_context_unavailable",
-                "message": str(exc),
+                "message": f"dhf: the DHF context could not be read, so the prompt lacks it: {exc}",
             })
         return prompt
     return prompt + "\n\n" + block if block else prompt

@@ -77,7 +77,14 @@ class TestItSeesTheRegisterDrift:
                                                "--dependency-file", str(manifest), "--on-unreachable", "warn"])
         answer = json.loads(result.stdout.splitlines()[0])
         assert result.exit_code == 1
-        assert "SOUP-001: records 1.0.0, manifests resolve 2.0.0" in answer["errors"], answer["errors"]
+        assert "SOUP-001: records 1.0.0, ships 2.0.0" in answer["errors"], answer["errors"]
+
+
+class TestAnItemNoManifestResolves:
+    def test_it_is_a_warning_that_says_it_is_not_shipped(self, dhf: Path) -> None:
+        answer = _gate(dhf, strict=True)
+        assert "SOUP-001: not shipped: no manifest resolves it" in answer["warnings"], answer["warnings"]
+        assert not any("orphan" in m for m in answer["errors"] + answer["warnings"])
 
 
 class TestTheDriftHalfIsLocal:

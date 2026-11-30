@@ -41,7 +41,9 @@ def project(tmp_path: Path) -> Project:
 def _sheet(project: Project, *extra: str):
     result = project.run("build", "approvals", "--release", "1.0.0", "--out-dir", str(project.root / "sheet"),
                          "--since-ref", "main", *extra)
-    return result, ApprovalSheetReport.model_validate_json(result.stdout.splitlines()[0])
+    report = ApprovalSheetReport.model_validate_json(result.stdout.splitlines()[0])
+    assert report.passed == (result.exit_code == 0) and report.summary.strip()
+    return result, report
 
 
 def _sign_all(project: Project) -> dict[str, str]:

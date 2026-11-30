@@ -16,10 +16,10 @@ def _record_design_impact_in_cr(
     try:
         adapter = open_store(dhf_path)
     except FileNotFoundError:
-        return f"affected_items of {cr_id} not recorded: the DHF was not found."
+        return f"{cr_id}: affected_items not recorded: the DHF was not found."
 
     if adapter.get_item(cr_id) is None:
-        return f"affected_items of {cr_id} not recorded: {cr_id} is not in the DHF."
+        return f"{cr_id}: affected_items not recorded: it is not in the DHF."
 
     touched_ids: list[str] = []
     for bucket in ("created", "updated", "deleted"):

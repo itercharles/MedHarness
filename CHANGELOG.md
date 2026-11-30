@@ -11,6 +11,15 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+Every `build` report and `init` answers the way `verify` does: `passed` and `summary`, and errors as strings. `build soup` uses the same three words as `verify soup`. Breaking for anything that reads these reports.
+
+### Changed
+- **Every report has `passed` and `summary`.** `build plan`, `build code`, `build soup`, `build release`, `build approvals`, `build validation` and `init` add `passed`, which always agrees with the exit code, and `summary`, one line that is never empty. `build plan` and `build code` already had `summary`; they add `passed`, true for `outcome` `ok` and `corrected`. `outcome` and `result` stay. Where a report prints a summary line on stderr, `summary` is that line.
+- **`build plan` and `build code` answer `errors` and `warnings` as strings**, `<subject>: <sentence>`, as `verify` does. `errors` was a list of `{field, issue, fix}` and `warnings` of `{code, message}`; `field` and `code` were internal check names. The `RunError` and `RunWarning` shapes are gone. Each error's Fix is on stderr (`    Fix: ...`) and in the pull-request comment, which no longer shows the internal names. Code that filtered warnings by `code` matches a phrase of the message instead.
+- The subject of a `build plan` or `build code` message is an item ID, a file path, or a word. The words added to the list are `build code`, `build plan`, `check`, `dhf`, `git`, `github`, `pr`, `review`, `scope`, `session` and `step`.
+- **`build soup` names the three facts as `verify soup` does.** `items_created` is `created`, `to_update` is `updated` (the items whose version it set, each with `old_version` and `new_version`) and `orphans` is `not_shipped`. stderr reads "N created, N updated, N not shipped". `build soup` still never removes an item: one that is not shipped may be linked from risk and control items and from released documents, so removing it is a change request.
+- **`verify soup` wording:** a version that differs reads `SOUP-003: records 1.2, ships 1.3` (was "manifests resolve") and an item no manifest resolves reads `SOUP-003: not shipped: no manifest resolves it`. The word "orphan" is gone from every answer, `docs/soup.md` and SRS-068.
+
 ## [0.92.0] — 2026-11-29
 
 Every error and warning of a `verify` command starts with the thing to fix. Breaking for anything that matched the old prefixes.

@@ -188,7 +188,7 @@ class TestGetPrFeedback:
             result = _get_pr_feedback(42)
         assert "evil.example" not in result["prompt_text"]
         assert result["diagnostics"]["reviews"] == 0
-        assert [w["code"] for w in result["warnings"]] == ["untrusted_reviews_ignored"]
+        assert len(result["warnings"]) == 1 and "someone who is not an owner" in result["warnings"][0]["message"]
 
     def test_a_gh_failure_is_a_warning_and_no_feedback(self):
         with patch(self.GH, return_value=(1, "HTTP 404: Not Found")):
@@ -287,7 +287,7 @@ class TestGenerateDhf:
             result = generate_dhf("CR-052", dhf)
 
         assert result["outcome"] == "completed_with_errors"
-        assert any("bad revision 'origin/main'" in e.get("issue", "") for e in result["errors"]), result["errors"]
+        assert any("bad revision 'origin/main'" in e for e in result["errors"]), result["errors"]
         assert not impact.called, "affected_items was written from a diff nobody could read"
         assert result["artifacts"]["items_changed"] is None
         # A fix pass is an LLM call, and no LLM can fetch a ref.
@@ -599,7 +599,7 @@ class TestGenerateCode:
         with patch("medharness.services.llm._run_claude", return_value=(0, "", "")):
             result = generate_code("CR-026", dhf)
         assert result["artifacts"]["files_changed"] is None
-        assert any(w.get("code") == "diff_unavailable" for w in result["warnings"]), result["warnings"]
+        assert any(w.startswith("diff: ") for w in result["warnings"]), result["warnings"]
 
     def test_develop_prompt_passed_to_claude(self, tmp_path):
         dhf = tmp_path / "DHF"
@@ -918,6 +918,19 @@ class TestAutoPostPrFeedback:
             urls = _auto_post_pr_feedback(42, "CR-042", result)
         assert mock_post.call_count == 2
         assert urls == ["https://url-1", "https://url-2"]
+
+    def test_the_comment_names_each_error_with_its_fix_and_no_internal_names(self):
+        result = {
+            "warnings": [{"code": "W001", "message": "SRS-001: watch out"}],
+            "outcome": "completed_with_errors",
+            "errors": [{"field": "cascade.SRS-001", "issue": "SRS-001: has no SWDD", "fix": "create SWDD-001"}],
+        }
+        bodies: list[str] = []
+        with patch(self.MOCK_TARGET, side_effect=lambda pr, body, **kw: bodies.append(body) or "u"):
+            _auto_post_pr_feedback(42, "CR-042", result)
+        assert "SRS-001: watch out" in bodies[0] and "W001" not in bodies[0]
+        assert "SRS-001: has no SWDD" in bodies[1] and "_Fix:_ create SWDD-001" in bodies[1]
+        assert "cascade.SRS-001" not in bodies[1]
 
     def test_no_warnings_no_errors_returns_empty(self):
         result = {"outcome": "completed", "warnings": [], "errors": []}

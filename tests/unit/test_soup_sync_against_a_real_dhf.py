@@ -38,7 +38,9 @@ def _sync(project: Path, *extra: str) -> dict:
     ])
     assert "Traceback" not in (r.stderr or ""), r.stderr[-500:]
     assert r.exit_code == 0, (r.exit_code, r.output, r.stderr)
-    SoupReport.model_validate_json(r.stdout.splitlines()[0])      # what interface.md declares
+    report = SoupReport.model_validate_json(r.stdout.splitlines()[0])      # what interface.md declares
+    assert report.passed is True and report.summary.startswith("OK build soup: ") and "not shipped" in report.summary
+    assert "orphan" not in r.stderr
     return json.loads(r.stdout.splitlines()[0])
 
 
@@ -48,9 +50,9 @@ class TestItRunsAtAll:
     def test_writing_creates_items(self, project: Path) -> None:
         result = _sync(project)
         assert result["errors"] == []
-        assert len(result["items_created"]) == 2
-        assert all(i.startswith("SOUP-") for i in result["items_created"]), \
-            result["items_created"]
+        assert len(result["created"]) == 2
+        assert all(i.startswith("SOUP-") for i in result["created"]), \
+            result["created"]
 
     @pytest.mark.dhf_links("SRS-068")
     @pytest.mark.dhf_testing("T2")
@@ -58,14 +60,14 @@ class TestItRunsAtAll:
         """The path that read item["uid"] and crashed on every existing item."""
         _sync(project)
         again = _sync(project)
-        assert again["items_created"] == []
+        assert again["created"] == []
         assert again["packages_found"] == 2
 
     def test_a_drifted_version_is_reported(self, project: Path) -> None:
         _sync(project)
         (project / "requirements.txt").write_text("flask==3.1.0\nnumpy==1.26.0\n")
         result = _sync(project)
-        assert {e["name"] for e in result["to_update"]} == {"flask"}
+        assert {e["name"] for e in result["updated"]} == {"flask"}
 
     @pytest.mark.dhf_links("SRS-068")
     @pytest.mark.dhf_testing("T3")
@@ -74,14 +76,14 @@ class TestItRunsAtAll:
         (project / "requirements.txt").write_text("flask==3.1.0\nnumpy==1.26.0\n")
         result = _sync(project)
         flask = next(it for it in open_store(project / "DHF").list_items("SOUP") if it["name"] == "flask")
-        assert [e["id"] for e in result["to_update"]] == [flask["id"]]
+        assert [e["id"] for e in result["updated"]] == [flask["id"]]
         assert flask["version"] == "3.1.0"
 
     @pytest.mark.dhf_links("SRS-068")
     @pytest.mark.dhf_testing("T4")
-    def test_an_item_no_longer_in_the_manifest_is_an_orphan(self, project: Path) -> None:
+    def test_an_item_no_longer_in_the_manifest_is_not_shipped(self, project: Path) -> None:
         _sync(project)
         (project / "requirements.txt").write_text("flask==3.0.0\n")
         result = _sync(project)
-        assert [o["name"] for o in result["orphans"]] == ["numpy"]
-        assert "id" in result["orphans"][0]
+        assert [o["name"] for o in result["not_shipped"]] == ["numpy"]
+        assert "id" in result["not_shipped"][0]
