@@ -22,7 +22,7 @@ The risk is what a wrong **pass** would cause: a command that fails something so
 | High | `verify tests`, `verify approval --release`, `build release`, `verify impact`, `verify dhf` | unverified, unapproved or untraced content is released, or an omission is hidden |
 | Medium | `verify soup`, `item transition`, `item create` / `update`, `verify approval` without `--release`, `build approvals`, `build soup`, `build validation` | wrong data or a missed vulnerability, which a later gate checks again; for `build validation`, a user's validation evidence that overstates, while the release's own suite still verifies every gate |
 | Low | `item get` / `list`, `init` | nothing evidence depends on |
-| Out of scope | `build plan`, `build code` | AI proposals, not relied on |
+| Out of scope | `build plan`, `build code` | AI proposals, not relied on; only the record they leave on the CR is specified (SRS-079) |
 
 ## MedHarness's own DHF
 
@@ -58,7 +58,7 @@ CI runs exactly this in the job `Own DHF - all tests pass, every requirement ver
 | `verify tests` | SRS-024 to SRS-029 | covered |
 | `verify impact`, the branch against `affected_items` | SRS-030 to SRS-034 | covered |
 | `verify dhf` | SRS-035 to SRS-042 | covered |
-| `build release` | SRS-043 to SRS-050 | covered |
+| `build release` | SRS-043 to SRS-050, SRS-078 | covered |
 | `verify soup` | SRS-051 to SRS-054 | covered |
 | `item create` / `update` | SRS-055 to SRS-059 | covered |
 | `item transition` | SRS-060 to SRS-062 | covered |
@@ -68,6 +68,7 @@ CI runs exactly this in the job `Own DHF - all tests pass, every requirement ver
 | `build validation` | SRS-071 to SRS-074 | covered |
 | `verify impact` without `--cr`: a branch that needs a CR names one | SRS-075 | covered |
 | `verify dhf`, what the checks cannot see and configuration keys it does not read | SRS-076 and SRS-077 | covered |
+| `build plan` and `build code`, the record each leaves on the CR (`ai_runs`) | SRS-079 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |
 
 "Covered" means every test point of every item has at least one passing test, which `verify tests --strict` enforces. It does not mean the requirements are complete for the command: an omission a requirement does not name is not tested. All seven high-risk commands and all seven medium-risk ones are covered. The low-risk commands are rated and not specified.
@@ -78,7 +79,7 @@ The requirements were derived from what the commands do today ([interface](inter
 
 The suite above is the vendor's verification: it runs in this repository, with `pytest` and a checkout. `medharness build validation` is what a user runs where MedHarness is installed ([ADR-005](adr/ADR-005-installation-validation.md), [adopting](adopting.md#validating-your-installation)). It runs the validation set in `medharness/validation/`, which ships in the wheel: each case runs the CLI against a scratch project in a temporary directory and checks test points of a high-risk requirement. A case checks with `check()`, never `assert`, which `python -O` would remove. The set covers the gates, not `build validation` itself, which cannot be validated by the set it runs; the suite verifies it (SRS-071 to SRS-074).
 
-The set exercises every test point of the high-risk requirements, 196 points, each through the CLI:
+The set exercises every test point of the high-risk requirements, 203 points, each through the CLI:
 
 | Module | What it covers | Points |
 |---|---|---|
@@ -89,7 +90,7 @@ The set exercises every test point of the high-risk requirements, 196 points, ea
 | `medharness/validation/verification.py` | `verify tests`, every point | SRS-024 to SRS-029 (20) |
 | `medharness/validation/changes.py` | `verify impact`, the branch against `affected_items`, every point the seeded project does not cover; a store that keeps no item files is an adapter installed for the case through a real entry point | SRS-030 to SRS-034 (13) |
 | `medharness/validation/structure.py` | `verify dhf`, every point; a check that could not run is shown by making the store fail after its first read | SRS-035 to SRS-042 (27) |
-| `medharness/validation/release.py` | `build release`, every point | SRS-043 to SRS-050 (26) |
+| `medharness/validation/release.py` | `build release`, every point | SRS-043 to SRS-050 and SRS-078 (33) |
 
 Each case is checked against a broken gate as well as a sound one: run against a gate that always passes, every case that expects a refusal fails, and against one that always refuses, every case that expects a pass fails.
 

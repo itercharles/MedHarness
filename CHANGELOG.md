@@ -9,6 +9,21 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.95.0] — 2026-11-30
+
+What a release bundle can prove, and how an auditor reads it: audit findings M3, M4 and M6 of the mock audit (`docs/reviews/2026-11-30-m3-m6-audit-findings-design.md`).
+
+### Added
+- **`build plan` and `build code` record themselves on the CR.** Each run that changed something appends one entry to the CR's `ai_runs`: the stage, the UTC date, every model its steps used, the items (`plan`) or files (`code`) it changed, and the pull request number with `--pr`. A `--prompt` run, a run triage rejected, one whose first model call failed and one that changed nothing add none. The change request specification lists the entries. A CR type that does not declare `ai_runs` does not fail the run: it warns `CR-001: the run was not recorded in ai_runs: ...`. An agent drafting from `--prompt` in its own session is not recorded, and the docs say so. SRS-079.
+- **The bundle has a `README.md`** naming the release, the commit, the verdict (a refused bundle points to `RELEASE-REFUSED.txt`) and the tool version, with one row per file or folder: what it is and the development activity it records, with no clause numbers. The manifest hashes it. The rows come from one table (`medharness/services/bundle_index.py`) that also generates the record table in `docs/for-quality.md`; SRS-048 gains T7 and T8.
+- **`release-baseline.json` records `tree_clean`**: whether the working tree's content was the commit's. It is null, with a warning, when there is no git commit to compare with.
+- **`build release` warns on a tag event** (`GITHUB_REF_TYPE=tag`) when `HEAD` is not the commit the tag points at.
+- SRS-078, with five test points and a validation case each; the validation set now exercises 203 high-risk points.
+
+### Changed
+- **`build release --write` fails when the evidence would not be of the commit it names**: a tracked file modified, staged or deleted, or an untracked file under the DHF folder, leaves out `--out-dir` and `--junit`. No REL item is recorded and the bundle is still written. Without `--write` it is a warning.
+- **The CI recipe's release job checks out the tag, not `main`**, runs the tests and `build release` there, and opens the REL pull request from a branch made at the tag. On `main` past the tag, the evidence was of `main`'s tip.
+
 ## [0.94.1] — 2026-11-30
 
 Two defects a dry-run mock audit of ContourLab's release bundle found (`docs/reviews/2026-11-30-g7-audit-pack.md`, M1 and M2).

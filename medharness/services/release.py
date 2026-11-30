@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 from datetime import datetime, timezone
@@ -22,7 +23,7 @@ import click
 
 from dhfkit.approvers import approvers_path
 from dhfkit.store import open_store
-from medharness.services import git
+from medharness.services import bundle_index, git
 from medharness.services.approval import ApprovalError
 from medharness.services.release_manifest import write_release_files
 from medharness.services.soup_sync import _KNOWN_MANIFESTS, _dispatch_parser
@@ -320,6 +321,31 @@ def _copy_test_results(junit_paths: list[Path], out_dir: Path) -> list[str]:
     return copied
 
 
+def _tool_version() -> str:
+    try:
+        from importlib.metadata import version as pkg_version
+
+        return pkg_version("medharness")
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
+    written = {p.name + ("/" if p.is_dir() else "") for p in out_dir.iterdir() if not p.name.startswith(".")}
+    top = sorted(written | {"evidence-manifest.json"})
+    verdict = ("Passed." if provenance["passed"]
+               else "Refused. This bundle is evidence of the refusal, not of a release; see `RELEASE-REFUSED.txt`.")
+    (out_dir / bundle_index.INDEX).write_text(
+        f"# Release {provenance['version']}: evidence bundle\n\n"
+        f"- Release: {provenance['version']}\n"
+        f"- Commit: {provenance['commit_sha'] or 'none (not built in a git repository)'}\n"
+        f"- Verdict: {verdict}\n"
+        f"- MedHarness: {tool_version}\n"
+        f"- Generated: {provenance['generated_at']}\n\n"
+        "`evidence-manifest.json` hashes every file here, this one included.\n\n"
+        f"{bundle_index.render_index(top)}\n", encoding="utf-8")
+
+
 def _inside(node: Any, out_dir: Path) -> Any:
     """*node* with each path under *out_dir* made relative to it: the bundle is handed to people who do not have the machine."""
     if isinstance(node, dict):
@@ -382,6 +408,7 @@ def build_evidence_bundle(
                            + "".join(f"- {e}\n" for e in errors), encoding="utf-8")
     else:
         refused.unlink(missing_ok=True)
+    _write_index(out_dir, provenance, _tool_version())
 
     files: list[dict] = []
     for candidate in sorted(out_dir.rglob("*")):
@@ -520,6 +547,7 @@ def build_release_baseline(
     dependency_files: list[Path],
     cr_ids: list[str],
     out_dir: Path,
+    tree_clean: Optional[bool] = None,
 ) -> dict:
     """Check the CRs and anomalies, and write the baseline and BOM artifacts."""
     errors: list[str] = []
@@ -553,12 +581,7 @@ def build_release_baseline(
     soup_count = len(bom.get("dhf_soup") or [])
     manifest_packages_count = len(bom.get("manifest_packages") or [])
 
-    try:
-        from importlib.metadata import version as pkg_version
-
-        tool_version = pkg_version("medharness")
-    except Exception:  # noqa: BLE001
-        tool_version = "unknown"
+    tool_version = _tool_version()
 
     # Build baseline record
     baseline = {
@@ -566,6 +589,7 @@ def build_release_baseline(
         "commit_sha": git.head(dhf.resolve().parent) or "",
         "medharness_version": tool_version,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "tree_clean": tree_clean,
         "included_crs": sorted(cr_ids),
         "soup_count": soup_count,
         "manifest_packages_count": manifest_packages_count,
@@ -653,6 +677,39 @@ def record_release(dhf: Path, baseline: dict) -> str:
     return item["id"]
 
 
+_SHOWN = 5
+
+
+def _provenance_findings(dhf: Path, out_dir: Path, junit_paths: list[Path], write: bool) -> tuple[Optional[bool], list[str], list[str]]:
+    """Whether the tree is the commit it names, and what to say when it is not or cannot be told.
+
+    The first is None outside a repository. Untracked files outside the DHF do not change what the commit
+    holds, so only the DHF's own count; what the release itself writes (--out-dir, the JUnit) never does.
+    """
+    repo = dhf.resolve().parent
+    sha = git.head(repo)
+    changed = git.uncommitted(repo, dhf, [out_dir, *junit_paths]) if sha else None
+    if changed is None:
+        return None, [], ["branch: not a git repository with a commit, so the evidence is not tied to one"]
+    errors, warnings = [], []
+    if changed:
+        shown = ", ".join(changed[:_SHOWN]) + (f", and {len(changed) - _SHOWN} more" if len(changed) > _SHOWN else "")
+        if write:
+            errors.append(f"branch: uncommitted changes, so the evidence would not be of commit {sha[:12]}: {shown}")
+        else:
+            warnings.append(f"branch: uncommitted changes, so this evidence is not of commit {sha[:12]}: {shown}")
+    ref = os.environ.get("GITHUB_REF")
+    if os.environ.get("GITHUB_REF_TYPE") == "tag" and ref:
+        tag = ref.removeprefix("refs/tags/")
+        tagged = git.commit_of(repo, ref)
+        if tagged is None:
+            warnings.append(f"branch: the commit tag {tag} points at could not be read, so the evidence is not tied to the release")
+        elif tagged != sha:
+            warnings.append(f"branch: HEAD is {sha[:12]}, not the commit tag {tag} points at ({tagged[:12]}); "
+                            "the evidence is not of the release")
+    return not changed, errors, warnings
+
+
 def build_release(
     dhf: Path,
     version: str,
@@ -677,10 +734,11 @@ def build_release(
     # Every requirement, not only those the included CRs touched: a release with no CR in it
     # would otherwise ship on no test evidence at all.
     tests = ci_test_coverage_gate(dhf, list(junit_paths), strict=True)
-    baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir)
+    tree_clean, tree_errors, tree_warnings = _provenance_findings(dhf, out_dir, list(junit_paths), write)
+    baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir, tree_clean)
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
-    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors
-    warnings = list(baseline.get("warnings", [])) + closure_warnings
+    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + tree_errors
+    warnings = list(baseline.get("warnings", [])) + closure_warnings + tree_warnings
     # Last, so its manifest hashes the baseline's files as well as its own.
     manifest = build_evidence_bundle(
         dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,

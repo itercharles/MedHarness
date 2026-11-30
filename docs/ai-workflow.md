@@ -45,6 +45,8 @@ Then ask your agent to "open a CR for the PDF export and update the DHF". It cre
 
 **`build code --cr CR-001`** reads `implementation_notes` as its spec (it refuses a CR without them, naming `build plan`), writes the code, tags tests with `@links:<ITEM_ID>`, and runs a review loop. `artifacts.files_changed` lists the code changed on the branch; `MEDHARNESS_CODE_PATHS` (e.g. `src/,lib/`) narrows it.
 
+Each run that changes something adds one entry to the CR's `ai_runs`: the stage, the date, the model, and the items (`plan`) or files (`code`) it changed, with the pull request number under `--pr`. The change request specification lists them. An agent that drafts from `--prompt` in its own session is not recorded, so the list says what MedHarness drafted, not that no AI was involved. A CR type that does not declare `ai_runs` still runs; the run warns that it was not recorded.
+
 Neither moves the CR's state. Move it with `medharness item transition`, by hand or from your workflow; `cr.yaml` says which moves exist and what each requires. The CR type must declare the six fields above: a project that drops one gets an error from `verify dhf`, and the stages refuse before any model runs.
 
 The details of what `build plan` checks, and the warnings it gives (a created item that reads like an existing one, an item that grew by more than 40 lines, test points left unchanged), are in its prompt and in [interface.md](interface.md).

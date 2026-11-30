@@ -14,11 +14,14 @@ import os
 import shlex
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+import yaml
 from click.testing import CliRunner
 
+from dhfkit.store import open_store
 from medharness.cli import main
 from medharness.results import CodeReport, PlanReport
 from medharness.services.envelope import has_subject
@@ -682,3 +685,103 @@ class TestWithAPullRequest:
 
         assert result.exit_code == 1
         assert any(e.startswith("pr: ") for e in _report(result)["errors"])
+
+
+def _ai_runs(project: Path) -> list[dict]:
+    return json.loads(_run("item", "get", "CR-001").stdout).get("ai_runs") or []
+
+
+@pytest.mark.dhf_links("SRS-079")
+class TestTheRunIsRecordedOnTheCr:
+    @pytest.mark.dhf_testing("T1")
+    def test_a_plan_run_records_its_stage_date_model_and_items(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("MEDHARNESS_DESIGN_MODEL", "claude-design-1")
+        monkeypatch.setenv("MEDHARNESS_DESIGN_REVIEW_MODEL", "deepseek:deepseek-chat")
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "unused")
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        monkeypatch.setattr("medharness.services.llm._run_openai_compatible",
+                            lambda *a, **k: (0, "**Verdict:** Approved", ""))
+
+        assert _run("build", "plan", "--cr", "CR-001").exit_code == 0
+
+        (entry,) = _ai_runs(project)
+        assert entry["stage"] == "plan" and entry["model"] == ["claude-design-1", "deepseek:deepseek-chat"]
+        assert entry["date"] == datetime.now(timezone.utc).date().isoformat()
+        assert {"CRS-002", "SRS-002", "SWDD-002"} <= set(entry["changed"]) and "pr" not in entry
+
+    @pytest.mark.dhf_testing("T2")
+    def test_a_code_run_records_the_files_it_changed_and_the_default_model(
+        self, project: Path, tmp_path: Path,
+    ) -> None:
+        _design_merged(project)
+        _plan(tmp_path, develop=[{"run": CODE}], code_review=[{"say": "**Verdict:** Approved"}])
+
+        assert _run("build", "code", "--cr", "CR-001").exit_code == 0
+
+        (entry,) = _ai_runs(project)
+        assert entry["stage"] == "code" and entry["model"] == ["default"]
+        assert {"src/pdf.py", "tests/test_pdf.py"} <= set(entry["changed"])
+
+    @pytest.mark.dhf_testing("T3")
+    def test_two_runs_leave_two_entries_and_a_pull_request_is_named(
+        self, project: Path, tmp_path: Path, pr,
+    ) -> None:
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        assert _run("build", "plan", "--cr", "CR-001", "--pr", "7").exit_code == 0
+        _plan(tmp_path, develop=[{"run": CODE}], code_review=[{"say": "**Verdict:** Approved"}])
+        pr()
+        assert _run("build", "code", "--cr", "CR-001", "--pr", "7").exit_code == 0
+
+        first, second = _ai_runs(project)
+        assert (first["stage"], first["pr"], second["stage"], second["pr"]) == ("plan", 7, "code", 7)
+        assert "ai_runs" in _git(project, "show", "HEAD:DHF/items/07_cr/CR-001.yaml")
+
+    @pytest.mark.dhf_testing("T4")
+    def test_a_prompt_run_records_nothing(self, project: Path) -> None:
+        for stage in ("plan", "code"):
+            _design_merged(project) if stage == "code" else None
+            assert _run("build", stage, "--cr", "CR-001", "--prompt").exit_code == 0
+        assert _ai_runs(project) == []
+
+    @pytest.mark.dhf_testing("T5")
+    def test_a_run_that_did_not_generate_records_nothing(self, project: Path, tmp_path: Path) -> None:
+        _plan(tmp_path, design=[{"exit": 1, "say": "rate limited"}])
+        assert _run("build", "plan", "--cr", "CR-001").exit_code == 1
+        reject = [f"{MH} item update CR-001 --data " + _json({"triage_result": {"verdict": "rejected", "notes": "dup"}})]
+        _plan(tmp_path, design=[{"run": reject}])
+        assert _report(_run("build", "plan", "--cr", "CR-001"))["outcome"] == "rejected"
+        _plan(tmp_path, design=[{"run": []}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        _run("build", "plan", "--cr", "CR-001")
+        assert _ai_runs(project) == []
+
+    @pytest.mark.dhf_testing("T6")
+    def test_a_cr_type_without_ai_runs_warns_and_the_run_still_succeeds(
+        self, project: Path, tmp_path: Path,
+    ) -> None:
+        shipped = Path(__file__).resolve().parents[2] / "dhfkit" / "templates" / "config" / "doc_types" / "cr.yaml"
+        path = project / "DHF" / "config" / "doc_types" / "cr.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = yaml.safe_load(shipped.read_text())
+        data["properties"] = [p for p in data["properties"] if not (isinstance(p, dict) and p["name"] == "ai_runs")]
+        path.write_text(yaml.safe_dump(data))
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+
+        result = _run("build", "plan", "--cr", "CR-001")
+
+        report = _report(result)
+        assert result.exit_code == 0 and report["outcome"] == "ok", result.stderr
+        assert any(w.startswith("CR-001: the run was not recorded in ai_runs: ") for w in report["warnings"]), report["warnings"]
+        assert "ai_runs" not in json.loads(_run("item", "get", "CR-001").stdout)
+
+    @pytest.mark.dhf_testing("T7")
+    def test_the_change_request_specification_lists_the_runs(self, project: Path, tmp_path: Path) -> None:
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        assert _run("build", "plan", "--cr", "CR-001").exit_code == 0
+
+        out = project / "specs"
+        open_store(project / "DHF").render_spec("CR", "html", out, "0.0.1")
+
+        text = next(out.glob("*.html")).read_text()
+        assert "AI Runs</h4>" in text and "<td>plan</td>" in text and "SRS-002" in text

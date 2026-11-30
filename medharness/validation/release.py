@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
+from contextlib import contextmanager
 from importlib import metadata
 from pathlib import Path
 
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import edit, git, item_path, junit, scaffolded, starter, verify_the_starter
+from medharness.validation.project import commit_base, edit, git, item_path, junit, scaffolded, starter, verify_the_starter
 
 CLOSED = {"status": "completed", "implementation_notes": "Scale the dose by the calibration factor.",
           "affected_risk_items": [], "affected_items": ["SRS-001"]}
@@ -345,6 +347,124 @@ def bom_lists_soup_and_packages(root: Path) -> None:
           f"manifest_packages: {bom['manifest_packages']}")
 
 
+def _baseline(root: Path) -> dict:
+    return json.loads((root / "out" / "1.0.0" / "release-baseline.json").read_text(encoding="utf-8"))
+
+
+def _index_rows(out: Path) -> list[str]:
+    return [line.split("`")[1] for line in (out / "README.md").read_text(encoding="utf-8").splitlines()
+            if line.startswith("| `")]
+
+
+def bundle_has_an_index(root: Path) -> None:
+    commit_base(root)
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    _released(root)
+    out = root / "out" / "1.0.0"
+    text = (out / "README.md").read_text(encoding="utf-8")
+    for expected in ("# Release 1.0.0", f"Commit: {head}", "Verdict: Passed.", f"MedHarness: {metadata.version('medharness')}"):
+        check(expected in text, f"README.md lacks {expected!r}:\n{text[:500]}")
+    rows = _index_rows(out)
+    check("specifications/" in rows and "evidence-manifest.json" in rows and "RELEASE-REFUSED.txt" not in rows,
+          f"the index lists {rows}")
+    manifest = json.loads((out / "evidence-manifest.json").read_text(encoding="utf-8"))
+    hashes = {f["path"]: f["sha256"] for f in manifest["files"]}
+    check(hashes.get("README.md") == hashlib.sha256((out / "README.md").read_bytes()).hexdigest(),
+          "the manifest does not hash README.md")
+    edit(root, "CR-001", status="design")
+    _refused(root, args=("--cr", "CR-001"))
+    text = (out / "README.md").read_text(encoding="utf-8")
+    check("Verdict: Refused." in text and "`RELEASE-REFUSED.txt`" in text and "RELEASE-REFUSED.txt" in _index_rows(out),
+          f"the index of a refused bundle does not say so:\n{text[:600]}")
+
+
+def every_file_of_the_bundle_is_described(root: Path) -> None:
+    out = root / "out" / "1.0.0"
+    _released(root)
+    edit(root, "CR-001", status="design")
+    _refused(root, args=("--cr", "CR-001"))
+    for state in ("refused", "passed"):
+        names = {p.name + ("/" if p.is_dir() else "") for p in out.iterdir()} - {"README.md"}
+        undescribed = names - set(_index_rows(out))
+        check(not undescribed, f"the bundle of a {state} release has files no row of the index describes: {sorted(undescribed)}")
+        edit(root, "CR-001", **CLOSED)
+        _released(root)
+
+
+# --- SRS-078: the evidence is of the commit it names ---------------------------------------------
+
+def dirty_tree_blocks_the_written_release(root: Path) -> None:
+    commit_base(root)
+    edit(root, "SRS-001", content="Changed after the commit.")
+    report = _refused(root, "branch: uncommitted changes, so the evidence would not be of commit", args=("--write",))
+    check(any("SRS-001.yaml" in e for e in report["errors"]), f"the changed file is not named: {report['errors']}")
+    _nothing_recorded(root)
+    git(root, "checkout", "--", ".")
+    (root / "DHF" / "notes.txt").write_text("not committed\n", encoding="utf-8")
+    _refused(root, "notes.txt", args=("--write",))
+    _nothing_recorded(root)
+    (root / "DHF" / "notes.txt").unlink()
+    check(_released(root, "--write")["rel_id"], "a clean tree did not record the release")
+
+
+def what_the_release_itself_writes_is_not_dirt(root: Path) -> None:
+    commit_base(root)
+    (root / "scratch.txt").write_text("not the DHF\n", encoding="utf-8")
+    _released(root)
+    report = _released(root)
+    check(_baseline(root)["tree_clean"] is True and not any(w.startswith("branch:") for w in report["warnings"]),
+          f"untracked files outside the DHF, and the bundle of the first run, counted: {report['warnings']}")
+
+
+def dry_run_on_a_dirty_tree_warns(root: Path) -> None:
+    commit_base(root)
+    report = _released(root)
+    check(_baseline(root)["tree_clean"] is True and not any(w.startswith("branch:") for w in report["warnings"]),
+          f"a clean tree: tree_clean {_baseline(root)['tree_clean']}, warnings {report['warnings']}")
+    edit(root, "SRS-001", content="Changed after the commit.")
+    report = _released(root)
+    check(any(w.startswith("branch: uncommitted changes, so this evidence is not of commit") for w in report["warnings"]),
+          f"a dirty dry run does not warn: {report['warnings']}")
+    check(_baseline(root)["tree_clean"] is False, f"tree_clean is {_baseline(root)['tree_clean']!r}")
+
+
+def outside_a_repository_the_tree_is_unknown(root: Path) -> None:
+    report = _released(root)
+    check(any(w.startswith("branch: not a git repository") for w in report["warnings"]), f"warnings: {report['warnings']}")
+    check(_baseline(root)["tree_clean"] is None, f"tree_clean is {_baseline(root)['tree_clean']!r}")
+
+
+@contextmanager
+def _tag_event(ref: str):
+    saved = {k: os.environ.get(k) for k in ("GITHUB_REF_TYPE", "GITHUB_REF")}
+    os.environ.update(GITHUB_REF_TYPE="tag", GITHUB_REF=ref)
+    try:
+        yield
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def tag_event_warns_when_head_is_not_the_tag(root: Path) -> None:
+    commit_base(root)
+    git(root, "tag", "-a", "v1.0.0", "-m", "release")
+    edit(root, "SRS-001", content="Changed after the tag.")
+    git(root, "commit", "-qam", "after the tag")
+    with _tag_event("refs/tags/v1.0.0"):
+        report = _released(root)
+        check(any(w.startswith("branch: HEAD is ") and "tag v1.0.0 points at" in w for w in report["warnings"]),
+              f"warnings: {report['warnings']}")
+        git(root, "checkout", "-q", "v1.0.0")
+        check(not any("points at" in w for w in _released(root)["warnings"]), "HEAD at the tag still warns")
+    with _tag_event("refs/tags/v9.9.9"):
+        check(any("v9.9.9 points at could not be read" in w for w in _released(root)["warnings"]),
+              "an unreadable tag is not named")
+    check(not any("points at" in w for w in _released(root)["warnings"]), "a run outside a tag event warns about a tag")
+
+
 CASES = [
     Case("dangling_link_blocks_the_release", "SRS-043", ("T1",), releasable, dangling_link_blocks_the_release, tools=()),
     Case("placeholder_starter_cannot_be_released", "SRS-043", ("T2",), placeholder_starter,
@@ -377,6 +497,15 @@ CASES = [
     Case("baseline_names_the_build", "SRS-048", ("T4",), releasable, baseline_names_the_build, tools=("git",)),
     Case("refused_bundle_says_so", "SRS-048", ("T5",), releasable, refused_bundle_says_so, tools=()),
     Case("bundle_names_no_absolute_path", "SRS-048", ("T6",), releasable, bundle_names_no_absolute_path, tools=()),
+    Case("bundle_has_an_index", "SRS-048", ("T7",), releasable, bundle_has_an_index, tools=("git",)),
+    Case("every_file_of_the_bundle_is_described", "SRS-048", ("T8",), releasable, every_file_of_the_bundle_is_described,
+         tools=()),
+    Case("dirty_tree_blocks_the_written_release", "SRS-078", ("T1",), releasable, dirty_tree_blocks_the_written_release),
+    Case("what_the_release_itself_writes_is_not_dirt", "SRS-078", ("T2",), releasable, what_the_release_itself_writes_is_not_dirt),
+    Case("dry_run_on_a_dirty_tree_warns", "SRS-078", ("T3",), releasable, dry_run_on_a_dirty_tree_warns),
+    Case("outside_a_repository_the_tree_is_unknown", "SRS-078", ("T4",), releasable,
+         outside_a_repository_the_tree_is_unknown, tools=()),
+    Case("tag_event_warns_when_head_is_not_the_tag", "SRS-078", ("T5",), releasable, tag_event_warns_when_head_is_not_the_tag),
     Case("manifest_hashes_everything_but_releases", "SRS-049", ("T1",), releasable,
          manifest_hashes_everything_but_releases, tools=()),
     Case("manifest_without_approvers", "SRS-049", ("T2",), releasable, manifest_without_approvers, tools=()),

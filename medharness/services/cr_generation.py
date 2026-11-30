@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
+from dhfkit.exceptions import ValidationError
 from dhfkit.store import open_store
 from medharness.services import checks as check_runner
 from medharness.services import design_validation, git
@@ -91,6 +93,28 @@ def _written_outside_the_design(run: Run, dhf_path: Path) -> list[str]:
         path for path in git.dirty_paths(run.repo_root) - run.dirty_before
         if not path.startswith((f"{dhf}/", "docs/reviews/"))
     )
+
+
+def _record_ai_run(run: Run, stage: str, changed: dict[str, list[str]] | None) -> None:
+    """Append what the run drafted to the CR's `ai_runs`. A run that changed nothing leaves no entry."""
+    names = None if changed is None else sorted({n for found in changed.values() for n in found})
+    if names == []:
+        return
+    cr_id = run.cr_id
+    try:
+        if names is None:
+            raise ValueError("the changes are unknown.")
+        store = open_store(run.dhf_path)
+        cr = store.get_item(cr_id)
+        if cr is None:
+            raise ValueError("it is not in the DHF.")
+        entry: dict = {"stage": stage, "date": datetime.now(timezone.utc).date().isoformat(),
+                       "model": run.models, "changed": names}
+        if run.pr_number:
+            entry["pr"] = run.pr_number
+        store.update_item(cr_id, {"ai_runs": [*(cr.get("ai_runs") or []), entry]})
+    except (OSError, ValidationError, ValueError) as exc:
+        run.warnings.append(_warning("ai_run_not_recorded", f"{cr_id}: the run was not recorded in ai_runs: {exc}"))
 
 
 def _stopped(run: Run, stage: str, artifacts: dict, errors: list[dict] | None = None,
@@ -240,6 +264,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
         if not_recorded:
             run.warnings.append(_warning("affected_items_not_recorded", not_recorded))
         run.steps.append(_step("record_design_impact", "warning" if not_recorded else "ok"))
+    _record_ai_run(run, "plan", items_changed)
 
     if run.session_id and pr_number:
         put_session(pr_number, run.session_id)
@@ -372,14 +397,6 @@ def generate_code(
     else:
         if not_recorded := _record_design_impact_in_cr(cr_id, dhf_path, items_changed):
             run.warnings.append(_warning("affected_items_not_recorded", not_recorded))
-    errors: list[dict] = [
-        {"field": "check", "issue": f"check: `{c['command']}` exited {c['exit_code']} after {_MAX_CHECK_FIX_CYCLES} "
-                                   f"fix attempts:\n{c['output'][-1000:]}",
-         "fix": "Make the check pass in the working tree, then run `build code` again; nothing was pushed."}
-        for c in check_results if not c["passed"]
-    ]
-    if pr_number and not errors:
-        _push_to_pr(run.repo_root, pr_number, f"feat({cr_id}): build code", errors)
     try:
         files_changed = git.collect_path_changes(run.repo_root, since_ref, *_code_paths(dhf_path, run.repo_root))
     except git.DiffUnavailable as exc:
@@ -388,7 +405,15 @@ def generate_code(
             "diff_unavailable",
             f"diff: could not diff against {since_ref} ({exc}); files_changed is unknown, not empty.",
         ))
-
+    _record_ai_run(run, "code", files_changed)
+    errors: list[dict] = [
+        {"field": "check", "issue": f"check: `{c['command']}` exited {c['exit_code']} after {_MAX_CHECK_FIX_CYCLES} "
+                                   f"fix attempts:\n{c['output'][-1000:]}",
+         "fix": "Make the check pass in the working tree, then run `build code` again; nothing was pushed."}
+        for c in check_results if not c["passed"]
+    ]
+    if pr_number and not errors:
+        _push_to_pr(run.repo_root, pr_number, f"feat({cr_id}): build code", errors)
     result = run.respond("develop", {"files_changed": files_changed}, errors)
     result["code_review"] = _build_review_result(code_review_log)
     if checks:

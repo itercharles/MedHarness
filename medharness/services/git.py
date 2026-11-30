@@ -103,6 +103,54 @@ def dirty_paths(repo_root: Path) -> set[str]:
     return paths
 
 
+def commit_of(repo_root: Path, ref: str) -> str | None:
+    """The commit *ref* names, peeling an annotated tag; None when it names none."""
+    try:
+        done = subprocess.run(["git", "rev-list", "-n", "1", ref], capture_output=True,
+                              text=True, cwd=str(repo_root), check=False)
+    except FileNotFoundError:
+        return None
+    return done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
+
+
+def uncommitted(repo_root: Path, untracked_under: Path, ignore: list[Path]) -> list[str] | None:
+    """Paths where the tree's content is not HEAD's: tracked files that differ, and untracked ones under *untracked_under*.
+
+    Paths under any of *ignore* are left out. None outside a repository or without git.
+    """
+    def run(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], capture_output=True, text=True, cwd=str(repo_root), check=False)
+
+    try:
+        top = run("rev-parse", "--show-toplevel")
+        status = run("-c", "core.quotePath=false", "status", "--porcelain", "-z", "--untracked-files=all")
+    except FileNotFoundError:
+        return None
+    if top.returncode != 0 or status.returncode != 0:
+        return None
+    root = Path(top.stdout.strip())
+    skipped = [p.resolve() for p in ignore]
+    watched = untracked_under.resolve()
+    entries = status.stdout.split("\0")
+    changed: list[str] = []
+    index = 0
+    while index < len(entries) and entries[index]:
+        code, path = entries[index][:2], entries[index][3:]
+        paths = [path]
+        if code[0] in "RC":
+            index += 1
+            paths.append(entries[index])
+        index += 1
+        for each in paths:
+            absolute = (root / each).resolve()
+            if any(absolute == s or s in absolute.parents for s in skipped):
+                continue
+            if code == "??" and watched not in absolute.parents:
+                continue
+            changed.append(each)
+    return sorted(changed)
+
+
 def uncommit_since(repo_root: Path, start: str | None) -> list[str]:
     """Undo commits made after ``start``, keeping their changes staged.
 
