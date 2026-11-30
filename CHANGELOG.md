@@ -9,6 +9,12 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.95.3] — 2026-11-30
+
+### Fixed
+- **Every `verify` command ends on its verdict.** `verify tests` with no `--junit` ended on "Test coverage gaps found.", the wrong cause; `verify dhf` and `verify soup` ended on a fixed phrase, and a failing `verify impact` on its last finding. Each now prints its summary as the last line of stderr and exits 1 on failure.
+- **`verify approval --help` no longer says it does nothing without `approvers.yaml`.** It fails, as the paragraph above it says.
+
 ## [0.95.2] — 2026-11-30
 
 ### Fixed
