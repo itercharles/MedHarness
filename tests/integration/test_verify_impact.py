@@ -244,7 +244,18 @@ def test_a_listed_item_the_branch_leaves_alone_fails(repo: Path) -> None:
     _edit(repo, "CR-001.yaml", affected_items=["SYS-001", "SRS-001"])
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert any("SRS-001" in e and "does not change them" in e for e in _branch_errors(answer)), answer["errors"]
+    assert any(e.startswith("CR-001: lists SRS-001 in affected_items, but the branch does not change it since")
+               for e in _branch_errors(answer)), answer["errors"]
+
+
+@pytest.mark.dhf_links("SRS-031")
+@pytest.mark.dhf_testing("T1")
+def test_several_listed_items_the_branch_leaves_alone_are_named_together(repo: Path) -> None:
+    _edit(repo, "CR-001.yaml", affected_items=["SYS-001", "SRS-001", "SWDD-001"])
+    result, answer = _impact(repo)
+    assert result.exit_code == 1
+    assert any("SRS-001, SWDD-001 in affected_items, but the branch does not change them since" in e
+               for e in _branch_errors(answer)), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-031")
