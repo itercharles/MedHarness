@@ -54,6 +54,7 @@ def test_an_approval_without_its_signature_counts_for_nothing(project: Project) 
     answer = project.verify("--release", "1.0.0")
 
     assert any("no signature file" in e for e in answer["errors"])
+    assert all(e.count("counts for nothing") <= 1 for e in answer["errors"])
     assert _srs_is_unsigned(answer)
 
 

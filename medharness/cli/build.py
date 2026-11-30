@@ -10,6 +10,7 @@ from pathlib import Path
 
 import click
 
+from dhfkit.approvers import approvers_path
 from dhfkit.store import open_store
 from medharness.cli.options import collect_junit_paths, junit_option
 from medharness.cli.output import details, emit
@@ -236,7 +237,9 @@ def register(main):
         With --write, and only if all of that passed, records the REL item and writes
         `DHF/releases/VERSION/manifest.yaml`, the item hashes each specification consists of and
         what `item approve --release` signs, and `changes.md`, what changed in each since the
-        previous release (the one with the next lower version number).
+        previous release (the one with the next lower version number). Run again for the same
+        version, while its REL item is still in its first state, it rewrites that REL and the
+        manifest; once the REL has moved on, the version is taken.
         """
         from medharness.services.release import build_release
 
@@ -258,6 +261,9 @@ def register(main):
             click.echo(f"WARN [release] {warning}", err=True)
         for err in result["errors"]:
             click.echo(f"FAIL [release] {err}", err=True)
+        if result["rel_id"] and approvers_path(ctx.obj["dhf"]).is_file():
+            click.echo(f"Next: commit the REL item and DHF/releases/{version}/, then each signer runs "
+                       f"`medharness item approve --release {version} --key <KEY>`.", err=True)
         click.echo(summary, err=True)
         if result["errors"]:
             sys.exit(1)

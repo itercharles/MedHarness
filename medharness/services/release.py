@@ -22,6 +22,7 @@ from typing import Any, Optional
 import click
 
 from dhfkit.approvers import approvers_path
+from dhfkit.lifecycle import get_initial_state
 from dhfkit.store import open_store
 from medharness.services import bundle_index, git
 from medharness.services.approval import ApprovalError
@@ -306,18 +307,22 @@ def _copy_test_results(junit_paths: list[Path], out_dir: Path) -> list[str]:
 
     Returns their paths relative to *out_dir*, which is what the evidence summary names.
     """
-    copied: list[str] = []
+    read: list[tuple[Path, bytes]] = []
     for index, given in enumerate(junit_paths):
         source = Path(given)
         pairs = ([(f, Path(source.name) / f.relative_to(source)) for f in sorted(source.rglob("*.xml"))]
                  if source.is_dir() else [(source, Path(source.name))])
-        for file, relative in pairs:
-            target = out_dir / "test-results" / relative
-            if target.exists():
-                target = target.with_name(f"{index}_{target.name}")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(file, target)
-            copied.append(str(target.relative_to(out_dir)))
+        taken = {r for r, _ in read}
+        read += [(r.with_name(f"{index}_{r.name}") if r in taken else r, f.read_bytes()) for f, r in pairs]
+    # Read before clearing: a previous run's copies would be hashed as this run's evidence,
+    # and --junit may point into this very folder.
+    shutil.rmtree(out_dir / "test-results", ignore_errors=True)
+    copied: list[str] = []
+    for relative, data in read:
+        target = out_dir / "test-results" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        copied.append(str(target.relative_to(out_dir)))
     return copied
 
 
@@ -430,14 +435,20 @@ def build_evidence_bundle(
 # Baseline, BOM, release notes and the REL record
 # ---------------------------------------------------------------------------
 
-def _auto_collect_crs(dhf: Path) -> list[str]:
-    """Return IDs of completed CRs not already referenced in a REL item."""
+def _recorded(dhf: Path, version: str) -> Optional[dict]:
+    """The REL item already recorded for *version*, if any."""
+    return next((i for i in open_store(dhf).list_items()
+                 if i.get("type") == "REL" and str(i.get("version")) == version), None)
+
+
+def _auto_collect_crs(dhf: Path, version: Optional[str] = None) -> list[str]:
+    """Completed CRs no other release's REL item includes; a rerun of *version* collects its own again."""
     released_crs: set[str] = set()
     completed_unreleased: list[str] = []
 
     for item in open_store(dhf).list_items():
         item_type = item.get("type")
-        if item_type == "REL":
+        if item_type == "REL" and str(item.get("version")) != version:
             for cr_id in item.get("included_items") or []:
                 released_crs.add(cr_id)
         elif item_type == "CR":
@@ -555,7 +566,7 @@ def build_release_baseline(
 
     # Auto-collect CRs if none provided
     if not cr_ids:
-        cr_ids = _auto_collect_crs(dhf)
+        cr_ids = _auto_collect_crs(dhf, version)
 
     # Gate: all CRs must be completed
     gate_violations = unreleasable_crs(dhf, cr_ids)
@@ -663,18 +674,31 @@ def build_release_baseline(
     }
 
 
-def record_release(dhf: Path, baseline: dict) -> str:
-    """Create the REL item for a baseline that passed. Returns its ID."""
-    item = open_store(dhf).create_item({
-        "type": "REL",
-        "version": baseline["version"],
+def record_release(dhf: Path, baseline: dict, existing: Optional[dict] = None) -> str:
+    """Create the REL item for a baseline that passed, or rewrite *existing*, the draft of a rerun. Returns its ID."""
+    fields = {
         "included_items": baseline["cr_ids"],
         # §9.7: the anomalies this release ships with, carried on the record
         # rather than only in the generated artifact.
         "known_anomalies": baseline["known_anomalies"],
         "release_notes": baseline["release_notes"],
-    })
-    return item["id"]
+    }
+    store = open_store(dhf)
+    if existing is not None:
+        store.update_item(existing["id"], fields)
+        return existing["id"]
+    return store.create_item({"type": "REL", "version": baseline["version"], **fields})["id"]
+
+
+def _rerun_errors(dhf: Path, version: str, existing: Optional[dict]) -> list[str]:
+    """A REL past its first state is a release that happened: it is not rebuilt under the same version."""
+    if existing is None:
+        return []
+    initial = get_initial_state(open_store(dhf).config, "REL")
+    if existing.get("status") == initial:
+        return []
+    return [f"items: release {version} is already recorded as {existing['id']}, which is '{existing.get('status')}', "
+            f"not '{initial}'; a release that moved on is not rebuilt. Release the change as a new version."]
 
 
 _SHOWN = 5
@@ -735,6 +759,9 @@ def build_release(
     # would otherwise ship on no test evidence at all.
     tests = ci_test_coverage_gate(dhf, list(junit_paths), strict=True)
     tree_clean, tree_errors, tree_warnings = _provenance_findings(dhf, out_dir, list(junit_paths), write)
+    existing = _recorded(dhf, version)
+    if write:
+        tree_errors += _rerun_errors(dhf, version, existing)
     baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir, tree_clean)
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
     errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + tree_errors
@@ -747,7 +774,7 @@ def build_release(
     rel_id: Optional[str] = None
     if write and not errors:
         try:
-            rel_id = record_release(dhf, baseline)
+            rel_id = record_release(dhf, baseline, existing)
         except Exception as exc:  # noqa: BLE001
             # The artifacts are written; a REL the store refused is reported,
             # not raised, so the run still says what it produced.

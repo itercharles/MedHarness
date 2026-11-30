@@ -113,7 +113,7 @@ def check_signature(record: dict, path: Path, roster: Roster) -> tuple[Approver 
         return approver, f"{uid} names {record.get('signer')!r} as signer, but its key belongs to {approver.name}"
     sig = path.with_name(path.name + ".sig")
     if not sig.is_file():
-        return approver, f"{uid} has no signature file ({sig.name}); it counts for nothing until it is signed"
+        return approver, f"{uid} has no signature file ({sig.name})"
     with tempfile.TemporaryDirectory() as tmp:
         allowed = Path(tmp) / "allowed_signers"
         # OpenSSH rejects a `no-touch-required` option in allowed_signers, so presence is reported, not configured.

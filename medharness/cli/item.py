@@ -213,9 +213,9 @@ def register(main):
             for doc in plan.documents:
                 click.echo(f"  {doc['id']}", err=True)
                 for line in approve.describe(dhf_path, plan, doc["id"]).splitlines():
-                    click.echo(f"    {line}", err=True)
-            if not yes:
-                click.confirm("Sign?", abort=True, err=True)
+                    click.echo(f"    {line}" if line.strip() else "", err=True)
+            if not yes and not click.confirm("Sign?", err=True):
+                raise click.ClickException("Not signed: nothing was recorded.")
             created = approve.sign(dhf_path, key_path, plan)
         except (ApprovalError, DHFDataError) as e:
             raise click.ClickException(str(e)) from e

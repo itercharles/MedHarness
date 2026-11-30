@@ -64,9 +64,10 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
 
     summary = f"{len(standing.approvals)} valid approval record(s) in the log"
     if release is not None:
-        release_errors, signed, needed = _release(standing, dhf_path, release)
-        errors += release_errors
-        summary = f"release {release}: {signed} of {needed} signature(s) in place"
+        release_errors, stale, signed, needed = _release(standing, dhf_path, release)
+        errors += release_errors + stale
+        summary = (f"release {release}: {len(stale)} item(s) edited since the manifest was written, so no signature "
+                   f"covers what ships" if stale else f"release {release}: {signed} of {needed} signature(s) in place")
     return gate_result(GATE, not errors, summary, errors=errors, warnings=warnings)
 
 
@@ -75,11 +76,11 @@ def covering(approvals: list[Approval], version: str, doc_id: str, hash_: str, r
     return [a for a in approvals if a.release == version and a.hashes.get(doc_id) == hash_ and set(a.roles) & set(roles)]
 
 
-def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str], int, int]:
-    """Findings for a release, and how many of its signatures stand: each manifest document by its role, then the release."""
+def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str], list[str], int, int]:
+    """Missing signatures, items edited since the manifest, and how many signatures stand of how many needed."""
     manifest, problem = load_manifest(dhf_path, version)
     if manifest is None:
-        return [problem], 0, 0
+        return [problem], [], 0, 0
     config = standing.store.config
     wanted = [(code, entry["hash"]) for code, entry in manifest["documents"].items() if roles_for(config, code)]
     wanted.append((RELEASE_ID, content_hash(manifest_path(dhf_path, version))))
@@ -96,7 +97,7 @@ def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str
             f"content. It needs one from {' or '.join(roles)}: {', '.join(names) if names else 'no one on approvers.yaml holds it yet'}. "
             f"They run `medharness item approve --release {version} --key <KEY>`.")
     items = documented(standing.store.list_items(), config)
-    return errors + drift(manifest, dhf_path, items), signed, len(wanted)
+    return errors, drift(manifest, dhf_path, items), signed, len(wanted)
 
 
 def _existed_at(repo_root: Path, since_ref: str, rel_path: str) -> bool:

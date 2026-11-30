@@ -94,8 +94,24 @@ def describe(dhf_path: Path, plan: Plan, doc_id: str) -> str:
     if doc_id == APPROVERS_ID:
         return "the approvers list as it is now"
     if doc_id == RELEASE_ID:
-        return f"the release manifest of {plan.release}, and with it every document in it"
+        return _release_state(dhf_path, plan)
     return changes_for(dhf_path, plan.release, doc_id) or "no change report for this document"
+
+
+def _release_state(dhf_path: Path, plan: Plan) -> str:
+    """The release manifest, and how each of its documents stands: what signing the release vouches for."""
+    from medharness.services.verify_approval import covering  # noqa: PLC0415
+
+    manifest, _ = load_manifest(dhf_path, plan.release)
+    config = plan.standing.store.config
+    lines = [f"the release manifest of {plan.release}, and with it every document in it:"]
+    for code, entry in manifest["documents"].items():
+        roles = roles_for(config, code)
+        signers = sorted({a.approver.name for a in covering(plan.standing.approvals, plan.release, code, entry["hash"], roles)})
+        state = ("needs no signature" if not roles else f"signed by {', '.join(signers)}" if signers
+                 else f"not signed yet ({' or '.join(roles)})")
+        lines.append(f"- {code}: {state}")
+    return "\n".join(lines)
 
 
 STATEMENT = "I have reviewed the changes to these documents and approve them for release."

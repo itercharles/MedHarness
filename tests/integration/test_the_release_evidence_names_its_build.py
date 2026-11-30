@@ -121,3 +121,27 @@ def test_every_row_of_the_table_describes_a_distinct_name() -> None:
     assert len({r.pattern for r in RECORDS}) == len(RECORDS)
     assert all(describe(r.pattern.replace("*", "html")) is r for r in RECORDS)
     assert describe("README.md") is None and describe("surprise.bin") is None
+
+
+def test_a_rerun_into_the_same_folder_carries_no_test_result_of_the_run_before(project: Path) -> None:
+    stale = project / "out" / "test-results" / "old-junit.xml"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("<testsuite/>")
+
+    out = _release(project)
+
+    manifest = json.loads((out / "evidence-manifest.json").read_text())
+    assert not stale.exists()
+    assert [f["path"] for f in manifest["files"] if f["path"].startswith("test-results/")] == ["test-results/junit.xml"]
+
+
+def test_test_results_given_from_inside_the_bundle_folder_are_kept(project: Path) -> None:
+    inside = project / "out" / "test-results" / "junit.xml"
+    inside.parent.mkdir(parents=True)
+    inside.write_bytes((project / "results" / "junit.xml").read_bytes())
+
+    code, report, _ = invoke(project, "build", "release", "--release", "1.0.0", "--out-dir", str(project / "out"),
+                             "--junit", str(inside))
+
+    assert code == 0, report.get("errors")
+    assert inside.read_bytes() == (project / "results" / "junit.xml").read_bytes()
