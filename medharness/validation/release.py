@@ -238,6 +238,32 @@ def failing_release_writes_its_evidence(root: Path) -> None:
           f"no specification in {report['files']}")
 
 
+def refused_bundle_says_so(root: Path) -> None:
+    edit(root, "CR-001", status="design")
+    report = _refused(root, args=("--cr", "CR-001"))
+    out = root / "out" / "1.0.0"
+    summary = json.loads((out / "evidence-summary.json").read_text(encoding="utf-8"))
+    check(summary["passed"] is False and summary["errors"] == report["errors"],
+          f"the summary of a refused release says passed={summary['passed']}, errors={summary['errors']}")
+    check("RELEASE-REFUSED.txt" in report["files"], f"no RELEASE-REFUSED.txt in {report['files']}")
+    check(all(e in (out / "RELEASE-REFUSED.txt").read_text(encoding="utf-8") for e in report["errors"]),
+          "RELEASE-REFUSED.txt does not list every error")
+    edit(root, "CR-001", **CLOSED)
+    released = _released(root)
+    summary = json.loads((out / "evidence-summary.json").read_text(encoding="utf-8"))
+    check(summary["passed"] is True and summary["errors"] == [], f"the summary of a release says {summary['passed']}")
+    check(not (out / "RELEASE-REFUSED.txt").exists() and "RELEASE-REFUSED.txt" not in released["files"],
+          "a release that passed on a rerun still carries RELEASE-REFUSED.txt")
+
+
+def bundle_names_no_absolute_path(root: Path) -> None:
+    _released(root)
+    out = root / "out" / "1.0.0"
+    for name in ("evidence-summary.json", "evidence-manifest.json"):
+        text = (out / name).read_text(encoding="utf-8")
+        check(str(root.resolve()) not in text and str(root) not in text, f"{name} names a path on this machine")
+
+
 def manifest_hashes_the_test_results(root: Path) -> None:
     _released(root)
     out = root / "out" / "1.0.0"
@@ -349,6 +375,8 @@ CASES = [
     Case("failing_release_writes_its_evidence", "SRS-048", ("T2",), releasable, failing_release_writes_its_evidence, tools=()),
     Case("manifest_hashes_the_test_results", "SRS-048", ("T3",), releasable, manifest_hashes_the_test_results, tools=()),
     Case("baseline_names_the_build", "SRS-048", ("T4",), releasable, baseline_names_the_build, tools=("git",)),
+    Case("refused_bundle_says_so", "SRS-048", ("T5",), releasable, refused_bundle_says_so, tools=()),
+    Case("bundle_names_no_absolute_path", "SRS-048", ("T6",), releasable, bundle_names_no_absolute_path, tools=()),
     Case("manifest_hashes_everything_but_releases", "SRS-049", ("T1",), releasable,
          manifest_hashes_everything_but_releases, tools=()),
     Case("manifest_without_approvers", "SRS-049", ("T2",), releasable, manifest_without_approvers, tools=()),

@@ -320,6 +320,20 @@ def _copy_test_results(junit_paths: list[Path], out_dir: Path) -> list[str]:
     return copied
 
 
+def _inside(node: Any, out_dir: Path) -> Any:
+    """*node* with each path under *out_dir* made relative to it: the bundle is handed to people who do not have the machine."""
+    if isinstance(node, dict):
+        return {k: _inside(v, out_dir) for k, v in node.items() if k != "out_dir"}
+    if isinstance(node, list):
+        return [_inside(v, out_dir) for v in node]
+    if isinstance(node, str) and Path(node).is_absolute():
+        try:
+            return Path(node).resolve().relative_to(out_dir.resolve()).as_posix()
+        except ValueError:
+            return Path(node).name
+    return node
+
+
 def build_evidence_bundle(
     dhf_path: Path,
     out_dir: Path,
@@ -327,13 +341,15 @@ def build_evidence_bundle(
     version: str,
     junit_paths: list[Path] = (),
     doc_format: str = "html",
-    gate: dict,
+    checks: dict[str, dict],
+    errors: list[str],
+    warnings: list[str],
 ) -> dict[str, Any]:
     """Write the specifications, traceability and test evidence, then a manifest.
 
-    Records the gate it is given rather than running its own. The manifest
-    hashes every file in ``out_dir``, so whatever was written there before this
-    runs is covered too. Returns the manifest, and the specifications it rendered.
+    Records the verdict it is given rather than reaching its own, so a refused release's bundle says it
+    was refused. The manifest hashes every file in ``out_dir``, so whatever was written there before
+    this runs is covered too. Returns the manifest, and the specifications it rendered.
     """
     adapter = open_store(dhf_path)
 
@@ -347,16 +363,25 @@ def build_evidence_bundle(
     artifacts["junit_files"] = _copy_test_results(junit_paths, out_dir)
 
     provenance = {
+        "version": version,
         "commit_sha": git.head(dhf_path.resolve().parent) or "",
-        "dhf_root": str(dhf_path),
+        "dhf_root": dhf_path.name,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "gate_passed": gate["passed"],
+        "passed": not errors,
     }
     (out_dir / "evidence-summary.json").write_text(
-        json.dumps({**provenance, "gate": gate, "artifacts": artifacts},
+        json.dumps({**provenance, "errors": errors, "warnings": warnings,
+                    "checks": {name: {"passed": c["passed"], "summary": c["summary"]} for name, c in checks.items()},
+                    "artifacts": _inside(artifacts, out_dir)},
                    indent=2, default=str) + "\n",
         encoding="utf-8",
     )
+    refused = out_dir / "RELEASE-REFUSED.txt"
+    if errors:
+        refused.write_text(f"Release {version} was refused. This bundle is evidence of the refusal, not of a release.\n\n"
+                           + "".join(f"- {e}\n" for e in errors), encoding="utf-8")
+    else:
+        refused.unlink(missing_ok=True)
 
     files: list[dict] = []
     for candidate in sorted(out_dir.rglob("*")):
@@ -653,15 +678,14 @@ def build_release(
     # would otherwise ship on no test evidence at all.
     tests = ci_test_coverage_gate(dhf, list(junit_paths), strict=True)
     baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir)
-    # Last, so its manifest hashes the baseline's files as well as its own.
-    manifest = build_evidence_bundle(
-        dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,
-        gate=gate,
-    )
-
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
     errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors
     warnings = list(baseline.get("warnings", [])) + closure_warnings
+    # Last, so its manifest hashes the baseline's files as well as its own.
+    manifest = build_evidence_bundle(
+        dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,
+        checks={"verify dhf": gate, "verify tests": tests}, errors=list(errors), warnings=list(warnings),
+    )
     rel_id: Optional[str] = None
     if write and not errors:
         try:

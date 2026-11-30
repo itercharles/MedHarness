@@ -13,7 +13,7 @@ Every software change leaves its design-control record in the same review as the
 | Specifications: customer and software requirements, architecture, design, risk, risk controls | `specifications/` | Software requirements; architecture and detailed design |
 | Plans kept in the DHF | `plans/` | The activity each plan describes |
 | Traceability reports, one per configured chain (for example requirement to test, risk to control) | `traceability/` | Traceability of risk control measures; verification |
-| Test evidence: the test results the release was judged on, and the pass/fail summary | `test-results/`, `evidence-summary.json` | Verification |
+| Test evidence: the test results the release was judged on, and the verdict: passed or refused, with every error | `test-results/`, `evidence-summary.json`, and `RELEASE-REFUSED.txt` when it was refused | Verification |
 | Change request specification and release baseline (included CRs, commit, tool version, release notes) | `specifications/`, `release-baseline.json` | Change control; configuration management |
 | Software bill of materials, and the same in CycloneDX format | `software-bom.json`, `sbom.cdx.json` | SOUP (§8.1.2); configuration management |
 | Known anomalies, each with the reason it ships open | `release-baseline.json` | Problem resolution (§9.7) |
