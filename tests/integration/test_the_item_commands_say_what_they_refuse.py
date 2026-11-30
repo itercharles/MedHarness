@@ -114,3 +114,11 @@ def test_verify_tests_without_junit_fails_unless_a_cr_needs_no_evidence(project:
 
     assert result.exit_code == 1
     assert "junit: no JUnit files found — pass --junit." in result.stderr
+
+
+def test_a_transition_the_lifecycle_does_not_have_names_the_ones_it_does(project: Path) -> None:
+    before = _snapshot(project)
+    r = _run("item", "transition", "CR-001", "develop")
+    assert r.exit_code == 1 and r.stdout == ""
+    assert "not allowed from state 'new'; it can move to: design, rejected, cancelled." in r.stderr
+    assert _snapshot(project) == before

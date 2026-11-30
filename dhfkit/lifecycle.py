@@ -215,7 +215,9 @@ def execute_transition(
     transition = next((t for t in available if t["to_state"] == to_state), None)
     if transition is None:
         raise ValueError(
-            f"Transition to '{to_state}' is not allowed from state '{item.get('status')}'."
+            f"Transition to '{to_state}' is not allowed from state '{item.get('status')}'; "
+            + (f"it can move to: {', '.join(t['to_state'] for t in available)}." if available
+               else "it can move to no other state.")
         )
     if not transition["can_transition"]:
         unmet = unmet_criteria(config, item, to_state, listed_in)
