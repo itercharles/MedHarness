@@ -9,7 +9,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
-## [Unreleased]
+## [0.95.0] — 2026-11-30
 
 What a release bundle can prove, and how an auditor reads it: audit findings M3, M4 and M6 of the mock audit (`docs/reviews/2026-11-30-m3-m6-audit-findings-design.md`).
 
