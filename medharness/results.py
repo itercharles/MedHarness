@@ -67,7 +67,7 @@ class StageReport(Shape):
     cr_id: str = Field(description="The CR the run was for")
     outcome: Literal["ok", "corrected", "completed_with_errors", "tool_error", "rejected"] = Field(
         description="`ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; "
-                    "`tool_error` when a critical step failed; `rejected` when triage turned the CR down "
+                    "`tool_error` when a critical step failed (what the tool said is in `errors`); `rejected` when triage turned the CR down "
                     "(the reason is in `errors`, no design was generated). The last three exit 1")
     passed: bool = Field(description="Whether the run produced what it is for: true for `ok` and `corrected`. "
                                      "Always agrees with the exit code")

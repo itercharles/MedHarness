@@ -219,8 +219,13 @@ class TestBuildPlan:
     def test_a_model_that_fails_is_a_tool_error(self, project: Path, tmp_path: Path) -> None:
         _plan(tmp_path, design=[{"exit": 1, "say": "rate limited"}])
         result = _run("build", "plan", "--cr", "CR-001")
-        assert result.exit_code == 1 and _report(result)["outcome"] == "tool_error"
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
         assert [c["stage"] for c in _calls(project)] == ["design"], "fix passes and reviews ran on nothing"
+        assert any("rate limited" in e for e in report["errors"]), report["errors"]
+        assert not any("rate limited" in w for w in report["warnings"]), report["warnings"]
+        assert "ERROR DHF cascade not generated for CR-001" in result.stderr
+        assert "rate limited" in result.stderr and "Fix: " in result.stderr
 
     def test_a_design_run_that_writes_code_fails_and_says_which_files(self, project: Path, tmp_path: Path) -> None:
         """A design PR is reviewed as a DHF diff; code or a workflow riding along would be missed."""
@@ -514,15 +519,20 @@ class TestBuildCode:
         swdd.write_text(swdd.read_text().replace("SRS-001", "SRS-404"))
         _plan(tmp_path, develop=[{"run": CODE}], code_review=[{"say": "**Verdict:** Approved"}])
 
-        report = _report(_run("build", "code", "--cr", "CR-001"))
+        result = _run("build", "code", "--cr", "CR-001")
+        report = _report(result)
 
         assert any("SRS-404" in w for w in report["warnings"]), report["warnings"]
+        assert "WARN" in result.stderr and "SRS-404" in result.stderr, "a warning no person reading the log sees"
 
     def test_a_model_that_fails_is_a_tool_error(self, project: Path, tmp_path: Path) -> None:
         _design_merged(project)
         _plan(tmp_path, develop=[{"exit": 1, "say": "overloaded"}])
         result = _run("build", "code", "--cr", "CR-001")
-        assert result.exit_code == 1 and _report(result)["outcome"] == "tool_error"
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
+        assert any("overloaded" in e for e in report["errors"]), report["errors"]
+        assert "ERROR Implementation not generated for CR-001" in result.stderr
         assert [c["stage"] for c in _calls(project)] == ["develop"], "a review ran on nothing"
 
 

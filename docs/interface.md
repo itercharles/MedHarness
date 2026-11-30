@@ -148,7 +148,7 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 | Field | Type | Meaning |
 |---|---|---|
 | `cr_id` | string | The CR the run was for |
-| `outcome` | `ok` · `corrected` · `completed_with_errors` · `tool_error` · `rejected` | `ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; `tool_error` when a critical step failed; `rejected` when triage turned the CR down (the reason is in `errors`, no design was generated). The last three exit 1 |
+| `outcome` | `ok` · `corrected` · `completed_with_errors` · `tool_error` · `rejected` | `ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; `tool_error` when a critical step failed (what the tool said is in `errors`); `rejected` when triage turned the CR down (the reason is in `errors`, no design was generated). The last three exit 1 |
 | `passed` | boolean | Whether the run produced what it is for: true for `ok` and `corrected`. Always agrees with the exit code |
 | `summary` | string | One line, never empty |
 | `steps` | list of `Step` | Every step, in order |
@@ -198,7 +198,7 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 | Field | Type | Meaning |
 |---|---|---|
 | `cr_id` | string | The CR the run was for |
-| `outcome` | `ok` · `corrected` · `completed_with_errors` · `tool_error` · `rejected` | `ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; `tool_error` when a critical step failed; `rejected` when triage turned the CR down (the reason is in `errors`, no design was generated). The last three exit 1 |
+| `outcome` | `ok` · `corrected` · `completed_with_errors` · `tool_error` · `rejected` | `ok`; `corrected` after a fix pass; `completed_with_errors` when errors remain; `tool_error` when a critical step failed (what the tool said is in `errors`); `rejected` when triage turned the CR down (the reason is in `errors`, no design was generated). The last three exit 1 |
 | `passed` | boolean | Whether the run produced what it is for: true for `ok` and `corrected`. Always agrees with the exit code |
 | `summary` | string | One line, never empty |
 | `steps` | list of `Step` | Every step, in order |
