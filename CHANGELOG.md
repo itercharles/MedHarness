@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.95.2] — 2026-11-30
+
+### Fixed
+- **`verify soup` says what to do about a SOUP item it could not check.** An item with no `ecosystem` no longer suggests `ecosystem: PyPI`, which is wrong for a Docker image or a NuGet package: it says osv.dev was not asked, and to set the ecosystem if the item is a package. An item no manifest resolves now names `soup-sources.yaml`, where a source no parser reads (a container image, a NuGet package) is declared.
+
 ## [0.95.1] — 2026-11-30
 
 0.95.0 was tagged but never published: its release run failed. This release carries all of 0.95.0, below, and the fix.

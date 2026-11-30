@@ -83,7 +83,7 @@ class TestItSeesTheRegisterDrift:
 class TestAnItemNoManifestResolves:
     def test_it_is_a_warning_that_says_it_is_not_shipped(self, dhf: Path) -> None:
         answer = _gate(dhf, strict=True)
-        assert "SOUP-001: not shipped: no manifest resolves it" in answer["warnings"], answer["warnings"]
+        assert "SOUP-001: not shipped: no manifest resolves it; if it ships, list its source in soup-sources.yaml" in answer["warnings"], answer["warnings"]
         assert not any("orphan" in m for m in answer["errors"] + answer["warnings"])
 
 
