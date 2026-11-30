@@ -85,7 +85,7 @@ def the_cr_need_not_list_itself(root: Path) -> None:
 def listed_item_unchanged(root: Path) -> None:
     edit(root, "CR-001", affected_items=["SYS-001", "SRS-001"])
     edit(root, "SYS-001", content="The dose is scaled by the calibration factor.")
-    _fails(root, "does not change them", "SRS-001")
+    _fails(root, "lists SRS-001 in affected_items, but the branch does not change it since", "SRS-001")
 
 
 def nothing_listed_nothing_changed(root: Path) -> None:

@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.93.1] — 2026-11-30
+
+### Fixed
+- `verify impact` says "the branch does not change it" when a CR lists one unchanged item, and "them" for several. Reported by ContourLab.
+
 ## [0.93.0] — 2026-11-30
 
 Every `build` report and `init` answers the way `verify` does: `passed` and `summary`, and errors as strings. `build soup` uses the same three words as `verify soup`. Breaking for anything that reads these reports.

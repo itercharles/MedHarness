@@ -240,7 +240,7 @@ STOPPED = [
 #: A phrase of the finding that must stop an omission, where any finding of its gate would not show it was caught.
 FINDING = {
     undeclared_item_change: "which it does not list in affected_items",
-    declared_item_not_changed: "but the branch does not change them",
+    declared_item_not_changed: "but the branch does not change",
     record_denies_the_change: "but dimension '",
     reasons_left_as_placeholders: "says nothing",
     no_cr_named: "names no CR",

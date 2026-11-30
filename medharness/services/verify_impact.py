@@ -51,7 +51,7 @@ def judge_branch(
         findings.append({
             "field": "dhf_branch",
             "issue": f"{cr_id}: lists {', '.join(unchanged)} in affected_items, "
-                     f"but the branch does not change them since {since_ref}.",
+                     f"but the branch does not change {'it' if len(unchanged) == 1 else 'them'} since {since_ref}.",
             "fix": "Make the change the CR proposed, or update affected_items to match what this CR actually touches.",
         })
     elif not promised and not changed:
