@@ -46,6 +46,18 @@ def test_the_manifest_hashes_the_test_results_the_release_was_given(project: Pat
     assert summary["artifacts"]["junit_files"] == ["test-results/junit.xml"]
 
 
+@pytest.mark.dhf_links("SRS-048")
+@pytest.mark.dhf_testing("T5")
+def test_a_refused_release_says_so_inside_its_bundle(project: Path) -> None:
+    release_cases.refused_bundle_says_so(project)
+
+
+@pytest.mark.dhf_links("SRS-048")
+@pytest.mark.dhf_testing("T6")
+def test_the_bundle_names_no_path_of_the_machine_that_built_it(project: Path) -> None:
+    release_cases.bundle_names_no_absolute_path(project)
+
+
 def test_a_directory_of_test_results_is_copied_whole_and_two_with_one_name_do_not_overwrite(project: Path) -> None:
     for name in ("srs", "sys"):
         (project / "more" / name).mkdir(parents=True)

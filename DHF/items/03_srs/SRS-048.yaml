@@ -3,7 +3,8 @@ title: build release writes its evidence for a failing release but changes no DH
   item
 risk: high
 content: '`build release` shall, when a check fails, still write the evidence bundle
-  to --out-dir so the cause can be read, exit 1, and record no REL item and write
+  to --out-dir so the cause can be read, with the verdict and its errors in the bundle
+  itself and no path of the machine that built it, exit 1, and record no REL item and write
   nothing into the DHF, so that a failing release leaves a readable report and no
   record that it happened.'
 verification_criteria: The exit code is 1, `rel_id` is null, `evidence-manifest.json`
@@ -18,7 +19,14 @@ testing: 'T1: A failing release exits 1 with no REL item and nothing under DHF/r
   copied into the bundle, and the summary names them there.
 
   T4: The baseline names the commit and the medharness version that built the release,
-  and the SBOM''s subject carries the release version.'
+  and the SBOM''s subject carries the release version.
+
+  T5: A refused release''s bundle says so: `evidence-summary.json` has `passed` false
+  and the errors, and `RELEASE-REFUSED.txt` lists them; a release that passes on a
+  rerun has neither.
+
+  T6: `evidence-summary.json` and `evidence-manifest.json` name no path on the machine
+  that built them.'
 verification_method:
 - Test
 type: SRS
