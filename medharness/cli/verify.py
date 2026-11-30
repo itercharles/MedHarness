@@ -202,7 +202,8 @@ def register(main):
         Always checks every signature against `DHF/config/approvers.yaml`, that each signer holds
         the roles the record claims, that approvals are only ever added, and that a change to the
         approvers list is approved by someone on the list as it was before. It never asks for a
-        signature by itself. A signature made without a proven touch of the key warns.
+        signature by itself, except of a release whose REL reached `released` on this branch.
+        A signature made without a proven touch of the key warns.
         Without an approvers list it fails: no approval could be checked. A project that does not
         sign releases does not run it.
 

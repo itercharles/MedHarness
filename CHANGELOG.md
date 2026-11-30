@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.97.0] — 2026-11-30
+
+### Added
+- **A REL reaches `released` only once its release is signed**, when the project keeps `DHF/config/approvers.yaml`. `item transition REL-… released` refuses until `verify approval --release` would pass, and names each missing signature. `verify approval` fails a branch on which a REL reached `released` unsigned, including by editing its file. RELs released before the branch are not judged again, so releases made before signing was turned on, and signers who later leave the list, do not fail every pull request.
+
 ## [0.96.0] — 2026-11-30
 
 Found by rehearsing a signed release end to end on a copy of a real project.

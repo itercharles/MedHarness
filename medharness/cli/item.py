@@ -161,8 +161,26 @@ def register(main):
     @click.argument("to_state")
     @click.pass_context
     def item_transition(ctx: click.Context, item_id: str, to_state: str) -> None:
-        """Move an item to TO_STATE."""
+        """Move an item to TO_STATE.
+
+        When the project signs releases (`DHF/config/approvers.yaml`), a REL reaches `released`
+        only once its release is signed, as `verify approval --release` judges it.
+        """
         adapter = open_store(ctx.obj["dhf"])
+        dt = adapter.config.doc_type_of(item_id)
+        it = adapter.get_item(item_id) if dt and dt.role == "release" else None
+        if it is not None:
+            from dhfkit.exceptions import DHFDataError  # noqa: PLC0415
+            from medharness.services.approval import ApprovalError  # noqa: PLC0415
+            from medharness.services.verify_approval import RELEASED, unsigned  # noqa: PLC0415
+
+            try:
+                problems = unsigned(ctx.obj["dhf"], str(it.get("version"))) if to_state == RELEASED else None
+            except (ApprovalError, DHFDataError) as e:
+                raise click.ClickException(f"{item_id} not released: approvals could not be checked: {e}") from e
+            if problems:
+                raise click.ClickException(
+                    f"{item_id} not released: release {it.get('version')} is not signed.\n" + "\n".join(problems))
         try:
             result = adapter.execute_transition(item_id, to_state)
         except ValueError as e:
