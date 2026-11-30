@@ -26,7 +26,7 @@
 | 5.4 详细设计 | SWDD 规格；SRS 到 SWDD、MODULE 到 SWDD 追溯 | `specifications/SWDD_*`；`traceability/Requirements_Traceability_Report.*`、`Module_to_Detailed_Design_*` | 代码与设计的对应**没有**机器检查（MODULE 都没声明 `paths`），见 C1 |
 | 5.5 单元实现与验证 | Vitest 单元测试结果 | `test-results/verification-junit.xml` | 单元验收准则、静态分析、代码评审记录不在发布包里；代码评审是 PR 评审，要给 GitHub PR 记录 |
 | 5.6 集成与集成测试 | 集成测试结果 | CI 的 `.NET` JUnit（`verify-srs-api-junit`）和 Playwright JUnit | 集成计划在 `plans/integration_plan.pdf` |
-| 5.7 系统测试 | 系统测试结果；需求到测试覆盖 | CI 的 `verify-sys-junit`、`validate-crs-junit`；`verify tests --strict` 的输出；`evidence-summary.json` | 见 M2：发布包不记录发布是否被拒 |
+| 5.7 系统测试 | 系统测试结果；需求到测试覆盖 | CI 的 `verify-sys-junit`、`validate-crs-junit`；`verify tests --strict` 的输出；`evidence-summary.json` | 见 M1：发布包不记录发布是否被拒 |
 | 5.8 软件发布 | 发布基线、已知异常、版本 | `release-baseline.json`（版本、commit、工具版本、纳入的 CR、已知异常）；`evidence-manifest.json`（每个文件的 SHA-256） | 发布前文档完成的判断（5.8.1）、归档和交付（5.8.5-5.8.8）要团队自备；基线只有 `--write` 才记成 REL 条目 |
 | 6 维护 | 维护计划；每个变更的 CR | `plans/maintenance_plan.pdf`；`specifications/CR_Specification_*.pdf`；`DHF/items/07_cr`、`09_cr` | 现场反馈和投诉的接收（6.1）不在工具范围内 |
 | 6.2 / 7.4 变更的影响分析 | 每个 CR 的 `impact_analysis`、`reviewed_items`、`affected_risk_items`、`implementation_notes` | CR 条目；CR 分支上跑 `verify impact`（CI 日志） | 工具查完整性和与分支一致，不判断理由是否真实，见 [trust.md](../trust.md) |
