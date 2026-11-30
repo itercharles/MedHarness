@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from dhfkit.exceptions import RefusedWrite, ValidationError
-from dhfkit.models.config import ProjectConfig
+from dhfkit.models.config import ProjectConfig, unknown_config_keys
 from dhfkit.models.item import Item
 from dhfkit.repository.loader import ItemLoader
 from dhfkit.adapter import DHFAdapter, resolve_adapter
@@ -42,6 +42,11 @@ class ItemStore:
         # Document index: stem → Path, built once at init to avoid per-call rglob scans
         self._doc_index: dict[str, Path] = {}
         self._rebuild_doc_index()
+
+    def unknown_config_keys(self) -> list[tuple[str, str]]:
+        """``(config file, key path)`` for each key in the project's config that nothing reads."""
+        config_dir = self._dhf_root / "config"
+        return [(str(config_dir / name), key) for name, key in unknown_config_keys(config_dir)]
 
     def _template_dirs(self) -> list[Path]:
         """Where specification templates are looked up: the project, then the defaults.

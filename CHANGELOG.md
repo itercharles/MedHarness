@@ -9,6 +9,21 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [Unreleased]
+
+What a caller may rely on is now written down, and two things check it. Nothing a caller reads changes, except one new warning.
+
+### Added
+- **`verify dhf` warns on a configuration key MedHarness does not read**, in `global.yaml` and `doc_types/*.yaml`, at the top and inside a property, a traceability matrix, a required-traceability rule or a lifecycle state: `DHF/config/global.yaml: unknown key 'foo', which MedHarness does not read`. A renamed or misspelt key is no longer ignored in silence. It never blocks, even under `--strict`.
+- **A configuration reference** in [`docs/configuration.md`](docs/configuration.md#reference), generated from the models: every key of `global.yaml`, `doc_types/*.yaml`, `approvers.yaml` and `soup-sources.yaml`, and the lifecycle check types.
+- **`docs/public-surface.json`**, generated: the commands and their options, every report's fields, the configuration keys, the subject words and the required parts of the defaults. The release preflight compares it with the previous release's (`scripts/check_breaking.py`): from 1.0 a break fails a minor or a patch.
+
+### Changed
+- **The Stability section of `docs/interface.md`** states what is stable (commands, exit codes, envelope and report fields, the subject of a message, the configuration format, the item format, the defaults), what is not, and the rules from 1.0: breaking changes only in a major, a new check warns until the next major.
+
+### Removed
+- `relations` from the shipped `sysarch.yaml`: nothing read it.
+
 ## [0.93.1] — 2026-11-30
 
 ### Fixed

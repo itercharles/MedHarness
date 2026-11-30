@@ -46,6 +46,9 @@ def ci_structural_gate(
     }
 
     results["cr_fields_missing"] = missing_cr_fields(adapter.config)
+    results["unknown_keys"] = [
+        {"file": file, "key": key} for file, key in adapter.unknown_config_keys()
+    ]
 
     r = adapter.validate_schema()
     results["schema"] = {
@@ -337,6 +340,10 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     # How far the checks reach, not a defect in a record: never blocks, even under --strict.
     for spot in results.get("blind_spots", []):
         add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])
+    for unknown in results.get("unknown_keys", []):
+        add("config-key", "warning", f"config.unknown.{unknown['key']}",
+            f"{unknown['file']}: unknown key '{unknown['key']}', which MedHarness does not read",
+            "correct its spelling or remove it; configuration.md lists every key.")
     if results.get("cr_fields_missing"):
         add("cr-fields", "error", "config.cr_fields",
             f"config: CR does not declare {', '.join(results['cr_fields_missing'])}, which `build plan` records and "

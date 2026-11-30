@@ -1,0 +1,791 @@
+{
+  "commands": {
+    "build approvals": {
+      "arguments": {},
+      "options": {
+        "--doc-format": {
+          "choices": {
+            "html": true,
+            "pdf": true
+          },
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--out-dir": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--release": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--since-ref": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "build code": {
+      "arguments": {},
+      "options": {
+        "--check": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        },
+        "--cr": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--pr": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--prompt": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        },
+        "--since-ref": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "build plan": {
+      "arguments": {},
+      "options": {
+        "--cr": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--pr": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--prompt": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        },
+        "--since-ref": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "build release": {
+      "arguments": {},
+      "options": {
+        "--cr": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        },
+        "--dependency-file": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        },
+        "--doc-format": {
+          "choices": {
+            "html": true,
+            "pdf": true
+          },
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--junit": {
+          "flag": false,
+          "multiple": true,
+          "required": true
+        },
+        "--out-dir": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--release": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--write": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "build soup": {
+      "arguments": {},
+      "options": {
+        "--dependency-file": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "build validation": {
+      "arguments": {},
+      "options": {
+        "--doc-format": {
+          "choices": {
+            "html": true,
+            "pdf": true
+          },
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--jobs": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--out-dir": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        }
+      }
+    },
+    "init": {
+      "arguments": {},
+      "options": {}
+    },
+    "item approve": {
+      "arguments": {},
+      "options": {
+        "--approvers": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        },
+        "--key": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--release": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--yes": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "item create": {
+      "arguments": {},
+      "options": {
+        "--data": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        },
+        "--type": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        }
+      }
+    },
+    "item get": {
+      "arguments": {
+        "item_id": {
+          "required": true
+        }
+      },
+      "options": {}
+    },
+    "item list": {
+      "arguments": {},
+      "options": {
+        "--brief": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        },
+        "--linked-to": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--match": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--type": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "item transition": {
+      "arguments": {
+        "item_id": {
+          "required": true
+        },
+        "to_state": {
+          "required": true
+        }
+      },
+      "options": {}
+    },
+    "item transitions": {
+      "arguments": {
+        "item_id": {
+          "required": true
+        }
+      },
+      "options": {}
+    },
+    "item update": {
+      "arguments": {
+        "item_id": {
+          "required": true
+        }
+      },
+      "options": {
+        "--data": {
+          "flag": false,
+          "multiple": false,
+          "required": true
+        }
+      }
+    },
+    "medharness": {
+      "arguments": {},
+      "options": {
+        "--dhf": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--version": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "verify approval": {
+      "arguments": {},
+      "options": {
+        "--release": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--since-ref": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "verify dhf": {
+      "arguments": {},
+      "options": {
+        "--strict": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "verify impact": {
+      "arguments": {},
+      "options": {
+        "--code-path": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        },
+        "--cr": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--since-ref": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "verify soup": {
+      "arguments": {},
+      "options": {
+        "--dependency-file": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        },
+        "--on-unreachable": {
+          "choices": {
+            "fail": true,
+            "warn": true
+          },
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--strict": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "verify tests": {
+      "arguments": {},
+      "options": {
+        "--cr": {
+          "flag": false,
+          "multiple": false,
+          "required": false
+        },
+        "--junit": {
+          "flag": false,
+          "multiple": true,
+          "required": false
+        },
+        "--strict": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        }
+      }
+    }
+  },
+  "config": {
+    "approvers.yaml, each entry": {
+      "keys": {
+        "required": true,
+        "type": "list of strings"
+      },
+      "name": {
+        "required": true,
+        "type": "string"
+      },
+      "no_touch_required": {
+        "required": false,
+        "type": "boolean"
+      },
+      "principal": {
+        "required": true,
+        "type": "string"
+      },
+      "roles": {
+        "required": true,
+        "type": "list of strings"
+      }
+    },
+    "doc_types/*.yaml": {
+      "code": {
+        "required": true,
+        "type": "string"
+      },
+      "description": {
+        "required": false,
+        "type": "string or null"
+      },
+      "directory": {
+        "required": false,
+        "type": "string or null"
+      },
+      "has_verification": {
+        "required": false,
+        "type": "boolean"
+      },
+      "lifecycle": {
+        "required": false,
+        "type": "object or null"
+      },
+      "name": {
+        "required": true,
+        "type": "string"
+      },
+      "prefix": {
+        "required": true,
+        "type": "string"
+      },
+      "properties": {
+        "required": false,
+        "type": "list of object or null"
+      },
+      "role": {
+        "required": false,
+        "type": "string or null"
+      }
+    },
+    "doc_types/*.yaml, properties": {
+      "default": {
+        "required": false,
+        "type": "object or null"
+      },
+      "description": {
+        "required": false,
+        "type": "string or null"
+      },
+      "format": {
+        "required": false,
+        "type": "short_text|long_text|markdown|url|select|multiselect|checkbox|number|date|datetime|item_reference|item_multiselect|relationship"
+      },
+      "label": {
+        "required": false,
+        "type": "string or null"
+      },
+      "name": {
+        "required": true,
+        "type": "string"
+      },
+      "options": {
+        "required": false,
+        "type": "list of strings or null"
+      },
+      "required": {
+        "required": false,
+        "type": "boolean"
+      },
+      "target_types": {
+        "required": false,
+        "type": "list of strings or null"
+      }
+    },
+    "global.yaml": {
+      "approval_roles": {
+        "required": false,
+        "type": "object"
+      },
+      "document_specifications": {
+        "required": false,
+        "type": "object"
+      },
+      "global_lifecycle": {
+        "required": false,
+        "type": "GlobalLifecycle or null"
+      },
+      "impact_depth": {
+        "required": false,
+        "type": "integer"
+      },
+      "omit_doc_types": {
+        "required": false,
+        "type": "list of strings"
+      },
+      "placeholder_patterns": {
+        "required": false,
+        "type": "list of strings"
+      },
+      "project_name": {
+        "required": false,
+        "type": "string"
+      },
+      "release_role": {
+        "required": false,
+        "type": "string"
+      },
+      "required_traceability": {
+        "required": false,
+        "type": "list of RequiredTraceabilityRule"
+      },
+      "store": {
+        "required": false,
+        "type": "object"
+      },
+      "traceability_matrices": {
+        "required": false,
+        "type": "list of TraceabilityMatrix"
+      },
+      "unowned_paths": {
+        "required": false,
+        "type": "list of strings"
+      }
+    },
+    "global_lifecycle": {
+      "states": {
+        "required": false,
+        "type": "list of LifecycleState"
+      }
+    },
+    "global_lifecycle.states": {
+      "action_label": {
+        "required": false,
+        "type": "string or null"
+      },
+      "id": {
+        "required": true,
+        "type": "string"
+      },
+      "is_initial": {
+        "required": false,
+        "type": "boolean"
+      },
+      "is_stable": {
+        "required": false,
+        "type": "boolean"
+      },
+      "label": {
+        "required": true,
+        "type": "string"
+      }
+    },
+    "required_traceability": {
+      "direction": {
+        "required": true,
+        "type": "string"
+      },
+      "field": {
+        "required": false,
+        "type": "string or null"
+      },
+      "min_count": {
+        "required": false,
+        "type": "integer"
+      },
+      "or_covered_by": {
+        "required": false,
+        "type": "string or null"
+      },
+      "source_type": {
+        "required": true,
+        "type": "string"
+      },
+      "target_type": {
+        "required": true,
+        "type": "string"
+      }
+    },
+    "soup-sources.yaml": {
+      "ecosystem": {
+        "required": false,
+        "type": "string"
+      },
+      "items": {
+        "required": false,
+        "type": "string"
+      },
+      "path": {
+        "required": false,
+        "type": "string"
+      },
+      "run": {
+        "required": false,
+        "type": "string"
+      },
+      "type": {
+        "required": false,
+        "type": "string"
+      }
+    },
+    "traceability_matrices": {
+      "description": {
+        "required": true,
+        "type": "string"
+      },
+      "name": {
+        "required": true,
+        "type": "string"
+      },
+      "path": {
+        "required": true,
+        "type": "list of strings"
+      }
+    }
+  },
+  "defaults": {
+    "required_lifecycle_checks": {
+      "CR: completed: affected_items_recorded": "field_present",
+      "CR: completed: implementation_recorded": "field_written",
+      "CR: completed: risk_impact_assessed": "field_present",
+      "CR: develop: design_recorded": "field_written",
+      "CR: develop: not_released": "not_listed_in",
+      "DEF: in_progress: assigned": "field_not_empty",
+      "DEF: open: description_complete": "field_written",
+      "DEF: open: severity_set": "field_not_empty",
+      "DEF: open: steps_provided": "field_written",
+      "DEF: resolved: resolution_provided": "field_written",
+      "REL: approved: version_set": "field_not_empty"
+    },
+    "required_properties": {
+      "SYS.category": true,
+      "SYS.content": true
+    },
+    "required_traceability": {
+      "CRS downstream - to SYS": 1,
+      "RCM upstream implements to SYS": 1,
+      "RCM upstream mitigates to RISK": 1,
+      "SRS upstream derives_from to SYS": 1,
+      "SWDD upstream implements to SRS": 1,
+      "SWDD upstream module to MODULE": 1,
+      "SYS upstream satisfies to CRS": 1
+    }
+  },
+  "lifecycle_check_types": {
+    "field_not_empty": true,
+    "field_present": true,
+    "field_written": true,
+    "not_listed_in": true
+  },
+  "reports": {
+    "ApprovalSheetReport": {
+      "errors": "list of strings",
+      "passed": "boolean",
+      "path": "string or null",
+      "summary": "string",
+      "version": "string",
+      "warnings": "list of strings"
+    },
+    "ChangeSet": {
+      "created": "list of strings",
+      "deleted": "list of strings",
+      "updated": "list of strings"
+    },
+    "CheckResult": {
+      "command": "string",
+      "exit_code": "integer",
+      "passed": "boolean"
+    },
+    "CodeArtifacts": {
+      "files_changed": "ChangeSet or null"
+    },
+    "CodeReport": {
+      "artifacts": "CodeArtifacts",
+      "checks": "list of CheckResult or null",
+      "code_review": "Review or null",
+      "cr_id": "string",
+      "errors": "list of strings",
+      "outcome": "ok|corrected|completed_with_errors|tool_error|rejected",
+      "passed": "boolean",
+      "pr_comments": "list of strings or null",
+      "steps": "list of Step",
+      "summary": "string",
+      "warnings": "list of strings"
+    },
+    "GateResult": {
+      "errors": "list of strings",
+      "gate": "string",
+      "passed": "boolean",
+      "summary": "string",
+      "warnings": "list of strings"
+    },
+    "InitReport": {
+      "created": "list of strings",
+      "passed": "boolean",
+      "project_dir": "string",
+      "project_name": "string",
+      "summary": "string"
+    },
+    "PlanArtifacts": {
+      "items_changed": "ChangeSet or null"
+    },
+    "PlanReport": {
+      "artifacts": "PlanArtifacts",
+      "cr_id": "string",
+      "design_review": "Review or null",
+      "errors": "list of strings",
+      "outcome": "ok|corrected|completed_with_errors|tool_error|rejected",
+      "passed": "boolean",
+      "pr_comments": "list of strings or null",
+      "steps": "list of Step",
+      "summary": "string",
+      "warnings": "list of strings"
+    },
+    "ReleaseReport": {
+      "cr_ids": "list of strings",
+      "errors": "list of strings",
+      "files": "list of strings",
+      "passed": "boolean",
+      "rel_id": "string or null",
+      "summary": "string",
+      "version": "string",
+      "warnings": "list of strings"
+    },
+    "Review": {
+      "cycles": "list of ReviewCycle"
+    },
+    "ReviewCycle": {
+      "cycle": "integer",
+      "issues": "list of strings",
+      "verdict": "approved|needs_revision|unknown"
+    },
+    "SoupNotShipped": {
+      "id": "string",
+      "name": "string"
+    },
+    "SoupReport": {
+      "created": "list of strings",
+      "dependency_files": "list of strings",
+      "errors": "list of strings",
+      "not_shipped": "list of SoupNotShipped",
+      "packages_found": "integer",
+      "passed": "boolean",
+      "summary": "string",
+      "updated": "list of SoupUpdated"
+    },
+    "SoupUpdated": {
+      "id": "string",
+      "name": "string",
+      "new_version": "string",
+      "old_version": "string"
+    },
+    "Step": {
+      "name": "string",
+      "outcome": "string"
+    },
+    "ValidationReport": {
+      "errors": "list of strings",
+      "passed": "boolean",
+      "path": "string or null",
+      "result": "passed|failed|incomplete",
+      "summary": "string"
+    }
+  },
+  "subject_words": {
+    "approvals": true,
+    "branch": true,
+    "build code": true,
+    "build plan": true,
+    "chains": true,
+    "check": true,
+    "code": true,
+    "config": true,
+    "coverage": true,
+    "dhf": true,
+    "diff": true,
+    "git": true,
+    "github": true,
+    "items": true,
+    "junit": true,
+    "links": true,
+    "osv": true,
+    "pr": true,
+    "review": true,
+    "schema": true,
+    "scope": true,
+    "session": true,
+    "soup": true,
+    "step": true,
+    "validation": true
+  }
+}

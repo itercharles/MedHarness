@@ -1,0 +1,29 @@
+id: SRS-077
+title: verify dhf warns on a configuration key MedHarness does not read
+risk: medium
+content: '`verify dhf` shall warn, naming the file and the key, for each key in `global.yaml`
+  or in a file of `doc_types/` that the engine does not read, at the top level and
+  inside a property, a lifecycle state, a traceability matrix or a required-traceability
+  rule, so that a misspelt or renamed key is not silently ignored. The warning shall
+  never block, even under `--strict`, and a project written from the shipped defaults
+  shall get none.'
+verification_criteria: 'An unknown key prints a `WARN [config-key]` line and a warning
+  of the form `<file>: unknown key ''<path>'', which MedHarness does not read`; the
+  exit code stays 0 under `--strict`; a project with only known keys, and a fresh
+  `init`, produce no such warning; a config that is not valid YAML is reported as
+  before.'
+testing: 'T1: An unknown key at the top of global.yaml: named with its file.
+
+  T2: An unknown key inside a required_traceability rule: named with its path.
+
+  T3: An unknown key in a doc type file and inside one of its properties: named with
+  the file.
+
+  T4: Under `--strict` the warning does not block.
+
+  T5: A fresh `init` and the project''s own known keys: no unknown-key warning.
+
+  T6: A config file that is not valid YAML is reported as before, with no unknown-key
+  warning.'
+verification_method:
+- Test

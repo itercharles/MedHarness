@@ -83,6 +83,20 @@ jobs:
           fi
           echo "PyPI check passed: $PACKAGE $VERSION not yet published."
 
+      - name: Assert the public surface does not break the previous release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          PREVIOUS=$(git tag --list 'v[0-9]*' | sort -V | grep -x -B1 "$TAG" | head -1)
+          if [ -z "$PREVIOUS" ] || [ "$PREVIOUS" = "$TAG" ]; then
+            echo "No earlier release tag: nothing to compare."
+            exit 0
+          fi
+          git show "$PREVIOUS:docs/public-surface.json" > "$RUNNER_TEMP/previous-surface.json" 2>/dev/null \
+            || rm -f "$RUNNER_TEMP/previous-surface.json"
+          python3 scripts/check_breaking.py "$RUNNER_TEMP/previous-surface.json" docs/public-surface.json \
+            --previous-version "${PREVIOUS#v}" --new-version "${TAG#v}"
+
   tests:
     name: Release 2 of 3 - full test suite on the tagged source
     needs: preflight
