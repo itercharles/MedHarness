@@ -9,6 +9,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.95.4] — 2026-11-30
+
+### Fixed
+- **A failed model call in `build plan` or `build code` is an error you can see.** When the stage's model call failed (not logged in, rate limited, the CLI missing), what the tool said sat in `warnings` while `errors` was empty, and stderr read "ERROR DHF cascade generated" with no cause. It is now the error, with a Fix; stderr says "not generated" and prints it. Both commands now print their warnings to stderr too.
+- **A refused `item transition` names the states the item can move to**: "Transition to 'develop' is not allowed from state 'new'; it can move to: design, rejected, cancelled."
+- **A placeholder warning's Fix updates every field it names**, not only the first: `--data '{"title": "<the real text>", "content": "<the real text>"}'`.
+- **`init` inside an existing repository** no longer tells you to run `git init`.
+
 ## [0.95.3] — 2026-11-30
 
 ### Fixed
