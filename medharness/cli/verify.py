@@ -55,8 +55,9 @@ def register(main):
             click.echo(f"    Fix: {finding['fix']}", err=True)
         if any(f["kind"] == "coverage" and f["severity"] == "warning" for f in findings):
             click.echo("    Coverage gaps are advisory only — pass --strict to block the build on them.", err=True)
+        click.echo(result["summary"], err=True)
         if not result["passed"]:
-            raise click.ClickException("DHF validation failed.")
+            raise click.exceptions.Exit(1)
 
     @verify.command("tests")
     @junit_option("JUnit XML results: a file, or a directory searched for *.xml (repeatable). "
@@ -99,8 +100,7 @@ def register(main):
             click.echo(f"FAIL [test-coverage] {finding['error']}", err=True)
             click.echo(f"    Fix: {finding['fix']}", err=True)
         if not rows:
-            # With no rows the envelope is the only place the reason exists; a missing --junit
-            # used to fail as "Test coverage gaps found."
+            # With no rows the envelope is the only place the reason exists.
             shown = {f["error"] for f in findings}
             for message in result.get("errors") or []:
                 if message not in shown:
@@ -129,8 +129,9 @@ def register(main):
                 )
                 for pt in row.get("uncovered", []):
                     click.echo(f"      ↳ uncovered test point: {pt}", err=True)
+        click.echo(result["summary"], err=True)
         if not result["passed"]:
-            raise click.ClickException("Test coverage gaps found.")
+            raise click.exceptions.Exit(1)
 
 
     @verify.command("impact")
@@ -183,6 +184,7 @@ def register(main):
         for finding in details(payload).get("findings", []):
             click.echo(f"FAIL [impact] {finding['issue']}", err=True)
             click.echo(f"    Fix: {finding['fix']}", err=True)
+        click.echo(payload["summary"], err=True)
         raise click.exceptions.Exit(1)
 
     @verify.command("approval")
@@ -209,8 +211,7 @@ def register(main):
         the release needs one from `release_role`, and an item edited since the manifest was
         written fails here: rerun `build release`.
 
-        Does nothing until `approvers.yaml` exists, except that --release then fails. Compares the
-        working tree, so it runs before anything is committed as well as in CI. Needs a reachable
+        Compares the working tree, so it runs before anything is committed as well as in CI. Needs a reachable
         `--since-ref`.
         """
         from medharness.services.verify_approval import approval_gate  # noqa: PLC0415
@@ -282,4 +283,4 @@ def register(main):
                        "Pass --strict to block the build on this.", err=True)
         click.echo(result["summary"], err=True)
         if not result["passed"]:
-            raise click.ClickException("SOUP check failed.")
+            raise click.exceptions.Exit(1)

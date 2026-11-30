@@ -426,6 +426,17 @@ class TestStderrCarriesTheEnvelope:
                 f"  {message}\n  stderr was:\n{stderr[-500:]}"
             )
 
+    @pytest.mark.parametrize("command, args", [
+        ("verify dhf", []), ("verify tests", ["--junit", "{dhf}"]), ("verify tests", []),
+        ("verify impact", ["--cr", "CR-001"]), ("verify approval", []), ("verify soup", []),
+    ])
+    def test_the_last_line_is_the_verdict(self, command: str, args: list[str], failing_dhf: Path) -> None:
+        r = CliRunner().invoke(main, ["--dhf", str(failing_dhf), *command.split(),
+                                      *[a.format(dhf=failing_dhf) for a in args]])
+        result = json.loads(r.stdout.splitlines()[0])
+        assert r.exit_code == (0 if result["passed"] else 1)
+        assert r.stderr.splitlines()[-1] == result["summary"]
+
     @pytest.mark.parametrize("command", ALL)
     def test_no_finding_is_printed_twice(self, command: str, failing_dhf: Path) -> None:
         _, stderr = _stderr_of(command, failing_dhf)
