@@ -160,7 +160,9 @@ An agent working locally runs as the user and can reach the user's ssh-agent.
    through its states after the signatures. The check judges the tree it runs on, so it
    belongs on the release pull request. Re-verifying a past release means checking out
    that release's commit.
-4. **The release pull request merges,** and the REL item moves on, as today.
+4. **The release pull request merges,** and the REL item moves on. It reaches `released` only
+   once the release is signed: `item transition` refuses before, and `verify approval` fails a
+   branch on which a REL reached `released` unsigned.
 
 Without `--release`, `verify approval` checks only that the log is sound: every
 signature, the append-only rule, and the approvers list's guard. It runs on any pull

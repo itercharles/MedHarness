@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import yaml
+
 from dhfkit.approvers import approvers_path, parse_approvers
 from dhfkit.exceptions import DHFDataError
 from medharness.services import git
@@ -20,6 +22,8 @@ from medharness.services.envelope import gate_result
 from medharness.services.release_manifest import documented, drift, load_manifest, manifest_path, roles_for
 
 GATE = "verify approval"
+#: The REL state that issues a release: reaching it needs the release signed.
+RELEASED = "released"
 
 
 def approval_gate(dhf_path: Path, *, since_ref: str | None = None, release: str | None = None) -> dict:
@@ -62,6 +66,8 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
     errors += list_errors
     warnings += list_warnings
 
+    errors += _released_here(repo_root, standing, dhf_path, since_ref, release)
+
     summary = f"{len(standing.approvals)} valid approval record(s) in the log"
     if release is not None:
         release_errors, stale, signed, needed = _release(standing, dhf_path, release)
@@ -69,6 +75,39 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
         summary = (f"release {release}: {len(stale)} item(s) edited since the manifest was written, so no signature "
                    f"covers what ships" if stale else f"release {release}: {signed} of {needed} signature(s) in place")
     return gate_result(GATE, not errors, summary, errors=errors, warnings=warnings)
+
+
+def unsigned(dhf_path: Path, version: str) -> list[str] | None:
+    """Why release *version* may not be issued yet, or None when the project does not sign releases."""
+    standing = read_standing(dhf_path)
+    if standing is None:
+        return None
+    errors, stale, _, _ = _release(standing, dhf_path, version)
+    return errors + stale
+
+
+def _released_here(repo_root: Path, standing: Standing, dhf_path: Path, since_ref: str, judged: str | None) -> list[str]:
+    """A REL that reached `released` on this branch, by transition or by hand, needs its release signed.
+
+    Releases issued before the branch are not judged again: their signatures were judged on their own
+    release branch, against the approvers list as it was then.
+    """
+    release_types = {dt.code for dt in standing.store.config.doc_types if dt.role == "release"}
+    found = []
+    for item in standing.store.list_items():
+        if item["type"] not in release_types or item.get("status") != RELEASED or str(item.get("version")) == judged:
+            continue
+        before = git.file_at_branch_point(repo_root, since_ref, os.path.relpath(Path(item["file_path"]).resolve(), repo_root.resolve()))
+        try:
+            was = (yaml.safe_load(before) or {}).get("status") if before else None
+        except yaml.YAMLError:
+            was = None
+        if was == RELEASED:
+            continue
+        version = str(item.get("version"))
+        errors, stale, _, _ = _release(standing, dhf_path, version)
+        found += [f"{item['id']} is released on this branch, yet {e}" for e in errors + stale]
+    return found
 
 
 def covering(approvals: list[Approval], version: str, doc_id: str, hash_: str, roles: list[str]) -> list[Approval]:
