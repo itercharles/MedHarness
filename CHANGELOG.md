@@ -9,6 +9,15 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.94.1] — 2026-11-30
+
+Two defects a dry-run mock audit of ContourLab's release bundle found (`docs/reviews/2026-11-30-g7-audit-pack.md`, M1 and M2).
+
+### Fixed
+- **A refused release's evidence bundle says it was refused.** `evidence-summary.json` carried `gate_passed`, the `verify dhf` result alone, so a release refused for missing test evidence still read `true` there, although `for-quality.md` calls that file the pass/fail summary. It now records the release's verdict: `passed`, every `errors` and `warnings` line, and the `verify dhf` and `verify tests` results under `checks`. A refused bundle also gets `RELEASE-REFUSED.txt` listing the errors, and a rerun that passes removes it. `gate` and `gate_passed` are gone; `evidence-manifest.json` carries `version` and `passed` instead of `gate_passed`.
+- **The bundle names no path of the machine that built it.** `evidence-summary.json` held the absolute `--out-dir` and every file under it; paths are now relative to the bundle, and `dhf_root` is the DHF folder's name.
+- SRS-048 gains T5 and T6, each with a validation case; the validation set now exercises 196 high-risk points.
+
 ## [0.94.0] — 2026-11-30
 
 What a caller may rely on is now written down, and two things check it. Nothing a caller reads changes, except one new warning.
