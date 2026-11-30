@@ -22,7 +22,8 @@ SURFACE = {
     "lifecycle_check_types": {"field_written": True},
     "subject_words": {"dhf": True},
     "defaults": {"required_properties": {"SRS.content": True},
-                 "required_lifecycle_checks": {},
+                 "required_lifecycle_checks": {"CR: develop: design": "field_not_empty",
+                                               "CR: develop: free": "not_listed_in"},
                  "required_traceability": {"SRS upstream derives_from to SYS": 1}},
 }
 
@@ -65,6 +66,12 @@ def _fmt(new: dict) -> dict:
      "defaults.required_traceability.SRS upstream derives_from to SYS: a stricter default"),
     (lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: completed: notes": "field_written"}),
      "defaults.required_lifecycle_checks.CR: completed: notes: a stricter default"),
+    (lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: develop: design": "field_written"}),
+     "defaults.required_lifecycle_checks.CR: develop: design: a stricter default"),
+    (lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: develop: free": "field_present"}),
+     "defaults.required_lifecycle_checks.CR: develop: free: a stricter default"),
+    (lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: develop: design": "not_listed_in"}),
+     "defaults.required_lifecycle_checks.CR: develop: design: a stricter default"),
 ])
 def test_each_kind_of_break_is_listed(change, expected: str) -> None:
     assert expected in check_breaking.breaking(SURFACE, _changed(change))
@@ -82,6 +89,8 @@ def test_each_kind_of_break_is_listed(change, expected: str) -> None:
     lambda s: s["defaults"]["required_properties"].pop("SRS.content"),
     lambda s: s["defaults"]["required_traceability"].pop("SRS upstream derives_from to SYS"),
     lambda s: s["defaults"]["required_traceability"].update({"SRS upstream derives_from to SYS": 0}),
+    lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: develop: design": "field_present"}),
+    lambda s: s["defaults"]["required_lifecycle_checks"].pop("CR: develop: design"),
 ])
 def test_an_addition_or_a_relaxation_is_not_a_break(change) -> None:
     assert check_breaking.breaking(SURFACE, _changed(change)) == []

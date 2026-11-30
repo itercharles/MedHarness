@@ -21,6 +21,20 @@ def _flatten(node, path: tuple[str, ...] = ()) -> dict[tuple[str, ...], object]:
     return {path: node}
 
 
+#: Each lifecycle check type passes only what the ones before it pass.
+_CHECK_STRICTNESS = ("field_present", "field_not_empty", "field_written")
+
+
+def _stricter_default(old, new) -> bool:
+    if old is None:
+        return True
+    if isinstance(new, int) and not isinstance(new, bool):
+        return new > old
+    if old in _CHECK_STRICTNESS and new in _CHECK_STRICTNESS:
+        return _CHECK_STRICTNESS.index(new) > _CHECK_STRICTNESS.index(old)
+    return new != old
+
+
 def _show(path: tuple[str, ...]) -> str:
     return ".".join(path)
 
@@ -42,7 +56,7 @@ def breaking(previous: dict, new: dict) -> list[str]:
                 found.append(f"{_show(path)}: changed from {old!r} to {after[path]!r}")
     for path, value in after.items():
         if path[0] == "defaults":
-            if path not in before or (isinstance(value, int) and not isinstance(value, bool) and value > before[path]):
+            if _stricter_default(before.get(path), value):
                 found.append(f"{_show(path)}: a stricter default")
         elif path not in before and path[-1] == "required" and value:
             found.append(f"{_show(path[:-1])}: new and required")
