@@ -41,3 +41,12 @@ def test_every_case_exercises_a_high_risk_point_of_the_dhf() -> None:
 def test_case_names_are_unique() -> None:
     names = [c.name for c in CASES]
     assert len(names) == len(set(names))
+
+
+def test_the_cases_pass_when_the_validation_runs_on_a_release_tag(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_REF_TYPE", "tag")
+    monkeypatch.setenv("GITHUB_REF", "refs/tags/v9.9.9")
+    release = [c for c in CASES if c.name in {"what_the_release_itself_writes_is_not_dirt", "tag_event_warns_when_head_is_not_the_tag"}]
+    assert len(release) == 2
+    outcomes = run_cases(release, tmp_path)
+    assert all(o.status in ("passed", "not_run") for o in outcomes), [o.message for o in outcomes]
