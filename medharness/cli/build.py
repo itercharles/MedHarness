@@ -37,10 +37,14 @@ def _format_summary(stage_label: str, verb: str, cr_id: str, result: dict, start
             details.append(f"{label}: +{created} ~{updated} -{deleted}")
 
     prefix = {"tool_error": "ERROR", "rejected": "REJECTED"}.get(result.get("outcome"), "OK")
+    if result.get("outcome") == "tool_error":
+        verb = f"not {verb}"
     return f"{prefix} {stage_label} {verb} for {cr_id} ({', '.join(details)})."
 
 
 def _print_findings(result: dict) -> None:
+    for message in result.get("warnings") or []:
+        click.echo(f"  WARN {message}", err=True)
     for finding in details(result).get("findings", []):
         click.echo(f"  FAIL {finding['issue']}", err=True)
         click.echo(f"    Fix: {finding['fix']}", err=True)

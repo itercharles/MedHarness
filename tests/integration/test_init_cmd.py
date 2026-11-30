@@ -176,3 +176,26 @@ def test_the_ai_workflow_page_shows_the_section_init_writes():
 
     adopting = (Path(__file__).resolve().parents[2] / "docs" / "ai-workflow.md").read_text()
     assert DHF_INSTRUCTIONS in adopting
+
+
+def test_the_next_steps_say_git_init_only_outside_a_repository(tmp_path, monkeypatch):
+    import subprocess
+
+    from click.testing import CliRunner
+
+    from medharness.cli import main
+
+    outside, inside = tmp_path / "outside", tmp_path / "inside"
+    outside.mkdir()
+    inside.mkdir()
+    subprocess.run(["git", "init", "-q", str(inside)], check=True)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    stderr = {}
+    for d in (outside, inside):
+        monkeypatch.chdir(d)
+        r = CliRunner().invoke(main, ["init"])
+        assert r.exit_code == 0, r.output
+        stderr[d] = r.stderr
+    assert "git init && git add -A" in stderr[outside]
+    assert "git init" not in stderr[inside]
+    assert "Commit the scaffold" in stderr[inside]

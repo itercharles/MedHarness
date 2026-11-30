@@ -49,6 +49,7 @@ def test_the_starter_dhf_warns_and_fails_only_under_strict(tmp_path: Path) -> No
     assert strict.exit_code == 1
     assert any("SRS-001: placeholder text in title, content" in e for e in strict_answer["errors"])
     assert "[placeholder] SRS-001" in strict.stderr
+    assert """item update SRS-001 --data '{"title": "<the real text>", "content": "<the real text>"}'""" in strict.stderr
 
 
 @pytest.mark.dhf_links("SRS-040")

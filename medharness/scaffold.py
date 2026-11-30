@@ -14,6 +14,7 @@ No prompts — everything is derived from the current directory.
 from __future__ import annotations
 
 import shutil
+import subprocess
 from importlib.metadata import PackageNotFoundError, version as pkg_version
 from pathlib import Path
 
@@ -231,8 +232,12 @@ def run_init() -> dict:
     say("━" * 45)
     say("Done. Next steps:", bold=True, fg="green")
     say()
-    say("  1. Initialize git and make first commit:", bold=True)
-    say("       git init && git add -A")
+    if _inside_a_repository(project_dir):
+        say("  1. Commit the scaffold:", bold=True)
+        say("       git add -A")
+    else:
+        say("  1. Initialize git and make first commit:", bold=True)
+        say("       git init && git add -A")
     say(f'       git commit -m "feat: initialize {project_name} with MedHarness"')
     say()
     say("  2. Replace the sample content:", bold=True)
@@ -249,3 +254,11 @@ def run_init() -> dict:
 
     return {"passed": True, "summary": summary, "project_dir": str(project_dir), "project_name": project_name,
             "created": created}
+
+
+def _inside_a_repository(path: Path) -> bool:
+    try:
+        return subprocess.run(["git", "-C", str(path), "rev-parse", "--is-inside-work-tree"],
+                              capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False

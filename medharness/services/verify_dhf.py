@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -336,7 +337,7 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     for p in results.get("placeholders", []):
         add("placeholder", "error" if strict else "warning", f"{p['id']}.{p['fields'][0]}",
             f"{p['id']}: placeholder text in {', '.join(p['fields'])}",
-            f"{update} {p['id']} --data '{{\"{p['fields'][0]}\": \"<the real text>\"}}'")
+            f"{update} {p['id']} --data '{json.dumps({f: '<the real text>' for f in p['fields']})}'")
     # How far the checks reach, not a defect in a record: never blocks, even under --strict.
     for spot in results.get("blind_spots", []):
         add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])

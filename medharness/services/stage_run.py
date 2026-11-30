@@ -101,7 +101,6 @@ def _build_summary(
     outcome: str,
     errors: list[dict],
     fix_attempted: bool,
-    warnings: list[dict],
 ) -> str:
     stage_label = {
         "spec": "Spec",
@@ -110,8 +109,8 @@ def _build_summary(
         "generate_dhf": "DHF cascade generation",
     }.get(stage, stage.capitalize())
     if outcome == "tool_error":
-        if warnings:
-            return f"{stage_label} hit a tool or environment error: {warnings[0]['message']}"
+        if errors:
+            return f"{stage_label} hit a tool or environment error: {errors[0]['issue']}"
         return f"{stage_label} hit a tool or environment error."
     if outcome == "rejected":
         return f"{stage_label} stopped: {errors[0]['issue']}"
@@ -153,7 +152,6 @@ def _build_response(
             outcome=outcome,
             errors=errors,
             fix_attempted=fix_attempted,
-            warnings=warnings,
         ),
         "steps": steps,
         "artifacts": artifacts,
@@ -295,6 +293,7 @@ class Run:
         self.warnings: list[dict] = []
         self.unreadable: list[str] = []
         self.critical_failed = False
+        self.failures: list[dict] = []
         self.session_id: str | None = None
         self.models: list[str] = []
 
@@ -320,7 +319,15 @@ class Run:
             resume_session=self.session_id if resume is _FROM_RUN else resume,
             llm_config=llm,
         )
-        self.critical_failed = self.critical_failed or (critical and rc != 0)
+        if critical and rc != 0:
+            # The step's failure is the last warning it appended; failing the run, it is an error.
+            failure = self.warnings.pop()
+            fix = ("install Claude Code (`claude`), or run the stage with --prompt in an agent that is already running"
+                   if failure["code"] == "claude_cli_missing" else
+                   "fix what the tool reports and run the stage again, or run it with --prompt in an agent "
+                   "that is already running")
+            self.failures.append({"field": "step", "issue": failure["message"], "fix": fix})
+            self.critical_failed = True
         label = llm.model or "default" if llm.provider == "anthropic" else f"{llm.provider}:{llm.model}"
         if label not in self.models:
             self.models.append(label)
@@ -351,7 +358,7 @@ class Run:
             steps=self.steps,
             artifacts=artifacts,
             warnings=self.warnings,
-            errors=errors,
+            errors=self.failures + errors,
             fix_attempted=self.fix_attempted,
             critical_step_failed=self.critical_failed,
             rejected=rejected,
