@@ -9,6 +9,18 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.96.0] — 2026-11-30
+
+Found by rehearsing a signed release end to end on a copy of a real project.
+
+### Fixed
+- **Rerunning `build release --write` for a version rewrites that release instead of recording a second one.** This is how a late fix is handled in a release being signed (docs/ci.md). Before, the rerun recorded a new REL item for the same version with no CRs, because the first REL already claimed them, and the change report lost which CR changed each item. Now the draft REL of that version is rewritten, with its CRs. Once that REL has moved past draft, the version is refused: release the change as a new version.
+- **A release bundle no longer carries test results from an earlier run into the same `--out-dir`.** The manifest hashed them as this release's evidence.
+- **The release role is shown how each document stands before it signs the release:** which documents are signed and by whom, which are not yet signed, and which need no signature. It used to see one line.
+- **`verify approval --release` no longer reports "11 of 11 signature(s) in place" when items were edited after the manifest was written.** It now says no signature covers what ships.
+- **Declining `item approve` says "Not signed: nothing was recorded."** instead of "Aborted!".
+- **`build release --write` says what comes next when the project signs releases:** commit the release, then each signer runs `item approve --release`.
+
 ## [0.95.4] — 2026-11-30
 
 ### Fixed

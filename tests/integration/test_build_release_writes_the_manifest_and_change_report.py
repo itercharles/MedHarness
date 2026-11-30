@@ -70,6 +70,44 @@ def test_the_release_is_recorded_as_a_draft_for_the_signatures_to_cover(tmp_path
     assert yaml.safe_load(project.item_file(report["rel_id"]).read_text())["status"] == "draft"
 
 
+def _rels(project: Project) -> list[dict]:
+    return [yaml.safe_load(p.read_text()) for p in sorted((project.dhf / "items").rglob("REL-*.yaml"))]
+
+
+@pytest.mark.dhf_links("SRS-047")
+@pytest.mark.dhf_testing("T6")
+def test_a_rerun_of_a_draft_release_rewrites_its_rel_and_keeps_its_crs(tmp_path: Path) -> None:
+    project = _released(tmp_path)
+    before = _rels(project)
+    project.edit("SRS-001", content="A late fix.")
+
+    report = json.loads(project.release().stdout.splitlines()[0])
+
+    after = _rels(project)
+    assert len(after) == len(before)
+    assert report["rel_id"] == after[-1]["id"] == before[-1]["id"]
+    assert after[-1]["included_items"] == report["cr_ids"] == ["CR-001"]
+    assert "SRS-001 (CR-001)" in (project.dhf / "releases" / "1.0.0" / "changes.md").read_text()
+
+
+@pytest.mark.dhf_links("SRS-047")
+@pytest.mark.dhf_testing("T7")
+def test_a_release_whose_rel_moved_on_is_not_rebuilt_under_its_version(tmp_path: Path) -> None:
+    project = _released(tmp_path)
+    rels = _rels(project)
+    rel = rels[-1]
+    assert project.run("item", "transition", rel["id"], "approved").exit_code == 0
+    project.commit()
+
+    result = project.run("build", "release", "--release", "1.0.0", "--out-dir", str(project.root / "rel" / "again"),
+                         "--junit", str(project.junit), "--write")
+
+    report = json.loads(result.stdout.splitlines()[0])
+    assert result.exit_code == 1 and report["rel_id"] is None
+    assert any(f"already recorded as {rel['id']}, which is 'approved'" in e and "new version" in e for e in report["errors"])
+    assert len(_rels(project)) == len(rels)
+
+
 @pytest.mark.dhf_links("SRS-048")
 @pytest.mark.dhf_testing("T1")
 def test_a_dry_run_and_a_failed_release_write_nothing_into_the_dhf(tmp_path: Path) -> None:

@@ -100,7 +100,7 @@ def test_a_manifest_rebuilt_after_the_release_role_signed_needs_the_signature_ag
         project.sign(who)
     assert project.verify("--release", "1.0.0")["passed"] is True
     project.edit("SRS-001", content="A late fix.")
-    project.release("1.0.0", "--cr", "CR-001")
+    project.release("1.0.0")
 
     errors = project.verify("--release", "1.0.0")["errors"]
 
@@ -140,6 +140,7 @@ def test_editing_an_item_after_the_manifest_fails_with_a_drift_finding(project: 
     answer = project.verify("--release", "1.0.0")
     assert answer["passed"] is False
     assert any("SWDD-001: was edited after the manifest" in e and "build release" in e for e in answer["errors"])
+    assert answer["summary"] == "release 1.0.0: 1 item(s) edited since the manifest was written, so no signature covers what ships"
 
 
 @pytest.mark.dhf_links("SRS-021")
@@ -168,7 +169,7 @@ def test_an_item_outside_every_document_still_breaks_the_dhf_hash(project: Proje
 def test_a_signature_over_an_older_manifest_hash_does_not_count(project: Project) -> None:
     _created(project.sign("Lead"))
     project.edit("SRS-001", content="A late fix.")
-    project.release("1.0.0", "--cr", "CR-001")
+    project.release("1.0.0")
 
     errors = " ".join(project.verify("--release", "1.0.0")["errors"])
     assert "SRS document" in errors and "SWDD document" not in errors
@@ -193,7 +194,18 @@ def test_a_signer_is_shown_the_changes_to_each_document_and_may_decline(project:
 
     assert result.exit_code == 1
     assert "SRS" in result.stderr and "SRS-001 (CR-001)" in result.stderr and "Added (1)" in result.stderr
+    assert "Not signed: nothing was recorded." in result.stderr
     assert not (project.dhf / "approvals").exists()
+
+
+def test_the_release_role_is_shown_how_each_document_stands(project: Project) -> None:
+    project.sign("Lead")
+
+    result = project.run("item", "approve", "--key", str(project.keys["Quinn"]), "--release", "1.0.0", input="n\n")
+
+    assert "- SRS: signed by Lead" in result.stderr
+    assert "- CRS: not signed yet (product-manager)" in result.stderr
+    assert "- CR: needs no signature" in result.stderr
 
 
 @pytest.mark.dhf_links("SRS-016")

@@ -5,12 +5,17 @@ risk: high
 content: '`build release` shall record the REL item and write `releases/<version>/manifest.yaml`
   and `changes.md` only when --write is given and every check passed, and shall record
   the release as a draft, so that a dry run changes nothing in the DHF and a record
-  exists only for a release that passed.'
+  exists only for a release that passed. Run again for a version whose REL item is
+  still in its first state, it shall rewrite that REL, collecting the CRs no other
+  release includes, rather than record a second one; once the REL has moved on, it
+  shall refuse the version.'
 verification_criteria: With --write and no errors, `rel_id` is set, the REL item has
   status draft, and the manifest and change report exist; the first release lists
   every item as added, a later one lists, per type, what was added, modified or removed
   since the previous release, with the CR that lists each. Without --write, a dry
-  run writes only to --out-dir and the DHF is byte-for-byte as it was.
+  run writes only to --out-dir and the DHF is byte-for-byte as it was. A rerun of
+  a draft release leaves one REL for the version, with the same id and CRs; a rerun
+  after the REL moved on exits 1, names the REL and its state, and records nothing.
 testing: 'T1: A passing release with --write records a draft REL and writes the manifest
   and the change report.
 
@@ -21,7 +26,14 @@ testing: 'T1: A passing release with --write records a draft REL and writes the 
   T4: A later release lists only what changed since the previous one, with the CR
   that lists it.
 
-  T5: An item removed between releases is listed as removed.'
+  T5: An item removed between releases is listed as removed.
+
+
+  T6: A rerun of a release whose REL is a draft rewrites that REL with its CRs instead
+  of recording another.
+
+
+  T7: A rerun of a release whose REL has moved past draft is refused and records nothing.'
 verification_method:
 - Test
 type: SRS
