@@ -3,14 +3,14 @@
     margin: 2.5cm 2cm 3cm 2cm;
 
     @top-center {
-        content: "MedHarness Documentation";
+        content: element(page-header);
         font-size: 9pt;
         color: #7f8c8d;
         font-family: Arial, sans-serif;
     }
 
     @bottom-left {
-        content: "Version 1.0";
+        content: element(page-footer);
         font-size: 8pt;
         color: #95a5a6;
     }
@@ -20,6 +20,13 @@
         font-size: 8pt;
         color: #95a5a6;
     }
+}
+
+.page-header { position: running(page-header); }
+.page-footer { position: running(page-footer); }
+
+@media screen {
+    .page-header, .page-footer { display: none; }
 }
 
 body {

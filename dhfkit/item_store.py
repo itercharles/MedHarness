@@ -396,10 +396,14 @@ class ItemStore:
         path = gen.export(doc_type_code, content, fmt, out_dir, version)
         return {"doc_type": doc_type_code, "path": str(path), "version": version}
 
-    def render_document(self, template: str, context: dict, fmt: str, output: Path) -> Path:
+    def render_document(self, template: str, context: dict, fmt: str, output: Path, version: str | None = None) -> Path:
         """Render a specification template with a caller's data to ``output``; the DHF is not written."""
         gen = self._generator()
-        return gen.write(gen.render_template(template, context), fmt, output)
+        return gen.write(gen.render_template(template, context), fmt, output, version)
+
+    def page_marks(self, version: str | None = None) -> str:
+        """The running header and footer a printed document of this project carries."""
+        return self._generator().page_marks(version)
 
     # ------------------------------------------------------------------
     # Document access

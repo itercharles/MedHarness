@@ -224,7 +224,7 @@ def generate_release_artifacts(
     specifications = _generate_specification_artifacts(
         adapter, out_dir, tuple(sorted(adapter.get_available_doc_types())), doc_format, version, notice
     )
-    plans = _generate_plan_artifacts(adapter, out_dir, doc_format)
+    plans = _generate_plan_artifacts(adapter, out_dir, version, doc_format)
     traceability = [
         write_traceability_report(
             adapter,
@@ -249,7 +249,7 @@ def _report_stem(matrix_name: str, *, first: bool) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", matrix_name).strip("_") + "_Traceability_Report"
 
 
-def _generate_plan_artifacts(adapter, out_dir: Path, doc_format: str = "html") -> list[dict]:
+def _generate_plan_artifacts(adapter, out_dir: Path, version: str, doc_format: str = "html") -> list[dict]:
     # The plans are records: the store lists them and hands over their text.
     # Only the output directory below is this command's own.
     plan_ids = sorted(adapter.list_documents("plans"))
@@ -291,7 +291,7 @@ def _generate_plan_artifacts(adapter, out_dir: Path, doc_format: str = "html") -
         )
         document = (
             f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            f"{css}</head><body>{html}</body></html>"
+            f"{css}</head><body>{adapter.page_marks(version)}{html}</body></html>"
         )
         output = output_dir / f"{plan_id}.{doc_format}"
         if render_pdf is not None:

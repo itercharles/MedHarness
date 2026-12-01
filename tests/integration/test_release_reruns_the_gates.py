@@ -130,3 +130,21 @@ def test_a_failing_release_still_writes_the_evidence_to_the_out_dir(tmp_path: Pa
     assert any(a.startswith("specifications/SRS_Specification_") for a in report.files), report.files
     assert (tmp_path / "rel" / "evidence-manifest.json").is_file()
     assert not (dhf / "releases").exists()
+
+
+def test_every_printed_page_names_the_project_and_the_release(tmp_path: Path) -> None:
+    dhf = _project(tmp_path, **CLOSED, affected_items=[])
+    (dhf / "config" / "global.yaml").write_text(
+        (dhf / "config" / "global.yaml").read_text().replace('project_name: "Rel"', 'project_name: "Rel & Co"'))
+    (dhf / "documents" / "plans").mkdir(parents=True, exist_ok=True)
+    (dhf / "documents" / "plans" / "development_plan.md").write_text("# Development Plan\n\nClass B.\n")
+    result, report = _release(dhf)
+    assert result.exit_code == 0, report.errors
+
+    printed = [f for f in report.files if f.startswith(("specifications/", "plans/")) and f.endswith(".html")]
+    assert any(f.startswith("plans/") for f in printed), report.files
+    for f in printed:
+        page = (dhf.parent / "rel" / f).read_text()
+        assert '<div class="page-header">Rel &amp; Co</div>' in page, f
+        assert '<div class="page-footer">Version 1.0.0</div>' in page, f
+        assert "MedHarness Documentation" not in page and "Version 1.0<" not in page, f

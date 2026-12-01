@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.97.3] — 2026-12-01
+
+### Fixed
+- **Printed documents carry the project's name and the release's version.** Every page header of a specification, plan and approval sheet read "MedHarness Documentation" and every footer "Version 1.0", whatever the project and release. The header is now `project_name` and the footer the version the document ships in. A project that keeps its own `styles/default.css` places them with `element(page-header)` and `element(page-footer)`.
+
 ## [0.97.2] — 2026-12-01
 
 ### Fixed
