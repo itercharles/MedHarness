@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "medharness"
-version = "0.97.2"
+version = "0.97.3"
 description = "Change-control gate for AI-written medical-device software (IEC 62304)"
 readme = "README.md"
 license = { text = "MIT" }

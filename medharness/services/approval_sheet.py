@@ -73,7 +73,7 @@ def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str 
     }
     path = out_dir / f"{SHEET}.{doc_format}"
     try:
-        standing.store.render_document(TEMPLATE, context, doc_format, path)
+        standing.store.render_document(TEMPLATE, context, doc_format, path, version)
     except RuntimeError as exc:
         return {**report, "errors": [str(exc)]}
     return {**report, "path": str(path)}

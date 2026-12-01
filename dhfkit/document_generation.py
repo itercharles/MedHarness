@@ -1,5 +1,6 @@
 """Document generation engine for DHF."""
 
+import html
 from pathlib import Path
 from datetime import datetime
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -104,23 +105,28 @@ class DocumentGenerator:
         """Markdown from a template of the specification template directories."""
         return self.jinja_env.get_template(template).render(**context)
 
+    def page_marks(self, version: str | None = None) -> str:
+        """The running header (project name) and footer (version) the stylesheet places on each printed page."""
+        footer = f'<div class="page-footer">Version {html.escape(version)}</div>' if version else ""
+        return f'<div class="page-header">{html.escape(self.config.project_name)}</div>{footer}'
+
     def export(self, doc_type_code: str, markdown_content: str, fmt: str, out_dir: Path,
                version: str) -> Path:
         """Write a rendered specification to ``out_dir`` as ``html`` or ``pdf``.
 
         HTML needs no native libraries; PDF needs WeasyPrint's cairo/pango stack.
         """
-        return self.write(markdown_content, fmt, out_dir / f"{doc_type_code}_Specification_{version}.{fmt}")
+        return self.write(markdown_content, fmt, out_dir / f"{doc_type_code}_Specification_{version}.{fmt}", version)
 
-    def write(self, markdown_content: str, fmt: str, output_path: Path) -> Path:
+    def write(self, markdown_content: str, fmt: str, output_path: Path, version: str | None = None) -> Path:
         """Write Markdown to ``output_path`` as ``html`` or ``pdf``."""
         output_path.parent.mkdir(parents=True, exist_ok=True)
         if fmt == "pdf":
-            return self._export_pdf(markdown_content, output_path)
-        output_path.write_text(self._build_html(markdown_content), encoding="utf-8")
+            return self._export_pdf(markdown_content, output_path, version)
+        output_path.write_text(self._build_html(markdown_content, version), encoding="utf-8")
         return output_path
 
-    def _build_html(self, markdown_content: str) -> str:
+    def _build_html(self, markdown_content: str, version: str | None = None) -> str:
         """Render markdown to a self-contained HTML document with inline CSS."""
         html_content = markdown.markdown(
             markdown_content,
@@ -139,11 +145,11 @@ class DocumentGenerator:
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<style>\n{css_content}\n</style>\n"
             "</head>\n"
-            f"<body>\n{html_content}\n</body>\n"
+            f"<body>\n{self.page_marks(version)}\n{html_content}\n</body>\n"
             "</html>\n"
         )
 
-    def _export_pdf(self, markdown_content: str, output_path: Path) -> Path:
+    def _export_pdf(self, markdown_content: str, output_path: Path, version: str | None = None) -> Path:
         """Export markdown to PDF using WeasyPrint."""
         try:
             HTML = load_weasyprint()
@@ -161,7 +167,7 @@ class DocumentGenerator:
                 f"libraries: {exc}. Use HTML export instead."
             ) from exc
 
-        HTML(string=self._build_html(markdown_content)).write_pdf(output_path)
+        HTML(string=self._build_html(markdown_content, version)).write_pdf(output_path)
         return output_path
 
     def _get_default_css(self) -> str:
