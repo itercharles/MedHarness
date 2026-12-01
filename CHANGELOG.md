@@ -9,6 +9,12 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.98.1] — 2026-12-01
+
+### Fixed
+- **Plans are rendered like the specifications.** They were written with no stylesheet: no page header or footer, and the header lines showed as text at the top. They now go through the same renderer as the specifications.
+- **The manifest ties each rendered plan to its hash.** Each `PLAN` entry carries `file` and `file_hash`, as each specification document does, so the rendered plan an auditor reads is pinned by `manifest.yaml`.
+
 ## [0.98.0] — 2026-12-01
 
 Found by ContourLab reviewing its first signed release.

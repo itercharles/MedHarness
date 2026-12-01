@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,10 @@ def test_the_manifest_pins_each_plan_and_the_quality_lead_signs_them(tmp_path: P
     plan = project.manifest()["documents"]["PLAN"]
     assert [i["id"] for i in plan["items"]] == ["development_plan"]
     assert plan["file"] == "plans/"
+    entry = plan["items"][0]
+    rendered = project.root / "rel" / "1.0.0" / entry["file"]
+    assert entry["file"] == "plans/development_plan.html"
+    assert entry["file_hash"] == "sha256:" + hashlib.sha256(rendered.read_bytes()).hexdigest()
     assert "## PLAN" in (project.dhf / "releases" / "1.0.0" / "changes.md").read_text()
 
     for who in ("Lead", "Pat", "Sam"):

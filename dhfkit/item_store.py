@@ -401,6 +401,10 @@ class ItemStore:
         gen = self._generator()
         return gen.write(gen.render_template(template, context), fmt, output, version)
 
+    def render_markdown(self, text: str, fmt: str, output: Path, version: str | None = None) -> Path:
+        """Render a Markdown document, such as a plan, to ``output`` as the specifications are rendered."""
+        return self._generator().write(text, fmt, output, version)
+
     def page_marks(self, version: str | None = None) -> str:
         """The running header and footer a printed document of this project carries."""
         return self._generator().page_marks(version)

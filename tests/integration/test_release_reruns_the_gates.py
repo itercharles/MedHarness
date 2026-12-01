@@ -148,6 +148,7 @@ def test_every_printed_page_names_the_project_and_the_release(tmp_path: Path) ->
         assert '<div class="page-header">Rel &amp; Co</div>' in page, f
         assert '<div class="page-footer">Version 1.0.0</div>' in page, f
         assert "MedHarness Documentation" not in page and "Version 1.0<" not in page, f
+        assert "position: running(page-header)" in page, f"{f} has no stylesheet to place the header"
 
 
 @pytest.mark.dhf_links("SRS-082")

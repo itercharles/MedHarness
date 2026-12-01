@@ -63,7 +63,8 @@ def item_hashes(items: list[dict]) -> dict[str, str]:
     return {item["id"]: content_hash(Path(item["file_path"])) for item in items}
 
 
-def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[dict], out_dir: Path) -> dict:
+def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[dict], out_dir: Path,
+                   rendered_plans: list[dict]) -> dict:
     hashes = item_hashes(items)
     documents = {}
     for spec in sorted(specs, key=lambda s: s["doc_type"]):
@@ -78,9 +79,11 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
         }
     plans = sorted((i["id"], hashes[i["id"]]) for i in items if i["type"] == PLAN)
     if plans:
-        # Each plan renders to its own file, so the document names the folder and no one file hash.
-        documents[PLAN] = {"file": "plans/", "file_hash": None,
-                           "items": [{"id": uid, "hash": hash_} for uid, hash_ in plans], "hash": digest(plans)}
+        # Each plan renders to its own file, so each entry ties its file; the document names the folder.
+        files = {Path(p["path"]).stem: Path(p["path"]) for p in rendered_plans}
+        documents[PLAN] = {"file": "plans/", "file_hash": None, "items": [
+            {"id": uid, "hash": hash_, "file": files[uid].relative_to(out_dir).as_posix(), "file_hash": content_hash(files[uid])}
+            for uid, hash_ in plans], "hash": digest(plans)}
     approvers = approvers_path(dhf_path)
     return {
         "version": version,
@@ -173,9 +176,11 @@ def changes_markdown(manifest: dict, previous: dict | None, crs: dict[str, list[
     return "\n".join(lines)
 
 
-def write_release_files(dhf_path: Path, version: str, store, specs: list[dict], out_dir: Path, cr_ids: list[str]) -> None:
+def write_release_files(dhf_path: Path, version: str, store, specs: list[dict], plans: list[dict], out_dir: Path,
+                        cr_ids: list[str]) -> None:
     items = store.list_items()
-    manifest = build_manifest(dhf_path, version, documented(items, store.config) + plan_records(store), specs, out_dir)
+    manifest = build_manifest(dhf_path, version, documented(items, store.config) + plan_records(store), specs, out_dir,
+                              plans)
     crs: dict[str, list[str]] = defaultdict(list)
     for item in sorted(items, key=lambda i: i["id"]):
         if item["type"] == "CR" and item["id"] in cr_ids:
