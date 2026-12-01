@@ -5,13 +5,16 @@ content: When the project keeps `DHF/config/approvers.yaml`, `item transition` s
   refuse to move a REL item to `released` unless its release passes `verify approval
   --release`, and `verify approval` shall fail a branch on which a REL reached `released`,
   by transition or by editing its file, without that, so that no release is issued
-  unsigned. A REL released before the branch is not judged again.
+  unsigned. A REL released before the branch is not judged again. `verify approval` shall
+  also fail when a release type's lifecycle never reaches `released`, since a release
+  issued in a state of another name would pass no signature check.
 verification_criteria: The refused transition exits 1, leaves the status as it was
   and names each missing signature; once every role and the release role have signed
   it succeeds. `verify approval` fails with one finding per missing signature for
   a REL whose file was set to released on the branch, and passes once the release
   is signed; a REL already released where the branch left the base is not judged.
-  Without an approvers list the transition is unchanged.
+  Without an approvers list the transition is unchanged. A REL lifecycle whose last
+  state is renamed fails `verify approval`, naming the type.
 testing: 'T1: Moving a REL to released before its release is signed is refused, naming
   the missing signatures, and the REL keeps its status.
 
@@ -26,6 +29,9 @@ testing: 'T1: Moving a REL to released before its release is signed is refused, 
   T4: A REL released before the branch is not judged again.
 
 
-  T5: Without an approvers list, a REL moves to released as before.'
+  T5: Without an approvers list, a REL moves to released as before.
+
+
+  T6: A REL lifecycle that never reaches released fails `verify approval`.'
 verification_method:
 - Test
