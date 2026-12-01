@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.97.1] — 2026-12-01
+
+### Fixed
+- **Renaming the REL's `released` state no longer switches the signature gate off unannounced.** The gate keys on the state name `released`, so a project whose REL lifecycle issues releases in a state of another name passed every signature check. `verify approval` now fails, naming the type, when a release type's lifecycle never reaches `released`.
+
 ## [0.97.0] — 2026-11-30
 
 ### Added

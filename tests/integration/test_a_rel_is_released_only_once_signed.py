@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from dhfkit.paths import DEFAULT_CONFIG_DIR
 from fixtures.approvals import build_project
 from medharness.validation.signing import Project
 
@@ -91,3 +92,18 @@ def test_without_an_approvers_list_a_rel_is_released_as_before(tmp_path: Path) -
 
     assert result.exit_code == 0, result.stderr
     assert _status(project, rel) == "released"
+
+
+@pytest.mark.dhf_links("SRS-080")
+@pytest.mark.dhf_testing("T6")
+def test_a_rel_lifecycle_that_never_reaches_released_fails_verify(tmp_path: Path) -> None:
+    project = build_project(tmp_path)
+    rel_type = yaml.safe_load((DEFAULT_CONFIG_DIR / "doc_types" / "rel.yaml").read_text())
+    rel_type["lifecycle"]["transitions"][-1]["to_state"] = "issued"
+    (project.dhf / "config" / "doc_types").mkdir(exist_ok=True)
+    (project.dhf / "config" / "doc_types" / "rel.yaml").write_text(yaml.safe_dump(rel_type))
+
+    answer = project.verify()
+
+    assert answer["passed"] is False
+    assert any(e.startswith("REL: its lifecycle never reaches `released`") for e in answer["errors"]), answer["errors"]

@@ -13,6 +13,7 @@ import yaml
 
 from dhfkit.approvers import approvers_path, parse_approvers
 from dhfkit.exceptions import DHFDataError
+from dhfkit.models.config import ProjectConfig
 from medharness.services import git
 from medharness.services.approval import (
     APPROVALS_DIR, APPROVERS_ID, RELEASE_ID, Approval, ApprovalError, Roster, Standing, content_hash, evaluate,
@@ -56,7 +57,7 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
     if not standing.store.tracks_files:
         raise ApprovalError(git.FILES_IN_GIT.format(command=GATE, store=standing.store.store_type))
 
-    errors = list(standing.problems)
+    errors = list(standing.problems) + _unreachable_release(standing.store.config)
     warnings = [f"approvals: {a.id} was signed with a key marked no_touch_required: made without proven presence."
                 for a in standing.approvals if a.approver.no_touch_required]
 
@@ -84,6 +85,19 @@ def unsigned(dhf_path: Path, version: str) -> list[str] | None:
         return None
     errors, stale, _, _ = _release(standing, dhf_path, version)
     return errors + stale
+
+
+def _unreachable_release(config: ProjectConfig) -> list[str]:
+    """A release type whose lifecycle never reaches `released` would issue releases no signature gate sees."""
+    found = []
+    for dt in config.doc_types:
+        if dt.role != "release":
+            continue
+        if RELEASED not in (config.valid_states(dt.code) or set()):
+            found.append(f"{dt.code}: its lifecycle never reaches `{RELEASED}`, the state whose transition needs the "
+                         f"release signed, so a release issued in any other state is never checked. Name the state "
+                         f"that issues a {dt.code} `{RELEASED}`.")
+    return found
 
 
 def _released_here(repo_root: Path, standing: Standing, dhf_path: Path, since_ref: str, judged: str | None) -> list[str]:
