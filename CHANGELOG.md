@@ -9,6 +9,17 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.98.0] — 2026-12-01
+
+Found by ContourLab reviewing its first signed release.
+
+### Added
+- **A release's signatures cover the project's plans.** The manifest lists the plans in `documents/plans/` as the document `PLAN`, one entry per plan with the hash of its source, and `changes.md` shows what changed in them. `verify approval --release` requires a signature over `PLAN` from the roles `approval_roles` gives it, by default `quality-lead`, and fails when a plan is edited, added or removed after the manifest was written. A manifest written before this version no longer matches its DHF: rerun `build release --write`.
+- **The risk report shows how each control is verified.** In a traceability report, a chain with no verification of its own (RISK → RCM) is verified through the requirements its last item links to (`RCM.implements`): the row names them under "Verified through" and takes their status, and the coverage lists them with their tests.
+
+### Fixed
+- **Traceability reports carry the project's name and the release's version** in their page header and footer, as the specifications have since 0.97.3.
+
 ## [0.97.3] — 2026-12-01
 
 ### Fixed

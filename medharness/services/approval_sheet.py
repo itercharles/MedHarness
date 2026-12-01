@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from medharness.services.approval import RELEASE_ID, Approval, Standing, content_hash, read_standing
-from medharness.services.release_manifest import load_manifest, manifest_path, roles_for
+from medharness.services.release_manifest import PLAN, load_manifest, manifest_path, roles_for
 from medharness.services.verify_approval import approval_gate, covering
 
 SHEET = "approval-sheet"
@@ -40,7 +40,7 @@ def _documents(standing: Standing, dhf_path: Path, version: str, manifest: dict)
         roles = roles_for(config, code)
         doc_type = config.get_doc_type(code)
         documents.append({
-            "code": code, "name": "Release" if code == RELEASE_ID else (doc_type.name if doc_type else code),
+            "code": code, "name": "Release" if code == RELEASE_ID else "Plans" if code == PLAN else (doc_type.name if doc_type else code),
             "file": file, "file_hash": file_hash, "hash": hash_, "roles": roles,
             "signatures": [_signature(a) for a in covering(standing.approvals, version, code, hash_, roles)],
         })

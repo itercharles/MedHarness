@@ -217,7 +217,7 @@ medharness --dhf DHF verify approval --release 1.2.0
 medharness --dhf DHF build approvals --release 1.2.0 --out-dir release
 ```
 
-1. **Run the release.** `--write` also writes `DHF/releases/1.2.0/manifest.yaml` (the item hashes each specification consists of) and `changes.md` (what changed in each since the previous release). Commit both.
+1. **Run the release.** `--write` also writes `DHF/releases/1.2.0/manifest.yaml` (the item hashes each specification consists of, and under `PLAN` the hash of each plan in `documents/plans/`) and `changes.md` (what changed in each since the previous release). Commit both.
 2. **Each signer approves.** `item approve --release` shows the changes to the documents the signer's roles own, asks for confirmation, and writes one signed record under `DHF/approvals/release-1.2.0/`. Commit it; the record proves itself, so who commits it does not matter.
 3. **Check it.** `verify approval --release` passes when every document has a valid signature from its role over its current content, and the release has the release role's. An item edited after the manifest was written fails it: run `build release --write` again, which rewrites the release's REL item and manifest while the REL is still a draft, and sign the affected documents again.
 4. **Issue it.** `item transition REL-… released` refuses until that check passes, and `verify approval` fails a branch on which a REL reached `released` unsigned, so hand-editing the status does not get around it. A REL released before the branch is not judged again; re-verify a past release on its own commit. The gate keys on the state name `released`: a REL lifecycle that never reaches it fails `verify approval`, so renaming that state cannot switch the gate off.

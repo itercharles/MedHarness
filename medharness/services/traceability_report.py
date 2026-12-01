@@ -145,6 +145,20 @@ def traceability_report(
                 r["verification_status"] = level_statuses[col]
                 break
 
+    # A chain whose items carry no verification of their own (a risk control measure) is verified
+    # through the verifiable items its last item links to (the requirement that implements it).
+    by_id = {item["id"]: item for item in items}
+    verifiable = sorted({t["code"] for t in item_types if t.get("has_verification")})
+    for r in matrix["rows"]:
+        last = next((r[col] for col in reversed(columns) if r.get(col)), None)
+        if "verification_status" in r or last not in by_id:
+            continue
+        through = sorted({uid for code in verifiable for uid in link_targets(by_id[last], config, code)} & set(evidence))
+        if through:
+            r["verified_through"] = through
+            statuses = {evidence[uid]["verification_status"] for uid in through}
+            r["verification_status"] = next(s for s in ("failed", "not_verified", "verified") if s in statuses)
+
     coverage: dict[str, list[dict]] = {}
     seen: set[str] = set()
     for col in columns:
@@ -157,6 +171,17 @@ def traceability_report(
             # deriving it from the ID guesses wrong for a multi-segment prefix.
             code = _type_of(item_id, by_prefix)["code"]
             coverage.setdefault(code, []).append({
+                "id": item_id,
+                "title": titles.get(item_id, ""),
+                "status": evidence[item_id]["verification_status"],
+                "tests": evidence[item_id]["test_cases"],
+            })
+    for r in matrix["rows"]:
+        for item_id in r.get("verified_through", []):
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            coverage.setdefault(_type_of(item_id, by_prefix)["code"], []).append({
                 "id": item_id,
                 "title": titles.get(item_id, ""),
                 "status": evidence[item_id]["verification_status"],

@@ -96,7 +96,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `required_traceability` | list of `RequiredTraceabilityRule` | Required traceability rules; none means no link is required |
 | `document_specifications` | object | Per item type code, the specification rendered for it: `source` (a template file) and `doc_type_name` |
 | `impact_depth` | integer | How many links from a changed item `verify impact` looks for dependents that were not reviewed; 0 turns it off |
-| `approval_roles` | object | Per item type code, the roles whose signature the release's specification of that type needs; a type with no entry needs none. Read only when DHF/config/approvers.yaml exists |
+| `approval_roles` | object | Per item type code, the roles whose signature the release's specification of that type needs, and under `PLAN` the plans in documents/plans/; a type with no entry needs none. Read only when DHF/config/approvers.yaml exists |
 | `release_role` | string | The role whose signature the release as a whole needs, over its manifest. Read only when DHF/config/approvers.yaml exists |
 | `unowned_paths` | list of strings | Paths no MODULE has to own (docs, CI, lockfiles): a directory ends in '/', anything else is a file or glob |
 | `placeholder_patterns` | list of strings | Regular expressions for text that stands in for content (TBD, the starter items' 'Replace with your own') |

@@ -1,0 +1,21 @@
+id: SRS-082
+title: A traceability chain without verification of its own is verified through the
+  requirements its last item links to
+risk: medium
+content: In the traceability reports `build release` writes, a chain none of whose
+  items carries a verification status of its own (as RISK → RCM) shall show, as `verified_through`,
+  the verifiable items its last item links to (the requirement implementing a risk
+  control measure), take its status from them (failed if any failed, else not_verified
+  if any is, else verified), and list them with their tests in the coverage by level,
+  so that how each risk control is verified can be read from the risk report.
+verification_criteria: In the RISK → RCM report of a starter release, RCM-001's chain
+  is verified through SYS-001, the coverage lists SYS-001 with its tests, and the rendered
+  report has a "Verified through" column; a failing test of SYS-001 makes the chain
+  failed.
+testing: 'T1: The risk report shows each control verified through the requirement that
+  implements it, with its tests.
+
+
+  T2: A control whose requirement fails its test is shown failed.'
+verification_method:
+- Test

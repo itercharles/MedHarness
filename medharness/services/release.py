@@ -46,7 +46,7 @@ class _MissingPDFDeps(RuntimeError):
 
 
 def write_traceability_report(adapter, doc_types: tuple[str, ...], output: Path,
-                                junit_paths: tuple[str, ...] = ()) -> dict:
+                                junit_paths: tuple[str, ...] = (), version: str | None = None) -> dict:
     from medharness.services.traceability_report import traceability_report
 
     matrix = traceability_report(adapter.list_items(), adapter.list_item_types(),
@@ -64,7 +64,7 @@ def write_traceability_report(adapter, doc_types: tuple[str, ...], output: Path,
 
     if output.suffix.lower() in (".pdf", ".html"):
         try:
-            rendered = _render_traceability_matrix(matrix, output)
+            rendered = _render_traceability_matrix(matrix, output, adapter.page_marks(version))
         except _MissingPDFDeps as exc:
             result["pdf_skipped"] = str(exc)
         else:
@@ -74,7 +74,7 @@ def write_traceability_report(adapter, doc_types: tuple[str, ...], output: Path,
     return result
 
 
-def _render_traceability_matrix(matrix: dict, output: Path) -> Path:
+def _render_traceability_matrix(matrix: dict, output: Path, marks: str = "") -> Path:
     """Render the matrix to ``output`` as HTML, or as PDF when it ends in .pdf.
 
     PDF needs WeasyPrint and its native libraries; when either is missing the
@@ -91,7 +91,7 @@ def _render_traceability_matrix(matrix: dict, output: Path) -> Path:
     css = css_path.read_text(encoding="utf-8") if css_path.exists() else ""
     full_html = (
         "<!doctype html><html><head><meta charset='utf-8'>"
-        f"<style>{css}</style></head><body>{html_body}</body></html>"
+        f"<style>{css}</style></head><body>{marks}{html_body}</body></html>"
     )
 
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -143,10 +143,14 @@ def format_traceability_matrix_markdown(matrix: dict) -> str:
     lines.append("## Matrix")
     lines.append("")
     if columns and rows:
-        lines.append("| # | " + " | ".join(columns) + " | Status |")
-        lines.append("|---|" + "|".join(["---"] * len(columns)) + "|---|")
+        through = any(row.get("verified_through") for row in rows)
+        extra = ["Verified through"] if through else []
+        lines.append("| # | " + " | ".join(columns + extra) + " | Status |")
+        lines.append("|---|" + "|".join(["---"] * (len(columns) + len(extra))) + "|---|")
         for idx, row in enumerate(rows, 1):
             cells = [_esc(row.get(col)) for col in columns]
+            if through:
+                cells.append(_esc(", ".join(row.get("verified_through") or [])))
             status = (
                 row.get("verification_status")
                 or (row.get("level_statuses") or {}).get(columns[-1], "")
@@ -231,6 +235,7 @@ def generate_release_artifacts(
             tuple(matrix.path),
             out_dir / "traceability" / f"{_report_stem(matrix.name, first=index == 0)}.{doc_format}",
             [str(path) for path in junit_paths],
+            version,
         )
         for index, matrix in enumerate(coverage_matrices(adapter.config))
     ]
@@ -784,8 +789,7 @@ def build_release(
             if store.tracks_files:
                 try:
                     # After the REL, so the manifest's DHF hash covers it.
-                    write_release_files(dhf, version, store.list_items(), manifest["specifications"], out_dir,
-                                        baseline["cr_ids"], store.config)
+                    write_release_files(dhf, version, store, manifest["specifications"], out_dir, baseline["cr_ids"])
                 except ApprovalError as exc:
                     errors.append(f"items: the release manifest could not be written: {exc}")
             else:

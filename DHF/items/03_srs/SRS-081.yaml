@@ -1,0 +1,20 @@
+id: SRS-081
+title: A release's manifest pins the project's plans, and its signatures cover them
+risk: high
+content: '`build release --write` shall list the plans in `documents/plans/` in the
+  release manifest as the document `PLAN`, one entry per plan with the hash of its
+  source, and the change report shall show what changed in them. `verify approval
+  --release` shall require a signature over `PLAN` from the roles `approval_roles`
+  gives it (by default the quality lead), and shall fail when a plan was edited, added
+  or removed after the manifest was written.'
+verification_criteria: The manifest lists each plan under PLAN and changes.md has
+  a PLAN section; the release fails, naming the PLAN document and its role, until
+  the quality lead signs; editing a plan after the manifest fails with a finding that
+  names the plan.
+testing: 'T1: The manifest pins each plan, and the release fails until the quality
+  lead has signed PLAN.
+
+
+  T2: A plan edited after the manifest was written fails the release.'
+verification_method:
+- Test

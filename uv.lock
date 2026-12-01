@@ -517,7 +517,7 @@ wheels = [
 
 [[package]]
 name = "medharness"
-version = "0.97.3"
+version = "0.98.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },

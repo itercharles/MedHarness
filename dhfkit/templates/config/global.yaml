@@ -55,8 +55,10 @@ global_lifecycle:
 # `reviewed_items`; 0 turns the check off.
 impact_depth: 1
 # Which role signs the release's specification of each item type (`medharness item approve
-# --release`). A type missing here needs no signature. Only read once DHF/config/approvers.yaml exists.
+# --release`), and `PLAN` the project's plans (documents/plans/). A type missing here needs no
+# signature. Only read once DHF/config/approvers.yaml exists.
 approval_roles:
+  PLAN: [quality-lead]
   UC: [product-manager]
   CRS: [product-manager]
   SYS: [system-architect]
