@@ -125,7 +125,14 @@ def test_plain_verify_never_asks_for_a_signature(project: Project) -> None:
     answer = project.verify()
 
     assert answer["passed"] is True, answer["errors"]
-    assert answer["summary"] == "0 valid approval record(s) in the log"
+    assert answer["summary"] == "no approval recorded yet, and none is needed"
+
+    project.sign("Lead")
+    assert project.verify()["summary"] == "1 valid approval record(s) in the log"
+
+    project.records()[0].with_suffix(".yaml.sig").unlink()
+    answer = project.verify()
+    assert answer["passed"] is False and answer["summary"] == "no valid approval in the log"
 
 
 @pytest.mark.dhf_links("SRS-021")

@@ -69,7 +69,10 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
 
     errors += _released_here(repo_root, standing, dhf_path, since_ref, release)
 
-    summary = f"{len(standing.approvals)} valid approval record(s) in the log"
+    if standing.approvals:
+        summary = f"{len(standing.approvals)} valid approval record(s) in the log"
+    else:
+        summary = "no valid approval in the log" if errors else "no approval recorded yet, and none is needed"
     if release is not None:
         release_errors, stale, signed, needed = _release(standing, dhf_path, release)
         errors += release_errors + stale
