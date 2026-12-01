@@ -7,6 +7,7 @@ Use build_test_adapter() from tests/fixtures/data.py for a pre-populated instanc
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Dict, List, Optional
 
 
@@ -136,6 +137,11 @@ class StubDHFAdapter:
 
     def page_marks(self, version: Optional[str] = None) -> str:
         return ""
+
+    def render_markdown(self, text: str, fmt: str, output: Path, version: Optional[str] = None) -> Path:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+        return output
 
     # ------------------------------------------------------------------
     # Compliance runs (no-op)

@@ -255,55 +255,16 @@ def _report_stem(matrix_name: str, *, first: bool) -> str:
 
 
 def _generate_plan_artifacts(adapter, out_dir: Path, version: str, doc_format: str = "html") -> list[dict]:
-    # The plans are records: the store lists them and hands over their text.
-    # Only the output directory below is this command's own.
-    plan_ids = sorted(adapter.list_documents("plans"))
-    if not plan_ids:
-        return []
-    try:
-        import markdown as _markdown
-    except ImportError as exc:
-        raise click.ClickException(
-            "The 'markdown' package is required to generate plan artifacts."
-        ) from exc
-
-    render_pdf = None
-    if doc_format == "pdf":
-        try:
-            from dhfkit.document_generation import load_weasyprint
-            render_pdf = load_weasyprint()
-        except (ImportError, OSError) as exc:
-            # WeasyPrint imports cleanly but raises OSError when its native
-            # cairo/pango libraries are absent, so both cases land here.
-            raise click.ClickException(
-                f"PDF plan artifacts need medharness[docs] plus native "
-                f"cairo/pango libraries: {exc}. Use --doc-format html instead."
-            ) from exc
-
-    # The stylesheet is a document too, and its location has moved between
-    # scaffold versions — asking by name finds it wherever it now lives.
-    css_text = adapter.get_document("default") or ""
-    css = f"<style>{css_text}</style>" if css_text else ""
-
-    output_dir = out_dir / "plans"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    """Each plan rendered as the specifications are: their stylesheet, page header and footer."""
     generated = []
-    for plan_id in plan_ids:
+    for plan_id in sorted(adapter.list_documents("plans")):
         source = adapter.document_path(plan_id)
-        html = _markdown.markdown(
-            adapter.get_document(plan_id) or "",
-            extensions=["tables", "fenced_code", "toc"],
-        )
-        document = (
-            f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            f"{css}</head><body>{adapter.page_marks(version)}{html}</body></html>"
-        )
-        output = output_dir / f"{plan_id}.{doc_format}"
-        if render_pdf is not None:
-            render_pdf(string=document, base_url=str(source.parent)).write_pdf(str(output))
-        else:
-            output.write_text(document, encoding="utf-8")
-        generated.append({"source": str(source or plan_id), "path": str(output)})
+        output = out_dir / "plans" / f"{plan_id}.{doc_format}"
+        try:
+            adapter.render_markdown(adapter.get_document(plan_id) or "", doc_format, output, version)
+        except RuntimeError as exc:
+            raise click.ClickException(str(exc)) from exc
+        generated.append({"source": str(source), "path": str(output)})
     return generated
 
 
@@ -433,7 +394,7 @@ def build_evidence_bundle(
     (out_dir / "evidence-manifest.json").write_text(
         json.dumps(manifest, indent=2, default=str) + "\n", encoding="utf-8"
     )
-    return {**manifest, "specifications": artifacts["specifications"]}
+    return {**manifest, "specifications": artifacts["specifications"], "plans": artifacts["plans"]}
 
 
 # ---------------------------------------------------------------------------
@@ -789,7 +750,8 @@ def build_release(
             if store.tracks_files:
                 try:
                     # After the REL, so the manifest's DHF hash covers it.
-                    write_release_files(dhf, version, store, manifest["specifications"], out_dir, baseline["cr_ids"])
+                    write_release_files(dhf, version, store, manifest["specifications"], manifest["plans"],
+                                        out_dir, baseline["cr_ids"])
                 except ApprovalError as exc:
                     errors.append(f"items: the release manifest could not be written: {exc}")
             else:
