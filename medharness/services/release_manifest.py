@@ -19,6 +19,8 @@ from dhfkit.approvers import approvers_path
 from medharness.services.approval import RELEASE_ID, ApprovalError, content_hash
 
 RELEASES_DIR = "releases"
+#: The manifest document of the project's plans (`documents/plans/`), signed like a specification.
+PLAN = "PLAN"
 MANIFEST = "manifest.yaml"
 CHANGES = "changes.md"
 _VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z._+-]*")
@@ -51,6 +53,12 @@ def documented(items: list[dict], config) -> list[dict]:
     return [item for item in items if item["type"] not in release_types]
 
 
+def plan_records(store) -> list[dict]:
+    """The plans, shaped as items of type `PLAN`, so a manifest hashes and diffs them as it does items."""
+    return [{"id": pid, "type": PLAN, "file_path": str(store.document_path(pid))}
+            for pid in sorted(store.list_documents("plans"))]
+
+
 def item_hashes(items: list[dict]) -> dict[str, str]:
     return {item["id"]: content_hash(Path(item["file_path"])) for item in items}
 
@@ -68,6 +76,11 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
             "items": [{"id": uid, "hash": hash_} for uid, hash_ in pairs],
             "hash": digest(pairs),
         }
+    plans = sorted((i["id"], hashes[i["id"]]) for i in items if i["type"] == PLAN)
+    if plans:
+        # Each plan renders to its own file, so the document names the folder and no one file hash.
+        documents[PLAN] = {"file": "plans/", "file_hash": None,
+                           "items": [{"id": uid, "hash": hash_} for uid, hash_ in plans], "hash": digest(plans)}
     approvers = approvers_path(dhf_path)
     return {
         "version": version,
@@ -160,9 +173,9 @@ def changes_markdown(manifest: dict, previous: dict | None, crs: dict[str, list[
     return "\n".join(lines)
 
 
-def write_release_files(dhf_path: Path, version: str, items: list[dict], specs: list[dict],
-                        out_dir: Path, cr_ids: list[str], config) -> None:
-    manifest = build_manifest(dhf_path, version, documented(items, config), specs, out_dir)
+def write_release_files(dhf_path: Path, version: str, store, specs: list[dict], out_dir: Path, cr_ids: list[str]) -> None:
+    items = store.list_items()
+    manifest = build_manifest(dhf_path, version, documented(items, store.config) + plan_records(store), specs, out_dir)
     crs: dict[str, list[str]] = defaultdict(list)
     for item in sorted(items, key=lambda i: i["id"]):
         if item["type"] == "CR" and item["id"] in cr_ids:

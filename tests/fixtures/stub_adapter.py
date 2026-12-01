@@ -134,6 +134,9 @@ class StubDHFAdapter:
     def list_documents(self) -> List[str]:
         return list(self._documents.keys())
 
+    def page_marks(self, version: Optional[str] = None) -> str:
+        return ""
+
     # ------------------------------------------------------------------
     # Compliance runs (no-op)
 

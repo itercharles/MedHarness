@@ -141,10 +141,41 @@ def test_every_printed_page_names_the_project_and_the_release(tmp_path: Path) ->
     result, report = _release(dhf)
     assert result.exit_code == 0, report.errors
 
-    printed = [f for f in report.files if f.startswith(("specifications/", "plans/")) and f.endswith(".html")]
+    printed = [f for f in report.files if f.startswith(("specifications/", "plans/", "traceability/")) and f.endswith(".html")]
     assert any(f.startswith("plans/") for f in printed), report.files
     for f in printed:
         page = (dhf.parent / "rel" / f).read_text()
         assert '<div class="page-header">Rel &amp; Co</div>' in page, f
         assert '<div class="page-footer">Version 1.0.0</div>' in page, f
         assert "MedHarness Documentation" not in page and "Version 1.0<" not in page, f
+
+
+@pytest.mark.dhf_links("SRS-082")
+@pytest.mark.dhf_testing("T1")
+def test_the_risk_report_shows_how_each_control_is_verified(tmp_path: Path) -> None:
+    dhf = _project(tmp_path, **CLOSED, affected_items=[])
+    result, report = _release(dhf)
+    assert result.exit_code == 0, report.errors
+
+    risk = json.loads((dhf.parent / "rel" / "traceability" / "Risk_to_Control_Measures_Traceability_Report.json").read_text())
+    row = next(r for r in risk["rows"] if r.get("RCM") == "RCM-001")
+    assert row["verified_through"] == ["SYS-001"] and row["verification_status"] == "verified"
+    assert [i["id"] for i in risk["coverage"]["SYS"]] == ["SYS-001"] and risk["coverage"]["SYS"][0]["tests"]
+    page = (dhf.parent / "rel" / "traceability" / "Risk_to_Control_Measures_Traceability_Report.html").read_text()
+    assert "Verified through" in page and "SYS-001" in page
+
+
+@pytest.mark.dhf_links("SRS-082")
+@pytest.mark.dhf_testing("T2")
+def test_a_control_whose_requirement_fails_its_test_is_shown_failed(tmp_path: Path) -> None:
+    dhf = _project(tmp_path, **CLOSED, affected_items=[])
+    junit = verify_the_starter(dhf, tmp_path / "tr")
+    failing = tmp_path / "failing.xml"
+    failing.write_text('<testsuite><testcase name="sys1" classname="c"><properties>'
+                       '<property name="medharness.links" value="SYS-001"/></properties>'
+                       "<failure message='x'/></testcase></testsuite>")
+    _release(dhf, "--junit", str(failing), junit=junit)
+
+    risk = json.loads((dhf.parent / "rel" / "traceability" / "Risk_to_Control_Measures_Traceability_Report.json").read_text())
+    row = next(r for r in risk["rows"] if r.get("RCM") == "RCM-001")
+    assert row["verification_status"] == "failed", row

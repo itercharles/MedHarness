@@ -20,7 +20,7 @@ from medharness.services.approval import (
     read_standing,
 )
 from medharness.services.envelope import gate_result
-from medharness.services.release_manifest import documented, drift, load_manifest, manifest_path, roles_for
+from medharness.services.release_manifest import documented, drift, load_manifest, manifest_path, plan_records, roles_for
 
 GATE = "verify approval"
 #: The REL state that issues a release: reaching it needs the release signed.
@@ -152,7 +152,7 @@ def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str
             f"release {version}: the {'release' if doc_id == RELEASE_ID else doc_id + ' document'} has no signature over its current "
             f"content. It needs one from {' or '.join(roles)}: {', '.join(names) if names else 'no one on approvers.yaml holds it yet'}. "
             f"They run `medharness item approve --release {version} --key <KEY>`.")
-    items = documented(standing.store.list_items(), config)
+    items = documented(standing.store.list_items(), config) + plan_records(standing.store)
     return errors, drift(manifest, dhf_path, items), signed, len(wanted)
 
 
