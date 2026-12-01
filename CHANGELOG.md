@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.97.2] — 2026-12-01
+
+### Fixed
+- **`verify approval` on a log with no approvals says so plainly.** It passed with the summary "0 valid approval record(s) in the log", which reads like a failure. It now says "no approval recorded yet, and none is needed" when it passes, and "no valid approval in the log" when it fails.
+
 ## [0.97.1] — 2026-12-01
 
 ### Fixed
