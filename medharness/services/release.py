@@ -33,6 +33,7 @@ from medharness.services.verify_release import (
     RELEASABLE_STATE,
     known_anomalies,
     still_closed,
+    unfinished_changes,
     unreleasable_crs,
 )
 
@@ -731,9 +732,10 @@ def build_release(
         tree_errors += _rerun_errors(dhf, version, existing)
     baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir, tree_clean)
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
-    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + tree_errors
+    unclaimed_errors, unclaimed_warnings = unfinished_changes(dhf, version, baseline["cr_ids"])
+    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + unclaimed_errors + tree_errors
     warnings = (gate["warnings"] + tests["warnings"] + list(baseline.get("warnings", [])) + closure_warnings
-                + tree_warnings)
+                + unclaimed_warnings + tree_warnings)
     # Last, so its manifest hashes the baseline's files as well as its own.
     manifest = build_evidence_bundle(
         dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,

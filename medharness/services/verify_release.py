@@ -95,3 +95,53 @@ def still_closed(dhf: Path, cr_ids: list[str], junit_paths: list[Path]) -> tuple
         errors += [e if e.startswith(f"{cr_id}:") else f"{cr_id}: {e}" for e in tests["errors"]]
         warnings += [w if w.startswith(f"{cr_id}:") else f"{cr_id}: {w}" for w in tests["warnings"]]
     return errors, warnings
+
+
+# The CR states that are not a change in progress: done, or abandoned.
+_SETTLED_CR_STATES = (RELEASABLE_STATE, "rejected", "cancelled")
+
+
+def unfinished_changes(dhf: Path, version: str, cr_ids: list[str]) -> tuple[list[str], list[str]]:
+    """``(errors, warnings)`` for changes the release carries that its CRs do not account for.
+
+    An item that changed since the previous release and is listed by an unfinished CR is an error: the release
+    would ship a change nobody closed. One no CR lists is a warning. Before the first release nothing can be
+    compared, so an unfinished CR whose items the release carries is a warning.
+    """
+    from medharness.services.approval import ApprovalError
+    from medharness.services.release_manifest import documented, item_hashes, previous_manifest
+
+    store = open_store(dhf)
+    if not store.tracks_files:
+        return [], []
+    items = store.list_items()
+    try:
+        previous = previous_manifest(dhf, version)
+    except ApprovalError:
+        return [], []
+    now = item_hashes(documented(items, store.config))
+    unfinished = sorted((i for i in items if i.get("type") == "CR" and i["id"] not in cr_ids
+                         and (i.get("status") or "") not in _SETTLED_CR_STATES), key=lambda i: i["id"])
+    errors: list[str] = []
+    warnings: list[str] = []
+    if previous is None:
+        for cr in unfinished:
+            carried = [u for u in cr.get("affected_items") or [] if u in now]
+            if carried:
+                warnings.append(f"{cr['id']}: is '{cr.get('status')}' and not in release {version}, yet the items it lists "
+                                f"are in it ({', '.join(carried)}). This is the first release, so whether they changed "
+                                "for it cannot be told: complete it and include it if its work is in the release.")
+        return errors, warnings
+    before = {i["id"]: i["hash"] for entry in previous["documents"].values() for i in entry["items"]}
+    changed = {uid for uid, h in now.items() if before.get(uid) != h}
+    listed = {u for i in items if i.get("type") == "CR" and i["id"] in cr_ids for u in i.get("affected_items") or []}
+    claimed: set[str] = set()
+    for cr in unfinished:
+        hit = sorted(changed & set(cr.get("affected_items") or []))
+        claimed.update(hit)
+        if hit:
+            errors.append(f"{cr['id']}: is '{cr.get('status')}' and not in release {version}, yet {', '.join(hit)} "
+                          f"changed since release {previous['version']}. Complete it and include it, or undo its changes.")
+    for uid in sorted(changed - listed - claimed):
+        warnings.append(f"{uid}: changed since release {previous['version']}, but no CR in release {version} lists it.")
+    return errors, warnings

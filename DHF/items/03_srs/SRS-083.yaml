@@ -1,0 +1,26 @@
+id: SRS-083
+title: build release names a change in the release that its CRs do not account for
+risk: high
+content: '`build release` shall fail when an item changed since the previous release
+  is listed by a CR that is not in the release and is neither completed, rejected
+  nor cancelled, naming the CR, its state and the items, so that no release ships
+  a change nobody closed. It shall warn of an item changed since the previous release
+  that no CR in the release lists, and, before the first release, of an unfinished
+  CR whose items the release carries.'
+verification_criteria: The release exits 1 with one error per unfinished CR whose
+  items changed, naming the CR, its state and those items, and records no REL; an
+  item changed with no CR listing it gives a warning naming the item and the previous
+  release, and the release passes; on the first release an unfinished CR whose items
+  exist gives a warning naming it, and the release passes.
+testing: 'T1: An item changed since the previous release that an unfinished CR lists
+  fails the release, naming the CR, its state and the item.
+
+
+  T2: An item changed since the previous release that no CR lists is a warning, and
+  the release passes.
+
+
+  T3: On the first release, an unfinished CR whose items the release carries is a
+  warning, and the release passes.'
+verification_method:
+- Test
