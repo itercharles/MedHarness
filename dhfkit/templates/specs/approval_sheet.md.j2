@@ -47,7 +47,8 @@ Record: `{{ sig.id }}`
 {% endfor %}
 ## 3. Approvers
 
-The approvers list pinned by this release.
+The approvers list pinned by this release. Its first version is a stated root of trust: no earlier signer approved it.
+{% if trust_root %}It was added in commit `{{ trust_root.commit }}` on {{ trust_root.date }}; every change since needs a signature from a key on the list as it was before.{% else %}It is in no commit, so where it was first declared cannot be named.{% endif %}
 
 | Name | Roles | Key fingerprints | Presence |
 |------|-------|------------------|----------|

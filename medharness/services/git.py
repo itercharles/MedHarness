@@ -271,6 +271,21 @@ def in_history(repo_root: Path, path: str) -> bool:
     return result.returncode == 0 and bool(result.stdout.strip())
 
 
+def first_commit(repo_root: Path, path: str) -> tuple[str, str] | None:
+    """The commit reachable from HEAD that added *path*, and its date; None when no such commit exists."""
+    try:
+        done = subprocess.run(["git", *_PLAIN_PATHS, "log", "--diff-filter=A", "--format=%H %as", "HEAD", "--", path],
+                              capture_output=True, text=True, cwd=str(repo_root), check=False)
+    except FileNotFoundError:
+        return None
+    lines = done.stdout.split("\n") if done.returncode == 0 else []
+    added = [line for line in lines if line.strip()]
+    if not added:
+        return None
+    sha, date = added[-1].split(" ", 1)
+    return sha, date
+
+
 def collect_dhf_item_changes(repo_root: Path, since_ref: str, dhf_path: Path | str = "DHF") -> dict[str, list[str]]:
     """Return ``{created, updated, deleted}`` lists of DHF item IDs changed since ``since_ref``.
 
