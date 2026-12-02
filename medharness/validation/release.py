@@ -267,9 +267,13 @@ def unfinished_crs_change_blocks_the_release(root: Path) -> None:
 def change_no_cr_lists_is_a_warning(root: Path) -> None:
     _released(root, "--write")
     edit(root, "SYS-001", content="Changed, and no CR lists it.")
+    _unfinished_cr(root, "CR-003", status="completed", affected=("SRS-001",))
+    _unfinished_cr(root, "CR-004", status="new", affected=())
     report = _released(root, "--write", "--cr", "CR-001", version="1.1.0")
     check("SYS-001: changed since release 1.0.0, but no CR in release 1.1.0 lists it." in report["warnings"],
           f"warnings: {report['warnings']}")
+    records = [w for w in report["warnings"] if w.startswith(("CR-003:", "CR-004:"))]
+    check(not records, f"a CR record new since the last release is reported as an unlisted change: {records}")
 
 
 def first_release_warns_of_unfinished_crs(root: Path) -> None:
