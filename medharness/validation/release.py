@@ -223,6 +223,27 @@ def removed_item_is_listed(root: Path) -> None:
     check("## SOUP\n\nRemoved (1)\n\n- SOUP-002\n" in _changes(root, "1.1.0"), "SOUP-002 is not listed as removed")
 
 
+def rerun_of_a_draft_rewrites_its_rel(root: Path) -> None:
+    first = _released(root, "--write")
+    edit(root, "SRS-001", content="A late fix.")
+    again = _released(root, "--write")
+    check(_rels(root) == ["REL-001", first["rel_id"]], f"a rerun recorded another REL: {_rels(root)}")
+    check(again["rel_id"] == first["rel_id"] and again["cr_ids"] == ["CR-001"], f"rerun answered {again['rel_id']}, {again['cr_ids']}")
+    rel = yaml.safe_load(item_path(root, first["rel_id"]).read_text(encoding="utf-8"))
+    check(rel["included_items"] == ["CR-001"], f"the REL lists {rel['included_items']}")
+    check("SRS-001 (CR-001)" in _changes(root, "1.0.0"), "changes.md lost the CR")
+
+
+def rerun_past_draft_is_refused(root: Path) -> None:
+    first = _released(root, "--write")
+    code, _, err = invoke(root, "item", "transition", first["rel_id"], "approved")
+    check(code == 0, f"the REL could not be approved: {err[-400:]}")
+    before = _rels(root)
+    report = _refused(root, f"already recorded as {first['rel_id']}, which is 'approved'", "new version", args=("--write",))
+    check(_rels(root) == before, f"a REL was recorded: {_rels(root)}")
+    check(report["rel_id"] is None, f"rel_id {report['rel_id']}")
+
+
 # --- SRS-048: a failing release writes evidence, not records -------------------------------------
 
 def failing_release_records_nothing(root: Path) -> None:
@@ -480,6 +501,8 @@ CASES = [
     Case("first_release_adds_everything", "SRS-047", ("T3",), releasable, first_release_adds_everything, tools=()),
     Case("later_release_lists_what_changed", "SRS-047", ("T4",), releasable, later_release_lists_what_changed, tools=()),
     Case("removed_item_is_listed", "SRS-047", ("T5",), releasable, removed_item_is_listed, tools=()),
+    Case("rerun_of_a_draft_rewrites_its_rel", "SRS-047", ("T6",), releasable, rerun_of_a_draft_rewrites_its_rel, tools=()),
+    Case("rerun_past_draft_is_refused", "SRS-047", ("T7",), releasable, rerun_past_draft_is_refused, tools=()),
     Case("failing_release_records_nothing", "SRS-048", ("T1",), releasable, failing_release_records_nothing, tools=()),
     Case("failing_release_writes_its_evidence", "SRS-048", ("T2",), releasable, failing_release_writes_its_evidence, tools=()),
     Case("manifest_hashes_the_test_results", "SRS-048", ("T3",), releasable, manifest_hashes_the_test_results, tools=()),

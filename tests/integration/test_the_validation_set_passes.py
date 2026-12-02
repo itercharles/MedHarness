@@ -30,9 +30,20 @@ def test_the_case_passes(case: Case, tmp_path: Path) -> None:
     assert outcome.status == "passed", outcome.message
 
 
-def test_every_case_exercises_a_high_risk_point_of_the_dhf() -> None:
-    high = {item["id"]: set(parse_testing_points(item.get("testing")))
+def _high_risk_points() -> dict[str, set[str]]:
+    return {item["id"]: set(parse_testing_points(item.get("testing")))
             for item in open_store(ROOT / "DHF").list_items("SRS") if item.get("risk") == "high"}
+
+
+def test_every_high_risk_point_has_a_case() -> None:
+    exercised = {(c.requirement, p) for c in CASES for p in c.points}
+    missing = [f"{uid} {p}" for uid, points in _high_risk_points().items() for p in sorted(points)
+               if (uid, p) not in exercised]
+    assert not missing, f"high-risk points no validation case exercises, so `build validation` reports incomplete: {missing}"
+
+
+def test_every_case_exercises_a_high_risk_point_of_the_dhf() -> None:
+    high = _high_risk_points()
     strays = [f"{c.name}: {c.requirement} {p}" for c in CASES for p in c.points
               if p not in high.get(c.requirement, set())]
     assert not strays, f"cases name points the high-risk requirements do not have: {strays}"
