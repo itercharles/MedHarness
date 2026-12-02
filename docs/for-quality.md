@@ -11,7 +11,7 @@ Every software change leaves its design-control record in the same review as the
 <!-- BEGIN GENERATED: records — python scripts/generate_interface.py -->
 | File | What it is | Development activity it records |
 |---|---|---|
-| `specifications/` | Specifications: customer and software requirements, architecture, design, risk, risk controls, and the change request specification, which lists each CR's `ai_runs`: what `build plan` or `build code` drafted, with what model | Software requirements; architecture and detailed design; change control |
+| `specifications/` | Specifications: customer and software requirements, architecture, design, risk, risk controls, and the change request specification. A CR's `ai_runs` record what `build plan` or `build code` drafted, with what model; work done by an agent outside those commands leaves no `ai_runs` | Software requirements; architecture and detailed design; change control |
 | `plans/` | Plans kept in the DHF | The activity each plan describes |
 | `traceability/` | Traceability reports, one per configured chain (for example requirement to test, risk to control) | Traceability of risk control measures; verification |
 | `test-results/` | The test results the release was judged on | Verification |
