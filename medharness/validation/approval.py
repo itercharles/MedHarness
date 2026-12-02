@@ -1,14 +1,17 @@
-"""`verify approval`: a release is signed by the roles that own its documents, over their current hashes (SRS-016 to SRS-023).
+"""`verify approval`: a release is signed by the roles that own its documents, over their current hashes (SRS-016 to SRS-023);
+a REL is released only once signed (SRS-080), and the plans are signed with it (SRS-081).
 
 Each case signs with throwaway SSH keys, so it needs `ssh-keygen` as well as git.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 import yaml
+from dhfkit.paths import DEFAULT_CONFIG_DIR
 
 from medharness.validation.case import Case, check
 from medharness.validation.project import git
@@ -40,6 +43,39 @@ def signed_and_merged(root: Path) -> None:
     git(project.root, "checkout", "-q", "main")
     git(project.root, "merge", "-q", "--ff-only", "feat")
     git(project.root, "checkout", "-q", "-b", "next")
+
+
+def approved(root: Path) -> None:
+    """A release built and its REL moved to `approved`, one step short of `released`."""
+    released(root)
+    _approve_rel(project_in(root))
+
+
+def approved_without_approvers(root: Path) -> None:
+    released_without_approvers(root)
+    _approve_rel(project_in(root))
+
+
+def with_a_plan(root: Path) -> None:
+    project = build_project(root)
+    plans = project.dhf / "documents" / "plans"
+    plans.mkdir(parents=True, exist_ok=True)
+    (plans / "development_plan.md").write_text("# Development Plan\n\nSoftware safety class B.\n", encoding="utf-8")
+    project.ready_to_release()
+    project.release()
+
+
+def _rel(project: Project) -> str:
+    return sorted((project.dhf / "items").rglob("REL-*.yaml"))[-1].stem
+
+
+def _approve_rel(project: Project) -> None:
+    result = project.run("item", "transition", _rel(project), "approved")
+    check(result.exit_code == 0, f"the REL could not be approved: {result.stderr[-400:]}")
+
+
+def _rel_status(project: Project) -> str:
+    return yaml.safe_load(project.item_file(_rel(project)).read_text(encoding="utf-8"))["status"]
 
 
 def approvers_on_main(root: Path) -> None:
@@ -371,6 +407,103 @@ def change_approved_from_the_earlier_list(root: Path) -> None:
     _passes(project.verify())
 
 
+# --- SRS-080: a REL reaches released only once its release is signed ----------------------------
+
+def unsigned_release_is_not_released(root: Path) -> None:
+    project = project_in(root)
+    _sign(project, "Lead")
+    rel = _rel(project)
+    result = project.run("item", "transition", rel, "released")
+    check(result.exit_code == 1 and result.stdout == "", f"exited {result.exit_code}: {result.stdout[:200]}")
+    check(f"{rel} not released: release 1.0.0 is not signed." in result.stderr, f"stderr: {result.stderr[-600:]}")
+    check("the CRS document has no signature" in result.stderr and "quality-lead: Quinn" in result.stderr,
+          f"the missing signatures are not named: {result.stderr[-600:]}")
+    check("the SRS document" not in result.stderr, f"Lead's signature is not counted: {result.stderr[-600:]}")
+    check(_rel_status(project) == "approved", f"the REL is {_rel_status(project)!r}")
+
+
+def signed_release_is_released(root: Path) -> None:
+    project = project_in(root)
+    for who in SIGNERS:
+        _sign(project, who)
+    result = project.run("item", "transition", _rel(project), "released")
+    check(result.exit_code == 0, f"refused: {result.stderr[-600:]}")
+    check(json.loads(result.stdout)["status"] == "released", f"answer: {result.stdout[:300]}")
+
+
+def rel_released_by_hand_fails_until_signed(root: Path) -> None:
+    project = project_in(root)
+    rel = _rel(project)
+    project.edit(rel, status="released")
+    answer = project.verify()
+    _fails(answer)
+    check(any(e.startswith(f"{rel} is released on this branch, yet release 1.0.0: the release has no signature")
+              for e in answer["errors"]), f"errors: {answer['errors']}")
+    for who in SIGNERS:
+        _sign(project, who)
+    _passes(project.verify())
+
+
+def rel_released_before_the_branch_is_not_judged(root: Path) -> None:
+    project = project_in(root)
+    project.edit(_rel(project), status="released")
+    project.commit()
+    result = project.run("verify", "approval", "--since-ref", "HEAD")
+    check(result.exit_code == 0 and json.loads(result.stdout.splitlines()[0])["passed"] is True,
+          f"exited {result.exit_code}: {result.stdout[:300]}")
+
+
+def without_approvers_a_rel_is_released(root: Path) -> None:
+    project = project_in(root)
+    result = project.run("item", "transition", _rel(project), "released")
+    check(result.exit_code == 0, f"refused: {result.stderr[-600:]}")
+    check(_rel_status(project) == "released", f"the REL is {_rel_status(project)!r}")
+
+
+def rel_lifecycle_without_released_fails(root: Path) -> None:
+    project = project_in(root)
+    rel_type = yaml.safe_load((DEFAULT_CONFIG_DIR / "doc_types" / "rel.yaml").read_text(encoding="utf-8"))
+    rel_type["lifecycle"]["transitions"][-1]["to_state"] = "issued"
+    (project.dhf / "config" / "doc_types").mkdir(exist_ok=True)
+    (project.dhf / "config" / "doc_types" / "rel.yaml").write_text(yaml.safe_dump(rel_type), encoding="utf-8")
+    answer = project.verify()
+    _fails(answer)
+    check(any(e.startswith("REL: its lifecycle never reaches `released`") for e in answer["errors"]),
+          f"errors: {answer['errors']}")
+
+
+# --- SRS-081: the plans are pinned by the manifest and signed with the release --------------------
+
+def plans_are_pinned_and_signed(root: Path) -> None:
+    project = project_in(root)
+    plan = project.manifest()["documents"].get("PLAN")
+    check(plan is not None and [i["id"] for i in plan["items"]] == ["development_plan"], f"PLAN entry: {plan}")
+    entry_ = plan["items"][0]
+    rendered = project.root / "rel" / "1.0.0" / entry_.get("file", "")
+    check(rendered.is_file() and entry_.get("file_hash") == "sha256:" + hashlib.sha256(rendered.read_bytes()).hexdigest(),
+          f"the rendered plan is not pinned: {entry_}")
+    for who in ("Lead", "Pat", "Sam"):
+        _sign(project, who)
+    answer = project.verify("--release", "1.0.0")
+    _fails(answer)
+    check(any(e.startswith("release 1.0.0: the PLAN document has no signature") and "quality-lead: Quinn" in e
+              for e in answer["errors"]), f"errors: {answer['errors']}")
+    _sign(project, "Quinn")
+    _passes(project.verify("--release", "1.0.0"))
+
+
+def plan_edited_after_the_manifest_fails(root: Path) -> None:
+    project = project_in(root)
+    for who in SIGNERS:
+        _sign(project, who)
+    (project.dhf / "documents" / "plans" / "development_plan.md").write_text("# Development Plan\n\nClass C.\n",
+                                                                             encoding="utf-8")
+    answer = project.verify("--release", "1.0.0")
+    _fails(answer)
+    check(any(e.startswith("development_plan: was edited after the manifest of release 1.0.0 was written (PLAN document)")
+              for e in answer["errors"]), f"errors: {answer['errors']}")
+
+
 CASES = [
     Case("each_missing_role_is_named", "SRS-016", ("T1",), released, each_missing_role_is_named, TOOLS),
     Case("role_that_does_not_own_the_document", "SRS-016", ("T2",), released, role_that_does_not_own_the_document, TOOLS),
@@ -412,4 +545,16 @@ CASES = [
     Case("first_list_is_the_root_of_trust", "SRS-023", ("T4",), no_approvers, first_list_is_the_root_of_trust, TOOLS),
     Case("change_approved_from_the_earlier_list", "SRS-023", ("T5",), approvers_on_main,
          change_approved_from_the_earlier_list, TOOLS),
+    Case("unsigned_release_is_not_released", "SRS-080", ("T1",), approved, unsigned_release_is_not_released, TOOLS),
+    Case("signed_release_is_released", "SRS-080", ("T2",), approved, signed_release_is_released, TOOLS),
+    Case("rel_released_by_hand_fails_until_signed", "SRS-080", ("T3",), approved,
+         rel_released_by_hand_fails_until_signed, TOOLS),
+    Case("rel_released_before_the_branch_is_not_judged", "SRS-080", ("T4",), approved,
+         rel_released_before_the_branch_is_not_judged, TOOLS),
+    Case("without_approvers_a_rel_is_released", "SRS-080", ("T5",), approved_without_approvers,
+         without_approvers_a_rel_is_released, TOOLS),
+    Case("rel_lifecycle_without_released_fails", "SRS-080", ("T6",), approvers_on_main,
+         rel_lifecycle_without_released_fails, TOOLS),
+    Case("plans_are_pinned_and_signed", "SRS-081", ("T1",), with_a_plan, plans_are_pinned_and_signed, TOOLS),
+    Case("plan_edited_after_the_manifest_fails", "SRS-081", ("T2",), with_a_plan, plan_edited_after_the_manifest_fails, TOOLS),
 ]

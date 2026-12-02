@@ -17,8 +17,8 @@ class Record:
 RECORDS = (
     Record("specifications/",
            "Specifications: customer and software requirements, architecture, design, risk, risk controls, "
-           "and the change request specification, which lists each CR's `ai_runs`: what `build plan` or "
-           "`build code` drafted, with what model",
+           "and the change request specification. A CR's `ai_runs` record what `build plan` or `build code` "
+           "drafted, with what model; work done by an agent outside those commands leaves no `ai_runs`",
            "Software requirements; architecture and detailed design; change control"),
     Record("plans/", "Plans kept in the DHF", "The activity each plan describes"),
     Record("traceability/",

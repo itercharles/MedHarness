@@ -1,4 +1,4 @@
-"""`build release`: a release ships only what the gates still pass, and records what it shipped (SRS-043 to SRS-050)."""
+"""`build release`: a release ships only what the gates still pass, and records what it shipped (SRS-043 to SRS-050, SRS-083)."""
 
 from __future__ import annotations
 
@@ -35,8 +35,9 @@ def _release(root: Path, *args: str, version: str = "1.0.0", results: Path | Non
                   "--junit", str(results or root / "results" / "junit.xml"), *args, env=env)
 
 
-def _refused(root: Path, *needles: str, args: tuple[str, ...] = (), results: Path | None = None) -> dict:
-    code, report, _ = _release(root, *args, results=results)
+def _refused(root: Path, *needles: str, args: tuple[str, ...] = (), results: Path | None = None,
+             version: str = "1.0.0") -> dict:
+    code, report, _ = _release(root, *args, version=version, results=results)
     check(code == 1 and report["errors"] and report["rel_id"] is None,
           f"exited {code}, rel_id {report.get('rel_id')}: {report.get('errors')}")
     for needle in needles:
@@ -223,6 +224,61 @@ def removed_item_is_listed(root: Path) -> None:
     check("## SOUP\n\nRemoved (1)\n\n- SOUP-002\n" in _changes(root, "1.1.0"), "SOUP-002 is not listed as removed")
 
 
+def rerun_of_a_draft_rewrites_its_rel(root: Path) -> None:
+    first = _released(root, "--write")
+    edit(root, "SRS-001", content="A late fix.")
+    again = _released(root, "--write")
+    check(_rels(root) == ["REL-001", first["rel_id"]], f"a rerun recorded another REL: {_rels(root)}")
+    check(again["rel_id"] == first["rel_id"] and again["cr_ids"] == ["CR-001"], f"rerun answered {again['rel_id']}, {again['cr_ids']}")
+    rel = yaml.safe_load(item_path(root, first["rel_id"]).read_text(encoding="utf-8"))
+    check(rel["included_items"] == ["CR-001"], f"the REL lists {rel['included_items']}")
+    check("SRS-001 (CR-001)" in _changes(root, "1.0.0"), "changes.md lost the CR")
+
+
+def rerun_past_draft_is_refused(root: Path) -> None:
+    first = _released(root, "--write")
+    code, _, err = invoke(root, "item", "transition", first["rel_id"], "approved")
+    check(code == 0, f"the REL could not be approved: {err[-400:]}")
+    before = _rels(root)
+    report = _refused(root, f"already recorded as {first['rel_id']}, which is 'approved'", "new version", args=("--write",))
+    check(_rels(root) == before, f"a REL was recorded: {_rels(root)}")
+    check(report["rel_id"] is None, f"rel_id {report['rel_id']}")
+
+
+# --- SRS-083: a change the release's CRs do not account for is named ----------------------------
+
+def _unfinished_cr(root: Path, uid: str = "CR-002", status: str = "design", affected: tuple[str, ...] = ("SYS-001",)) -> None:
+    source = item_path(root, "CR-001")
+    data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    data.update(id=uid, status=status, affected_items=list(affected))
+    source.with_name(f"{uid}.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
+def unfinished_crs_change_blocks_the_release(root: Path) -> None:
+    _released(root, "--write")
+    _unfinished_cr(root)
+    edit(root, "SYS-001", content="Changed for CR-002, which is still in design.")
+    before = _rels(root)
+    _refused(root, "CR-002: is 'design' and not in release 1.1.0, yet SYS-001 changed since release 1.0.0",
+             args=("--write", "--cr", "CR-001"), version="1.1.0")
+    check(_rels(root) == before, f"a REL was recorded: {_rels(root)}")
+
+
+def change_no_cr_lists_is_a_warning(root: Path) -> None:
+    _released(root, "--write")
+    edit(root, "SYS-001", content="Changed, and no CR lists it.")
+    report = _released(root, "--write", "--cr", "CR-001", version="1.1.0")
+    check("SYS-001: changed since release 1.0.0, but no CR in release 1.1.0 lists it." in report["warnings"],
+          f"warnings: {report['warnings']}")
+
+
+def first_release_warns_of_unfinished_crs(root: Path) -> None:
+    _unfinished_cr(root)
+    report = _released(root)
+    check(any(w.startswith("CR-002: is 'design' and not in release 1.0.0, yet the items it lists are in it (SYS-001)")
+              for w in report["warnings"]), f"warnings: {report['warnings']}")
+
+
 # --- SRS-048: a failing release writes evidence, not records -------------------------------------
 
 def failing_release_records_nothing(root: Path) -> None:
@@ -315,6 +371,18 @@ def manifest_hashes_everything_but_releases(root: Path) -> None:
     check(srs["items"] == [{"id": "SRS-001", "hash": items["SRS-001"]}] and srs["hash"] == _digest([("SRS-001", items["SRS-001"])]),
           f"the SRS document is hashed wrongly: {srs}")
     check("REL" not in manifest["documents"], "REL is among the documents")
+
+
+def manifest_names_the_commit(root: Path) -> None:
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.email", "validation@medharness.invalid")
+    git(root, "config", "user.name", "validation")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "base")
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    _released(root, "--write")
+    manifest = yaml.safe_load((root / "DHF" / "releases" / "1.0.0" / "manifest.yaml").read_text(encoding="utf-8"))
+    check(manifest.get("commit") == head, f"the manifest names commit {manifest.get('commit')!r}, not {head!r}")
 
 
 def manifest_without_approvers(root: Path) -> None:
@@ -480,6 +548,13 @@ CASES = [
     Case("first_release_adds_everything", "SRS-047", ("T3",), releasable, first_release_adds_everything, tools=()),
     Case("later_release_lists_what_changed", "SRS-047", ("T4",), releasable, later_release_lists_what_changed, tools=()),
     Case("removed_item_is_listed", "SRS-047", ("T5",), releasable, removed_item_is_listed, tools=()),
+    Case("rerun_of_a_draft_rewrites_its_rel", "SRS-047", ("T6",), releasable, rerun_of_a_draft_rewrites_its_rel, tools=()),
+    Case("rerun_past_draft_is_refused", "SRS-047", ("T7",), releasable, rerun_past_draft_is_refused, tools=()),
+    Case("unfinished_crs_change_blocks_the_release", "SRS-083", ("T1",), releasable,
+         unfinished_crs_change_blocks_the_release, tools=()),
+    Case("change_no_cr_lists_is_a_warning", "SRS-083", ("T2",), releasable, change_no_cr_lists_is_a_warning, tools=()),
+    Case("first_release_warns_of_unfinished_crs", "SRS-083", ("T3",), releasable, first_release_warns_of_unfinished_crs,
+         tools=()),
     Case("failing_release_records_nothing", "SRS-048", ("T1",), releasable, failing_release_records_nothing, tools=()),
     Case("failing_release_writes_its_evidence", "SRS-048", ("T2",), releasable, failing_release_writes_its_evidence, tools=()),
     Case("manifest_hashes_the_test_results", "SRS-048", ("T3",), releasable, manifest_hashes_the_test_results, tools=()),
@@ -497,6 +572,7 @@ CASES = [
     Case("tag_event_warns_when_head_is_not_the_tag", "SRS-078", ("T5",), releasable, tag_event_warns_when_head_is_not_the_tag),
     Case("manifest_hashes_everything_but_releases", "SRS-049", ("T1",), releasable,
          manifest_hashes_everything_but_releases, tools=()),
+    Case("manifest_names_the_commit", "SRS-049", ("T3",), releasable, manifest_names_the_commit, tools=("git",)),
     Case("manifest_without_approvers", "SRS-049", ("T2",), releasable, manifest_without_approvers, tools=()),
     Case("unreadable_manifest_is_named", "SRS-050", ("T1",), releasable, unreadable_manifest_is_named, tools=()),
     Case("malformed_package_json_is_a_parse_failure", "SRS-050", ("T2",), releasable,

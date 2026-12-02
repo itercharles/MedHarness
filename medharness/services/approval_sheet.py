@@ -9,6 +9,9 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
+from dhfkit.approvers import approvers_path
+
+from medharness.services import git
 from medharness.services.approval import RELEASE_ID, Approval, Standing, content_hash, read_standing
 from medharness.services.release_manifest import PLAN, load_manifest, manifest_path, roles_for
 from medharness.services.verify_approval import approval_gate, covering
@@ -54,6 +57,12 @@ def _approvers(standing: Standing) -> list[dict]:
     } for a in standing.roster.approvers]
 
 
+def _trust_root(dhf_path: Path) -> dict | None:
+    repo = dhf_path.resolve().parent
+    added = git.first_commit(repo, approvers_path(dhf_path).resolve().relative_to(repo).as_posix())
+    return {"commit": added[0][:12], "date": added[1]} if added else None
+
+
 def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str = "html",
                 since_ref: str | None = None) -> dict:
     """Write the sheet of release *version* when `verify approval --release` passes; otherwise write nothing."""
@@ -68,8 +77,9 @@ def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str 
     context = {
         "version": version, "project_name": standing.store.config.project_name,
         "generated": datetime.now().isoformat()[:10], "manifest_hash": content_hash(manifest_path(dhf_path, version)),
-        "dhf_hash": manifest["dhf_hash"], "approvers_hash": manifest.get("approvers_hash"),
+        "commit": manifest.get("commit"), "dhf_hash": manifest["dhf_hash"], "approvers_hash": manifest.get("approvers_hash"),
         "documents": documents, "approvers": _approvers(standing),
+        "trust_root": _trust_root(dhf_path),
     }
     path = out_dir / f"{SHEET}.{doc_format}"
     try:

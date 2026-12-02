@@ -16,6 +16,8 @@ from typing import Iterable
 import yaml
 
 from dhfkit.approvers import approvers_path
+
+from medharness.services import git
 from medharness.services.approval import RELEASE_ID, ApprovalError, content_hash
 
 RELEASES_DIR = "releases"
@@ -87,6 +89,8 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
     approvers = approvers_path(dhf_path)
     return {
         "version": version,
+        # The commit the evidence was built from; `--write` refuses a tree that differs from it.
+        "commit": git.head(dhf_path.resolve().parent),
         "dhf_hash": digest(hashes.items()),
         "approvers_hash": content_hash(approvers) if approvers.is_file() else None,
         "documents": documents,

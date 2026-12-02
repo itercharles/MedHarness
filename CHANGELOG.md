@@ -9,6 +9,21 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.0] — 2026-12-02
+
+Found by a mock IEC 62304 audit of ContourLab v0.5.0, the first fully signed release ([report](docs/reviews/2026-12-02-v0.5.0-mock-audit.md)). From this version only defects are fixed until 1.0.
+
+### Added
+- **`build release` names a change its CRs do not account for.** An item changed since the previous release that is listed by a CR outside the release, while that CR is neither `completed`, `rejected` nor `cancelled`, fails the release, naming the CR, its state and the items. An item changed that no CR lists is a warning; so is, on the first release, an unfinished CR whose items the release carries (SRS-083).
+- **The signed manifest names the commit the release was built from** (`commit` in `manifest.yaml`), so the signatures identify the code, and the approval sheet shows it (SRS-049 T3). A manifest written before this version has no commit: rerun `build release --write` while the REL is a draft.
+- **The approval sheet names the approvers list's root of trust:** its first version is a stated root of trust, added in the commit it names, as ADR-004 says the evidence does.
+
+### Fixed
+- **`build validation` reports `passed` again.** Ten points of high-risk requirements (SRS-047 T6–T7, SRS-080, SRS-081) had no validation case, so an installation could never be shown validated. Each now has one, and a guard fails the build when a high-risk point has none.
+- **`evidence-summary.json` carries every warning of its checks.** The warnings of `verify dhf` and `verify tests` were counted in `checks` but left out of `warnings`, and out of `build release`'s own answer.
+- **Paths in `evidence-summary.json` are inside the bundle** when `--out-dir` is a relative path; they named the CI's working directory.
+- **The bundle's index no longer says every CR lists its AI runs.** Only `build plan` and `build code` record `ai_runs`.
+
 ## [0.98.1] — 2026-12-01
 
 ### Fixed

@@ -72,6 +72,7 @@ A type with no role needs no signature, for example CR, DEF or REL.
 
 ```yaml
 version: 1.4.0
+commit: <the commit the release was built from>
 dhf_hash: sha256:<over every item's content hash, sorted by id>
 documents:
   SRS:
@@ -128,9 +129,9 @@ The quality lead's record names `{id: release, hash: <sha256 of manifest.yaml>}`
 - **A change to the list must be approved by someone already on it,** in a record that
   names `{id: approvers, hash: <the new file's hash>}`, signed by a key on the list as it
   was at the ref. An agent that adds its own key cannot produce that record.
-- **The first list is a stated root of trust.** The release evidence says so.
-- **Each release pins the list.** The manifest records the list's hash, and the evidence
-  bundle carries every key's fingerprint.
+- **The first list is a stated root of trust.** The approval sheet says so, and names the commit that added it.
+- **Each release pins the list.** The manifest records the list's hash, and the approval
+  sheet carries every key's fingerprint.
 
 ### Signing keys must need a person present
 
