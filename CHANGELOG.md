@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.1] — 2026-12-02
+
+### Fixed
+- **`build release` no longer reports a CR as a change no CR lists.** A CR or defect report new or edited since the previous release was warned of as an unlisted change, even a CR included in the release. They are records of the process; only the items CRs change are judged (SRS-083). Found by ContourLab cutting v0.5.1.
+
 ## [0.99.0] — 2026-12-02
 
 Found by a mock IEC 62304 audit of ContourLab v0.5.0, the first fully signed release ([report](docs/reviews/2026-12-02-v0.5.0-mock-audit.md)). From this version only defects are fixed until 1.0.

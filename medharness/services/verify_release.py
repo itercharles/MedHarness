@@ -133,7 +133,10 @@ def unfinished_changes(dhf: Path, version: str, cr_ids: list[str]) -> tuple[list
                                 "for it cannot be told: complete it and include it if its work is in the release.")
         return errors, warnings
     before = {i["id"]: i["hash"] for entry in previous["documents"].values() for i in entry["items"]}
-    changed = {uid for uid, h in now.items() if before.get(uid) != h}
+    # CRs and defect reports are records of the process, not content a CR changes: no CR lists them.
+    records = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect")}
+    kinds = {i["id"]: i.get("type") for i in items}
+    changed = {uid for uid, h in now.items() if before.get(uid) != h and kinds.get(uid) not in records}
     listed = {u for i in items if i.get("type") == "CR" and i["id"] in cr_ids for u in i.get("affected_items") or []}
     claimed: set[str] = set()
     for cr in unfinished:
