@@ -145,3 +145,26 @@ def test_test_results_given_from_inside_the_bundle_folder_are_kept(project: Path
 
     assert code == 0, report.get("errors")
     assert inside.read_bytes() == (project / "results" / "junit.xml").read_bytes()
+
+
+def _strings(node) -> list[str]:
+    if isinstance(node, dict):
+        return [s for v in node.values() for s in _strings(v)]
+    if isinstance(node, list):
+        return [s for v in node for s in _strings(v)]
+    return [node] if isinstance(node, str) else []
+
+
+def test_the_summary_carries_every_warning_of_its_checks_and_paths_inside_the_bundle(project: Path, monkeypatch) -> None:
+    monkeypatch.chdir(project)
+    _, dhf, _ = invoke(project, "verify", "dhf", "--strict")
+    assert dhf["warnings"], "the starter should give verify dhf a warning to carry"
+
+    code, report, _ = invoke(project, "build", "release", "--release", "1.0.0", "--out-dir", "artifacts",
+                             "--junit", "results/junit.xml")
+
+    assert code == 0, report.get("errors")
+    summary = json.loads((project / "artifacts" / "evidence-summary.json").read_text())
+    assert set(dhf["warnings"]) <= set(summary["warnings"]) and set(dhf["warnings"]) <= set(report["warnings"])
+    paths = [s for s in _strings(summary["artifacts"]) if "/" in s]
+    assert paths and all((project / "artifacts" / p).exists() for p in paths), paths

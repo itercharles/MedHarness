@@ -323,11 +323,12 @@ def _inside(node: Any, out_dir: Path) -> Any:
         return {k: _inside(v, out_dir) for k, v in node.items() if k != "out_dir"}
     if isinstance(node, list):
         return [_inside(v, out_dir) for v in node]
-    if isinstance(node, str) and Path(node).is_absolute():
+    if isinstance(node, str) and node:
+        path = Path(node)
         try:
-            return Path(node).resolve().relative_to(out_dir.resolve()).as_posix()
-        except ValueError:
-            return Path(node).name
+            return path.resolve().relative_to(out_dir.resolve()).as_posix()
+        except (ValueError, OSError):
+            return path.name if path.is_absolute() else node
     return node
 
 
@@ -731,7 +732,8 @@ def build_release(
     baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir, tree_clean)
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
     errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + tree_errors
-    warnings = list(baseline.get("warnings", [])) + closure_warnings + tree_warnings
+    warnings = (gate["warnings"] + tests["warnings"] + list(baseline.get("warnings", [])) + closure_warnings
+                + tree_warnings)
     # Last, so its manifest hashes the baseline's files as well as its own.
     manifest = build_evidence_bundle(
         dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,
