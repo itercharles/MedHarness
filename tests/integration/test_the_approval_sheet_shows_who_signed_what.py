@@ -128,6 +128,8 @@ def test_the_sheet_lists_the_approvers_list_the_release_pins(project: Project) -
     assert "software-lead" in section and "product-manager, risk-manager" in section
     added = subprocess.run(["git", "log", "--diff-filter=A", "--format=%H", "--", "DHF/config/approvers.yaml"],
                            cwd=project.root, capture_output=True, text=True, check=True).stdout.split()[-1]
+    built = project.manifest()["commit"]
+    assert built and f"<code>{built}</code>" in html.split("Approvers</h2>")[0]
     assert "is a stated root of trust" in section and f"added in commit <code>{added[:12]}</code>" in section
 
 

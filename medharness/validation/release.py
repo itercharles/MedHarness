@@ -338,6 +338,18 @@ def manifest_hashes_everything_but_releases(root: Path) -> None:
     check("REL" not in manifest["documents"], "REL is among the documents")
 
 
+def manifest_names_the_commit(root: Path) -> None:
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.email", "validation@medharness.invalid")
+    git(root, "config", "user.name", "validation")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "base")
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    _released(root, "--write")
+    manifest = yaml.safe_load((root / "DHF" / "releases" / "1.0.0" / "manifest.yaml").read_text(encoding="utf-8"))
+    check(manifest.get("commit") == head, f"the manifest names commit {manifest.get('commit')!r}, not {head!r}")
+
+
 def manifest_without_approvers(root: Path) -> None:
     _released(root, "--write")
     manifest = yaml.safe_load((root / "DHF" / "releases" / "1.0.0" / "manifest.yaml").read_text(encoding="utf-8"))
@@ -520,6 +532,7 @@ CASES = [
     Case("tag_event_warns_when_head_is_not_the_tag", "SRS-078", ("T5",), releasable, tag_event_warns_when_head_is_not_the_tag),
     Case("manifest_hashes_everything_but_releases", "SRS-049", ("T1",), releasable,
          manifest_hashes_everything_but_releases, tools=()),
+    Case("manifest_names_the_commit", "SRS-049", ("T3",), releasable, manifest_names_the_commit, tools=("git",)),
     Case("manifest_without_approvers", "SRS-049", ("T2",), releasable, manifest_without_approvers, tools=()),
     Case("unreadable_manifest_is_named", "SRS-050", ("T1",), releasable, unreadable_manifest_is_named, tools=()),
     Case("malformed_package_json_is_a_parse_failure", "SRS-050", ("T2",), releasable,

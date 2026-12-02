@@ -72,6 +72,7 @@ A type with no role needs no signature, for example CR, DEF or REL.
 
 ```yaml
 version: 1.4.0
+commit: <the commit the release was built from>
 dhf_hash: sha256:<over every item's content hash, sorted by id>
 documents:
   SRS:

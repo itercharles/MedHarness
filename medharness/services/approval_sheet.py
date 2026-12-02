@@ -77,7 +77,7 @@ def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str 
     context = {
         "version": version, "project_name": standing.store.config.project_name,
         "generated": datetime.now().isoformat()[:10], "manifest_hash": content_hash(manifest_path(dhf_path, version)),
-        "dhf_hash": manifest["dhf_hash"], "approvers_hash": manifest.get("approvers_hash"),
+        "commit": manifest.get("commit"), "dhf_hash": manifest["dhf_hash"], "approvers_hash": manifest.get("approvers_hash"),
         "documents": documents, "approvers": _approvers(standing),
         "trust_root": _trust_root(dhf_path),
     }

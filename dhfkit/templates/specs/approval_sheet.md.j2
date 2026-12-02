@@ -9,6 +9,7 @@
 | **Release** | {{ version }} |
 | **Generated** | {{ generated }} |
 | **Project** | {{ project_name }} |
+| **Commit** | {% if commit %}`{{ commit }}`{% else %}none (not built in a git repository){% endif %} |
 | **Manifest hash** | `{{ manifest_hash }}` |
 | **DHF hash** | `{{ dhf_hash }}` |
 | **Approvers list hash** | {% if approvers_hash %}`{{ approvers_hash }}`{% else %}none{% endif %} |
