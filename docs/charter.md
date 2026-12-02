@@ -1,7 +1,7 @@
 # Charter
 
 > **Stability:** Draft
-> **Last reviewed:** 2026-10-21
+> **Last reviewed:** 2026-12-02
 
 What MedHarness is for, and what it is not. Every proposed change is judged
 against this page; a change that serves none of the promises below is not made.
@@ -58,8 +58,12 @@ Each measure can fail:
   item: the share that a gate stops.
 - **Mock audit.** A 62304 auditor reviews the output of `build release`: zero
   findings on traceability or configuration management.
-- **Overhead.** Compliance work per change request stays under a share of the
-  total still to be set.
+- **Overhead.** Of the time a person spends on a change request, the share spent
+  on compliance (reading the impact analysis, approving the design, reviewing the
+  DHF changes, signing) stays at or under 20%. Writing the DHF text is the agent's
+  and is not counted. As a guard, a change request needs at most one pull request
+  with no code in it, and its closing step takes at most an hour. Measured per
+  change request in [the overhead log](reviews/overhead-log.md).
 
 ## Filter for new ideas
 
