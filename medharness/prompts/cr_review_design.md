@@ -27,7 +27,7 @@ Read each changed item in full.
 
 3. Read each changed item.
 
-4. Judge each item on three questions:
+4. Judge each item on four questions:
 
    **Necessity** — Is this item directly required by the CR, or is it speculative,
    premature, or out of scope? Every created item must trace to a concrete requirement
@@ -43,6 +43,12 @@ Read each changed item in full.
    source code or re-deriving design choices from the SRS? For the `implementation_notes`
    field on the CR item: are the steps concrete, ordered, and complete enough to
    implement without additional context?
+
+   **Requirement level** — For CRS, SYS and SRS items: does the text say what is
+   observed, in a few sentences, without how it is done (algorithms, data structures,
+   naming schemes)? Flag a requirement that carries design detail, restates its test
+   points in `verification_criteria`, or rewrites sentences the CR does not change, and
+   a SYS that has become a list of features.
 
 5. Read the CR's `impact_analysis` (anchors, `unchanged`, `created`, dimension
    verdicts) and the **Neighbourhood of the Changed Items** below, which lists each
