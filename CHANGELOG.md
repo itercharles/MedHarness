@@ -12,7 +12,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [0.99.2] — 2026-12-03
 
 ### Fixed
-- **A multi-line field is written as a literal block.** `item update` and `item create` wrote a changed or new multi-line value as one double-quoted string with `\n` escapes, so adding one line to a use case showed as the whole field rewritten. A multi-line value is now a `|` block and an added line is one added line in the diff (SRS-057 T8). A field already stored quoted becomes a block the first time it is edited. Found by the owner reviewing ContourLab CR-037.
+- **DHF text is written as plain text.** `item update` and `item create` wrote a changed or new multi-line value as one double-quoted string with `\n` escapes, and folded long lines at column 80, so adding one line to a use case showed as the whole field rewritten. A value is now plain text or, when it is multi-line or needs quoting, a `|` block, never a quoted string with escapes; no value is folded: an added line is one added line in the diff (SRS-057 T8). A field already stored quoted or folded is rewritten plain the first time it is edited. Found by the owner reviewing ContourLab CR-037.
 
 ## [0.99.1] — 2026-12-02
 
