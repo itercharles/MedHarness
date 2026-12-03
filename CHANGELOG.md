@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.3] — 2026-12-03
+
+### Fixed
+- **`build plan` writes requirements at the level of what is observed.** Requirements came out as design specifications: ContourLab's SRS-039 spent 51 lines on duplicating a structure, with the palette rule, the naming scheme and the copy's point arrays, all already in its SWDD, and the same rules restated in its verification criteria. SYS-003 grew a clause with every CR. The design prompt now asks for the behaviour and the constraints that matter in three to five sentences, test points for the cases worth checking, one sentence of verification criteria, one capability per SYS, and no rewriting of sentences a CR does not change; it shows a rewritten SRS-039 as the example. `build plan`'s design review flags a requirement that carries design detail. Prompt text only: the owner checks the result on the next ContourLab CR.
+
 ## [0.99.2] — 2026-12-03
 
 ### Fixed

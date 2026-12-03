@@ -214,18 +214,49 @@ What to test and at what level (unit / integration / manual). Reference the
 requirement IDs and test points (`Tn`) that each test covers.
 ```
 
-## verification_criteria Field (CRS, SYS, SRS only)
+## Requirement text (CRS, SYS, SRS)
 
-For every CRS, SYS, and SRS item you create or update, populate
-`verification_criteria` with a concise, **measurable** criterion:
+A requirement says what a user or another system observes, not how the software
+achieves it. Every sentence is read by a reviewer and signed again whenever it changes,
+so write the least that pins the behaviour down.
 
-- State observable outcomes, thresholds, or pass/fail conditions.
-- Avoid vague language ("works correctly", "behaves as expected").
-- Example: "The system shall authenticate users within 2 seconds at the 95th
-  percentile under nominal load conditions."
+- **`content`** — the behaviour and the constraints that matter to the user or to
+  safety, in three to five sentences. Leave out how it is done: algorithms, data
+  structures, naming schemes, the order of checks. That belongs in the SWDD or the
+  code. Leave out what holds for every item of its kind (every edit marks the work
+  unsaved) unless this requirement changes it.
+- **`testing`** — the cases worth checking, one line each: the main case, boundaries,
+  refusals, safety-relevant cases. A detail only the code needs is a unit test, not a
+  test point.
+- **`verification_criteria`** — one sentence saying what passing means. Do not restate
+  the content or the test points.
+- **One capability per SYS.** A capability added to an area a SYS covers is one clause
+  or one test point there; when the SYS would read as a list of features, the new
+  capability is a new SYS.
+- **Updating a requirement**, change only the sentences the CR moves; leave the rest
+  as written.
 
-If an existing CRS/SYS/SRS you update has no `verification_criteria` or a vague one,
-improve it. SWDD, RISK and RCM items do not carry it.
+A requirement at this level:
+
+```
+title: Software shall duplicate a structure as one undoable step
+content: >-
+  While contour editing is available, the structure panel shall let the user duplicate a
+  structure. The copy shall be added to the same structure set with the source's contours and
+  type, a colour different from the source's and a name unique in the set, and shall become the
+  active structure. Copy and source shall be independent: editing one shall not change the
+  other. Duplicating shall be one undoable step.
+testing: |-
+  T1: The copy has the source's contours and type, a different colour, and is active; editing the copy leaves the source unchanged.
+  T2: The copy's name is unique even when the default name is taken, including by a name that differs only in case or spacing.
+  T3: A locked source can be duplicated, and the copy is unlocked.
+  T4: Undo removes the copy and redo restores it; undo is refused, with the reason shown, once the copy has been locked or deleted.
+  T5: The action is not offered in the QA stage.
+verification_criteria: Each test point passes against the structure panel and the structure store.
+```
+
+Not in it: how the copy's colour is picked and how its name is suffixed (the SWDD's),
+and that its volume is computed and the work marked unsaved (true of every structure).
 
 ## Test points
 
