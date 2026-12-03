@@ -67,6 +67,47 @@ def test_a_cleared_field_is_one_removed_line(tmp_path: Path) -> None:
     assert open_store(dhf).get_item("SRS-001").get("performance") is None
 
 
+@pytest.mark.dhf_links("SRS-057")
+@pytest.mark.dhf_testing("T8")
+def test_a_line_added_to_a_block_is_one_added_line(tmp_path: Path) -> None:
+    dhf, path = _item(tmp_path)
+    content = "First line of a literal block.\nSecond line, kept as written.\nA third line."
+    open_store(dhf).update_item("SRS-001", {"content": content})
+    assert _changed_lines(HAND_WRITTEN, path.read_text(encoding="utf-8")) == ["+  A third line."]
+    assert open_store(dhf).get_item("SRS-001")["content"] == content
+
+
+@pytest.mark.dhf_links("SRS-057")
+@pytest.mark.dhf_testing("T8")
+def test_a_new_multi_line_field_is_a_literal_block(tmp_path: Path) -> None:
+    dhf, path = _item(tmp_path)
+    open_store(dhf).update_item("SRS-001", {"testing": "T1: one.\nT2: two."})
+    assert _changed_lines(HAND_WRITTEN, path.read_text(encoding="utf-8")) == [
+        "+testing: |-", "+  T1: one.", "+  T2: two."]
+
+
+@pytest.mark.dhf_links("SRS-057")
+@pytest.mark.dhf_testing("T8")
+def test_a_long_line_is_written_as_one_line(tmp_path: Path) -> None:
+    dhf, path = _item(tmp_path)
+    long = "A plain scalar long enough that a dumper would wrap it somewhere past the eightieth column, now edited."
+    open_store(dhf).update_item("SRS-001", {"performance": long})
+    assert _changed_lines(HAND_WRITTEN, path.read_text(encoding="utf-8")) == [
+        "-performance: A plain scalar long enough that a dumper would wrap it somewhere past",
+        "-  the eightieth column.",
+        f"+performance: {long}"]
+
+
+@pytest.mark.dhf_links("SRS-057")
+@pytest.mark.dhf_testing("T8")
+def test_text_that_plain_yaml_cannot_hold_is_a_block_not_a_quoted_string(tmp_path: Path) -> None:
+    dhf, path = _item(tmp_path)
+    open_store(dhf).update_item("SRS-001", {"title": "`item update`: it's exact"})
+    assert _changed_lines(HAND_WRITTEN, path.read_text(encoding="utf-8")) == [
+        '-title: "A requirement"', "+title: |-", "+  `item update`: it's exact"]
+    assert open_store(dhf).get_item("SRS-001")["title"] == "`item update`: it's exact"
+
+
 def test_a_file_without_a_final_newline_gets_its_field_on_its_own_line(tmp_path: Path) -> None:
     dhf, path = _item(tmp_path)
     path.write_text(HAND_WRITTEN.rstrip("\n"), encoding="utf-8")

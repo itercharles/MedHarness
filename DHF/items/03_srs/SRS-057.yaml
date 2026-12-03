@@ -5,14 +5,10 @@ content: '`item update` shall write only the fields it is given, leaving every o
   refuse to change the item''s ID or to set `type`, `doc_type`, `file_path` or `timestamp`;
   an item in a stable state returns to its type''s initial state when edited, so that
   a review sees only what changed and an approved item is not edited unnoticed.'
-verification_criteria: After an update the item's file differs from before only in
-  the lines of the fields given; a field set to null is removed; an update giving
-  another ID exits 1 saying the ID is immutable and leaves the file unchanged; an
-  update giving `type`, `doc_type`, `file_path` or `timestamp` exits 1 naming the
-  field and writes nothing, in the item or the working directory; an update of an
-  item mid-lifecycle keeps its status, and one of an item in a stable state sets it
-  back to the initial state.
-testing: 'T1: Changing one field changes only its line.
+verification_criteria: |-
+  After an update the item's file differs from before only in the lines of the fields given, with each value written as plain text: never folded at a column and never a quoted string with escapes, anything a plain scalar cannot hold as a literal block, so a line added to it is one added line; a field set to null is removed; an update giving another ID exits 1 saying the ID is immutable and leaves the file unchanged; an update giving `type`, `doc_type`, `file_path` or `timestamp` exits 1 naming the field and writes nothing, in the item or the working directory; an update of an item mid-lifecycle keeps its status, and one of an item in a stable state sets it back to the initial state.
+testing: |-
+  T1: Changing one field changes only its line.
 
   T2: A new field is one added line.
 
@@ -24,8 +20,9 @@ testing: 'T1: Changing one field changes only its line.
 
   T6: Updating an item in a stable state returns it to the initial state.
 
-  T7: An update giving `type`, `doc_type`, `file_path` or `timestamp` is refused and
-  nothing is written.'
+  T7: An update giving `type`, `doc_type`, `file_path` or `timestamp` is refused and nothing is written.
+
+  T8: A value is written as plain text: a line added to a multi-line value is one added line, a new multi-line field is a literal block, a long line stays one line, and text a plain scalar cannot hold is a block, not a quoted string.
 risk: medium
 verification_method:
 - Test

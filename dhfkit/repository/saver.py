@@ -114,8 +114,24 @@ class ItemSaver:
         return self.specs_dir / subdir
 
 
+class _Dumper(yaml.SafeDumper):
+    pass
+
+
+def _represent_str(dumper: yaml.SafeDumper, value: str) -> yaml.ScalarNode:
+    # Text that needs more than a plain scalar is a literal block, never a quoted string
+    # with escapes, and nothing is folded (width below): the file holds the text as written.
+    # PyYAML still quotes what no block can hold, such as a line ending in a space.
+    analysis = dumper.analyze_scalar(value)
+    style = '|' if analysis.allow_block and ('\n' in value or not analysis.allow_block_plain) else None
+    return dumper.represent_scalar('tag:yaml.org,2002:str', value, style=style)
+
+
+_Dumper.add_representer(str, _represent_str)
+
+
 def _dump(data: Dict[str, Any], f) -> None:
-    yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+    yaml.dump(data, f, Dumper=_Dumper, width=float('inf'), default_flow_style=False, allow_unicode=True, sort_keys=False)
 
 
 def _patch(file_path: Path, data: Dict[str, Any], out) -> None:
