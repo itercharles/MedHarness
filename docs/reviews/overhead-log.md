@@ -1,6 +1,6 @@
 # Overhead log
 
-This log measures the charter's [overhead measure](../charter.md#how-we-know-it-works). The owner decided the threshold on 2026-12-02. One row is one ContourLab change request, counted from MedHarness 0.99.2. The owner restarted the 1.0 count there on 2026-12-03, after the review of CR-037 found item update re-quoting and folding DHF text.
+This log measures the charter's [overhead measure](../charter.md#how-we-know-it-works). The owner decided the threshold on 2026-12-02. One row is one ContourLab change request, counted from MedHarness 0.99.3. The owner restarted the 1.0 count twice on 2026-12-03: at 0.99.2, after the review of CR-037 found item update re-quoting and folding DHF text, and at 0.99.3, which changed how `build plan` writes requirements.
 
 | Measure | Threshold |
 |---|---|
@@ -26,3 +26,4 @@ There is no human-time data from before 0.99.1. From the 18 CRs completed betwee
 | CR | MedHarness | Human min. | Compliance min. | Share | No-code PRs | Closing (h) | Within |
 |----|-----------|-----------|-----------------|-------|-------------|-------------|--------|
 | CR-036 (pin to 0.99.1) | 0.99.1 | 40 | 10 | 25% | 1 | 0.3 | No: share over 20%. Before the reset, not counted |
+| CR-038 (pin to 0.99.2) | 0.99.2 | 20 | 8 | 40% | — | — | No: share over 20%. Before the reset, not counted |
