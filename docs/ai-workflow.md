@@ -4,7 +4,7 @@ How a change request becomes a design and then code: with the coding agent you a
 
 ## With the coding agent you already use
 
-`build plan --prompt` and `build code --prompt` print the stage (its steps and this CR's DHF context, exactly what the CI agent is given) for an agent that is already running, and start nothing. `init` writes the section below into `AGENTS.md`, which most coding agents read, and a `CLAUDE.md` that imports it. A project that predates it adds the section by hand:
+`build plan --prompt` and `build code --prompt` print the stage (its steps and this CR's DHF context, exactly what the CI agent is given) for an agent that is already running, and start nothing. `build plan --prompt` then asks the agent to have the design reviewed by a fresh subagent running `build plan --review --prompt`, the review a model run gives its own design. `init` writes the section below into `AGENTS.md`, which most coding agents read, and a `CLAUDE.md` that imports it. A project that predates it adds the section by hand:
 
 ```markdown
 
@@ -41,7 +41,7 @@ Then ask your agent to "open a CR for the PDF export and update the DHF". It cre
 
 ## The stages
 
-**`build plan --cr CR-001`** is the design. It triages the CR, works out what the change touches and what it leaves alone, writes the items that need to change, and records the analysis on the CR: `impact_analysis`, `implementation_notes`, `affected_items`, `reviewed_items`, `affected_risk_items`, and `triage_result` when it rejects. Before it finishes it checks that record, and fails the run, after one fix pass, when it is incomplete or names an item the DHF does not have. A CR that triage rejects stops there: no design, `outcome: rejected`, exit 1, the reason in `errors`.
+**`build plan --cr CR-001`** is the design. It triages the CR, works out what the change touches and what it leaves alone, writes the items that need to change, and records the analysis on the CR: `impact_analysis`, `implementation_notes`, `affected_items`, `reviewed_items`, `affected_risk_items`, and `triage_result` when it rejects. Before it finishes it checks that record, and fails the run, after one fix pass, when it is incomplete or names an item the DHF does not have. A second model then reviews the design and writes `docs/reviews/CR-001-Design-Review.md`; a Needs Revision verdict sends it back for a fix. Under `--prompt` the running agent hands the review to a subagent with `build plan --review --prompt`. A CR that triage rejects stops there: no design, `outcome: rejected`, exit 1, the reason in `errors`.
 
 **`build code --cr CR-001`** reads `implementation_notes` as its spec (it refuses a CR without them, naming `build plan`), writes the code, tags tests with `@links:<ITEM_ID>`, and runs a review loop. `artifacts.files_changed` lists the code changed on the branch; `MEDHARNESS_CODE_PATHS` (e.g. `src/,lib/`) narrows it.
 

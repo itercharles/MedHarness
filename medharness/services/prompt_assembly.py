@@ -328,3 +328,11 @@ def _assemble_generate_dhf_prompt(cr_id: str, dhf_path: Path | None = None,
     return prompt
 
 
+def _assemble_local_plan_prompt(cr_id: str, dhf_path: Path | None = None,
+                                warnings: list[str] | None = None) -> str:
+    """The design stage for an agent already running: the CI agent's steps, then the review
+    the harness would otherwise run itself."""
+    return (_assemble_generate_dhf_prompt(cr_id, dhf_path, warnings)
+            + _load_prompt("cr_plan_local_review.md", cr_id, dhf_path))
+
+

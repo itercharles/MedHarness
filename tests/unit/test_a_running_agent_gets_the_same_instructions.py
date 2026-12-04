@@ -1,7 +1,8 @@
 """`build plan --prompt` and `build code --prompt` hand a running agent the stage.
 
 An engineer's own agent does the DHF work locally; it must get the same steps
-and the same DHF context the CI agent gets, and no second agent must start.
+and the same DHF context the CI agent gets, and no second agent must start. The design
+stage then asks for the review the harness would run itself.
 """
 
 from __future__ import annotations
@@ -39,5 +40,5 @@ def test_it_prints_what_the_ci_agent_is_given(dhf: Path, stage: str, assemble: s
     r = CliRunner().invoke(main, ["--dhf", str(dhf), "build", stage, "--cr", "CR-001", "--prompt"])
 
     assert r.exit_code == 0, r.output
-    assert r.stdout == getattr(prompt_assembly, assemble)("CR-001", dhf_path=dhf) + "\n"
+    assert r.stdout.startswith(getattr(prompt_assembly, assemble)("CR-001", dhf_path=dhf))
     assert "CR-001" in r.stdout

@@ -32,6 +32,7 @@ wrong, so an agent, a script and a hook all use them the same way. `--dhf PATH` 
 |------|---------|-----------------------|
 | A change begins | `medharness item create --type CR --data '{"title": "…", "description": "…"}'` | The CR was refused; the message names the field |
 | Designing it | `medharness build plan --cr CR-NNN --prompt` | The CR is not in the DHF, or its type lacks a field the stage records |
+| Reviewing the design, in a fresh subagent | `medharness build plan --cr CR-NNN --review --prompt` | As above, or git cannot say what the branch changed |
 | After any DHF edit | `medharness verify dhf` | A broken record: schema, links, cycles; under `--strict` also uncovered items |
 | After designing it | `medharness verify impact --cr CR-NNN` | The CR's record of its impact is incomplete or unevidenced, leaves an item the change reaches unsettled, or does not match what the branch changed |
 | Building it | `medharness build code --cr CR-NNN --prompt` | The CR has no `implementation_notes` to implement |

@@ -77,6 +77,11 @@
           "multiple": false,
           "required": false
         },
+        "--review": {
+          "flag": true,
+          "multiple": false,
+          "required": false
+        },
         "--since-ref": {
           "flag": false,
           "multiple": false,
