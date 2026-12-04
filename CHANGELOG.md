@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.5] — 2026-12-04
+
+### Added
+- **A design drafted from `--prompt` is reviewed by another agent.** Under `build plan --prompt` the running agent wrote the design and MedHarness exited, so nothing reviewed it: the design review, with its requirement-level and neighbourhood questions, ran only when MedHarness started the model itself. `build plan --cr CR-NNN --review --prompt` prints that review, with the neighbourhood of the items the branch changed, and `build plan --prompt` now ends by asking the agent to hand the design to a fresh subagent running it and to fix what it finds, at most three rounds. The user still asks once. `--review` without `--prompt` is refused (exit 2). The owner approved it during the freeze; the 1.0 count restarts here.
+
 ## [0.99.4] — 2026-12-04
 
 ### Fixed

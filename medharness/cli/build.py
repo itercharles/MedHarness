@@ -65,6 +65,18 @@ def _print_prompt(assemble, cr_id: str, dhf: Path, **options) -> None:
         click.echo(f"WARN [prompt] {w.get('message', w)}", err=True)
 
 
+def _print_review_prompt(cr_id: str, dhf: Path, since_ref: str | None) -> None:
+    from medharness.services import git  # noqa: PLC0415
+    from medharness.services.prompt_assembly import _assemble_review_design_prompt  # noqa: PLC0415
+
+    ref = git.resolve_since_ref(dhf.resolve().parent, since_ref)
+    try:
+        changed = git.collect_dhf_item_changes(dhf.resolve().parent, ref, dhf)
+    except git.DiffUnavailable as exc:
+        raise click.ClickException(f"Cannot tell which items the design changed: {exc}") from exc
+    _print_prompt(_assemble_review_design_prompt, cr_id, dhf, changed_items=changed, since_ref=ref)
+
+
 def _check_version(ctx, param, value: str) -> str:
     """The version names the artifacts, so it must be a safe file name part."""
     if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z._+-]*", value or ""):
@@ -123,9 +135,12 @@ def register(main):
     @click.option("--prompt", "print_prompt", is_flag=True, default=False,
                   help="Print the stage's instructions, with this CR's DHF context, for an "
                        "agent that is already running, instead of starting a model.")
+    @click.option("--review", is_flag=True, default=False,
+                  help="With --prompt: print the design review instead, for an agent that did not "
+                       "write the design. Without --prompt the run reviews its own design.")
     @click.pass_context
     def build_plan(ctx: click.Context, cr_id: str, pr_number: int | None, since_ref: str | None,
-                    print_prompt: bool) -> None:
+                    print_prompt: bool, review: bool) -> None:
         """Draft the DHF item cascade and impact analysis for a CR, with a model.
 
         Drives the V-model (CRS→SYS→SYSARCH/RISK/RCM→SRS→SWDD). The model writes
@@ -139,10 +154,15 @@ def register(main):
         """
         from medharness.services.cr_generation import generate_dhf  # noqa: PLC0415
         dhf: Path = ctx.obj["dhf"]
+        if review and not print_prompt:
+            raise click.UsageError("--review needs --prompt: a run without it reviews its own design.")
         _require_cr(dhf, cr_id, "build plan")
+        if review:
+            _print_review_prompt(cr_id, dhf, since_ref)
+            return
         if print_prompt:
-            from medharness.services.prompt_assembly import _assemble_generate_dhf_prompt
-            _print_prompt(_assemble_generate_dhf_prompt, cr_id, dhf)
+            from medharness.services.prompt_assembly import _assemble_local_plan_prompt
+            _print_prompt(_assemble_local_plan_prompt, cr_id, dhf)
             return
         started = time.perf_counter()
         result = generate_dhf(cr_id, dhf, pr_number=pr_number, since_ref=since_ref)

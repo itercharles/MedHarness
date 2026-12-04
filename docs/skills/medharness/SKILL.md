@@ -8,11 +8,12 @@ product does is not finished until its DHF is.
 ## Steps
 
 1. **Start a change:** `medharness item create --type CR --data '{"title": "…", "description": "…"}'`.
-2. **Design it:** run `medharness build plan --cr CR-NNN --prompt` and do what it says.
+2. **Design it:** run `medharness build plan --cr CR-NNN --prompt` and do what it says, including the review it
+   hands to a subagent.
 3. **Check it**, and fix what each reports:
    - `medharness verify dhf`
    - `medharness verify impact --cr CR-NNN`
-4. **Stop and show the user the design**: what changed, what was reviewed and left alone. Do not write code
+4. **Stop and show the user the design and its review**: what changed, what was reviewed and left alone. Do not write code
    until they approve it. If another session started you, report the design to it and stop there.
 5. **Build it:** run `medharness build code --cr CR-NNN --prompt` and do what it says.
 6. **Check it again**, and fix what each reports:
