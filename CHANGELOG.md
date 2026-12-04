@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.4] — 2026-12-04
+
+### Fixed
+- **A requirement does not repeat its parent.** On the first ContourLab CR designed with 0.99.3 (CR-041), SRS-043 restated most of SYS-020: the ROI summary, the deltas, the untouched workspace, the cases that cannot be compared. The design prompt now says each thing once, at its own level: an SRS adds what the software does beyond its SYS (the control, the message, a failure only the software meets). It also has the agent reread each requirement for sentences its parent or an earlier sentence already says before validating, which matters under `--prompt`, where no design review runs. The design review flags a requirement that repeats its parent.
+
 ## [0.99.3] — 2026-12-03
 
 ### Fixed
