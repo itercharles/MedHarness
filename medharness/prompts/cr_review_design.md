@@ -46,9 +46,10 @@ Read each changed item in full.
 
    **Requirement level** — For CRS, SYS and SRS items: does the text say what is
    observed, in a few sentences, without how it is done (algorithms, data structures,
-   naming schemes)? Flag a requirement that carries design detail, restates its test
-   points in `verification_criteria`, or rewrites sentences the CR does not change, and
-   a SYS that has become a list of features.
+   naming schemes)? Flag a requirement that carries design detail, repeats what its
+   parent requirement already says, restates its test points in `verification_criteria`
+   or rewrites sentences the CR does not change, and a SYS that has become a list of
+   features.
 
 5. Read the CR's `impact_analysis` (anchors, `unchanged`, `created`, dimension
    verdicts) and the **Neighbourhood of the Changed Items** below, which lists each

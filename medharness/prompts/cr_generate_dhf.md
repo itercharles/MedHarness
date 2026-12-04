@@ -134,7 +134,9 @@ Use `follow_up` for a consequence that belongs in another change, and say which.
 
 ## Step 6: Write and validate
 
-Write items with the CLI (see CLI Commands), then validate:
+Write items with the CLI (see CLI Commands). Reread each requirement you wrote against
+Requirement text below, and take out any sentence that its parent or an earlier
+sentence already says. Then validate:
 
     medharness --dhf {{dhf}} verify dhf
 
@@ -230,6 +232,10 @@ so write the least that pins the behaviour down.
   test point.
 - **`verification_criteria`** — one sentence saying what passing means. Do not restate
   the content or the test points.
+- **Say each thing once, at its own level.** An SRS adds what the software does beyond
+  its SYS: the control, the message, a failure only the software meets. It does not
+  repeat what the SYS already requires. A SYS does not repeat its CRS, and no
+  requirement repeats a constraint in its own last sentence.
 - **One capability per SYS.** A capability added to an area a SYS covers is one clause
   or one test point there; when the SYS would read as a list of features, the new
   capability is a new SYS.
