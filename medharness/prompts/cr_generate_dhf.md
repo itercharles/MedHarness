@@ -134,9 +134,13 @@ Use `follow_up` for a consequence that belongs in another change, and say which.
 
 ## Step 6: Write and validate
 
-Write items with the CLI (see CLI Commands). Reread each requirement you wrote against
-Requirement text below, and take out any sentence that its parent or an earlier
-sentence already says. Then validate:
+Write items with the CLI (see CLI Commands). Then check each CRS, SYS and SRS you
+created or changed against its parent, one sentence at a time: read the parent with
+`medharness --dhf {{dhf}} item get <ID>`, and for each sentence of `content` you wrote,
+name either the parent sentence that already says it or what it adds. Delete every
+sentence of the first kind, and any that repeats an earlier sentence of its own. Do the
+same for each test point you wrote: a check that a test point of the parent already
+makes is deleted, so each check sits at one tier only. Then validate:
 
     medharness --dhf {{dhf}} verify dhf
 
@@ -232,8 +236,9 @@ so write the least that pins the behaviour down.
   test point.
 - **`verification_criteria`** — one sentence saying what passing means. Do not restate
   the content or the test points.
-- **Say each thing once, at its own level.** An SRS adds what the software does beyond
-  its SYS: the control, the message, a failure only the software meets. It does not
+- **Say each thing once, at its own level.** A CRS says the user's need. The SYS says
+  the observable behaviour, once. An SRS adds only what the software does beyond its
+  SYS: the control, the message, a failure only the software meets. It does not
   repeat what the SYS already requires. A SYS does not repeat its CRS, and no
   requirement repeats a constraint in its own last sentence.
 - **One capability per SYS.** A capability added to an area a SYS covers is one clause
@@ -272,6 +277,8 @@ per line, as `T<n>: <what is checked>`:
 - A number never changes once used.
 - A changed expectation edits `Tk` in place.
 - A new case of the same behaviour adds `T<n+1>`.
+- A test point checks what its own requirement adds over its parent. A check the
+  parent's test points already make is not repeated a tier lower.
 - A test claims a point with `@testing:Tn` beside `@links:<ID>` in its name (or the
   `medharness.testing` JUnit property).
 
