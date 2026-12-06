@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.6] — 2026-12-06
+
+### Fixed
+- **The design review reads the DHF through `medharness`.** The review prompt listed the changed items with `git diff --name-only` and then said "Read each changed item in full" without saying how, so on ContourLab CR-042 the reviewing subagent ran `git diff` on an item's YAML, which their permission check refused and their rule against reading the DHF directly forbids. The prompt now uses `git diff --name-only` only to name the changed items and reads each one with `medharness item get`. A wording defect, so the 1.0 count does not restart.
+
 ## [0.99.5] — 2026-12-04
 
 ### Added

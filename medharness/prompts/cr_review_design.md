@@ -11,11 +11,15 @@ enough to hand off to a developer.
 ## Inputs
 
 - CR item: run `medharness --dhf {{dhf}} item get {{cr_id}}`
-- Items changed in this session:
+- Items changed in this session: the file names listed by
 
       git diff --name-only $(git merge-base {{since_ref}} HEAD) -- {{dhf}}/
 
-Read each changed item in full.
+  Each file is named after its item (`SRS-012.yaml` is `SRS-012`).
+
+Read the DHF only through `medharness`: `medharness --dhf {{dhf}} item get <ID>` for an
+item, `medharness --dhf {{dhf}} item list` to find others. Do not open, `cat` or `git diff`
+the item files themselves.
 
 ## Review Steps
 
@@ -25,7 +29,7 @@ Read each changed item in full.
 
        git diff --name-only $(git merge-base {{since_ref}} HEAD) -- {{dhf}}/
 
-3. Read each changed item.
+3. Read each changed item in full with `medharness --dhf {{dhf}} item get <ID>`.
 
 4. Judge each item on four questions:
 

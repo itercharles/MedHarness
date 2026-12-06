@@ -56,6 +56,7 @@ def test_the_review_prompt_names_what_the_design_changed(repo: Path) -> None:
     assert "Write the review to `docs/reviews/CR-001-Design-Review.md`" in r.stdout
     neighbourhood = r.stdout.split("## Neighbourhood of the Changed Items", 1)
     assert len(neighbourhood) == 2 and "SRS-001" in neighbourhood[1]
+    assert "medharness --dhf DHF item get <ID>" in r.stdout
     assert not (repo / "docs" / "reviews").exists()
 
 
