@@ -57,6 +57,8 @@ def test_the_review_prompt_names_what_the_design_changed(repo: Path) -> None:
     neighbourhood = r.stdout.split("## Neighbourhood of the Changed Items", 1)
     assert len(neighbourhood) == 2 and "SRS-001" in neighbourhood[1]
     assert "medharness --dhf DHF item get <ID>" in r.stdout
+    assert "One\n   marked *repeats* is an issue, and the verdict is Needs Revision." in r.stdout
+    assert "## Repetition\n| Item | Sentence or test point | adds / repeats |" in r.stdout
     assert not (repo / "docs" / "reviews").exists()
 
 

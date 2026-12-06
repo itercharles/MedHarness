@@ -31,7 +31,7 @@ the item files themselves.
 
 3. Read each changed item in full with `medharness --dhf {{dhf}} item get <ID>`.
 
-4. Judge each item on four questions:
+4. Judge each item on five questions:
 
    **Necessity** — Is this item directly required by the CR, or is it speculative,
    premature, or out of scope? Every created item must trace to a concrete requirement
@@ -50,10 +50,17 @@ the item files themselves.
 
    **Requirement level** — For CRS, SYS and SRS items: does the text say what is
    observed, in a few sentences, without how it is done (algorithms, data structures,
-   naming schemes)? Flag a requirement that carries design detail, repeats what its
-   parent requirement already says, restates its test points in `verification_criteria`
-   or rewrites sentences the CR does not change, and a SYS that has become a list of
-   features.
+   naming schemes)? Flag a requirement that carries design detail, restates its test
+   points in `verification_criteria` or rewrites sentences the CR does not change, and
+   a SYS that has become a list of features.
+
+   **Repetition** — For each CRS, SYS and SRS the CR created, and each sentence the CR
+   added to one it updated, read its parent with `medharness --dhf {{dhf}} item get <ID>`
+   and go through `content` one sentence at a time. Mark each sentence *adds*, with what
+   it says that the parent does not, or *repeats*, with the parent sentence that already
+   says it. Do the same for each test point the CR added, against the parent's test
+   points. Record every sentence and test point under Repetition in the review. One
+   marked *repeats* is an issue, and the verdict is Needs Revision.
 
 5. Read the CR's `impact_analysis` (anchors, `unchanged`, `created`, dimension
    verdicts) and the **Neighbourhood of the Changed Items** below, which lists each
@@ -86,6 +93,11 @@ Write the review to `docs/reviews/{{cr_id}}-Design-Review.md`:
 
 ## Summary
 <one paragraph>
+
+## Repetition
+| Item | Sentence or test point | adds / repeats |
+|------|----------|----------------|
+| `<item_id>` | <sentence or Tn> | adds: <what> · repeats: <parent sentence or Tn> |
 
 ## Issues
 - [ ] `<item_id>`: <what is wrong and what change is needed>

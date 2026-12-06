@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.7] — 2026-12-06
+
+### Fixed
+- **Each requirement is checked against its parent, sentence by sentence and test point by test point.** On ContourLab CR-043, the first functional CR on 0.99.5, SRS-044 restated most of SYS-021, and the three tiers carried the same panel checks as test points. Neither the design prompt's reread nor the review's requirement-level question caught it. The design prompt now has the agent read each parent with `item get` and name, for each sentence and test point it wrote, the parent's sentence or test point that already says it or what it adds, and delete the first kind. It also says what each tier carries: a CRS the user's need, the SYS the observable behaviour, once, an SRS only what the software adds. The design review asks a fifth question, Repetition: it records every new sentence and test point as *adds* or *repeats* in a table in the review, and any *repeats* means Needs Revision. The owner counts it as a finding; the 1.0 count restarts here.
+
 ## [0.99.6] — 2026-12-06
 
 ### Fixed
