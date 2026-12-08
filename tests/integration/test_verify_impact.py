@@ -103,6 +103,15 @@ def test_an_anchor_nobody_settled_fails(repo: Path) -> None:
     assert any("anchor UC-001 is neither changed nor in `reviewed_items`" in e for e in answer["errors"])
 
 
+def test_a_dimension_listing_something_other_than_ids_fails_naming_it(repo: Path) -> None:
+    analysis = _analysis()
+    analysis["dimensions"][1]["items"] = [{"id": "SYS-001"}]
+    _edit(repo, "CR-001.yaml", impact_analysis=analysis)
+    result, answer = _impact(repo)
+    assert result.exit_code == 1
+    assert answer["errors"] == [f"CR-001: '{analysis['dimensions'][1]['dimension']}' `items` must be a list of IDs."]
+
+
 @pytest.mark.dhf_links("SRS-007")
 @pytest.mark.dhf_testing("T1")
 def test_a_dependent_of_a_changed_item_nobody_reviewed_fails(repo: Path) -> None:

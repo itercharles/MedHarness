@@ -469,7 +469,8 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str = "DHF") -> list[dict]
             err(f"dimensions[{i}]", f"'{name}' has verdict '{entry.get('verdict')}'; use {', '.join(VERDICTS)}.")
         if not _text(entry.get("reason")):
             err(f"dimensions[{i}]", f"'{name}' has no `reason`.")
-        if not isinstance(entry.get("items", []), list):
+        items = entry.get("items", [])
+        if not isinstance(items, list) or not all(_text(uid) for uid in items):
             err(f"dimensions[{i}]", f"'{name}' `items` must be a list of IDs.")
     if isinstance(ia.get("dimensions"), list):
         for name in DIMENSIONS:
