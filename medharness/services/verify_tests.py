@@ -64,18 +64,14 @@ def ci_test_coverage_gate(
         } for c in store.unmet_criteria(cr_id, RELEASABLE_STATE)]
 
     if not junit_paths and (scope is None or _scope_needs_evidence(dhf_path, scope)):
-        # Declaring a verification method needs no test run, so returning here
-        # skipped a check that had nothing to do with the missing evidence.
+        # The method check needs no test run, so it is answered without evidence too.
         methods = validate_verification_completeness(
             dhf_path, [], enforce_test_evidence=False, item_ids=scope,
         )
         missing = methods["missing_method"]
         missing_findings = [_missing_method(g["id"], dhf) for g in missing] if strict else []
         no_evidence = _no_evidence_finding(junit_given, dhf, cr_id)
-        # Missing evidence still fails: this gate's job is to confirm the tests
-        # ran and passed, and it cannot. The method check is extra, not a
-        # replacement — reporting FAIL on stderr while exiting 0 was the bug
-        # this replaced.
+        # Missing evidence fails whatever the method check says: the gate cannot confirm the tests passed.
         return gate_result(
             "verify tests", False,
             "No JUnit evidence given — test results were not checked.",

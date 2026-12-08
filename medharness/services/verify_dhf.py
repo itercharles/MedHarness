@@ -102,9 +102,7 @@ def ci_structural_gate(
                     verification_gaps.append({
                         "id": uid,
                         "type": type_code,
-                        # Says the field is optional. Without that, a reader
-                        # sees `validate` pass and concludes the gate
-                        # is warning about a field the schema never defined.
+                        # The schema does not require the field, so the message says why it is asked for.
                         "issue": "verification_criteria is empty — an optional "
                                  "field, but §5.7 verification needs a stated "
                                  "criterion to verify against",
@@ -114,9 +112,7 @@ def ci_structural_gate(
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
         results["blind_spots"] = _blind_spots(adapter, dhf_path)
     except Exception as exc:  # noqa: BLE001
-        # Say so. Swallowing this reported "no verification_criteria gaps"
-        # on a DHF whose items could not be read — a pass indistinguishable
-        # from a clean one.
+        # An unread DHF must fail, not read as one with no gaps.
         results["verification_gaps_error"] = (
             f"items: verification_criteria could not be checked: {exc}"
         )
