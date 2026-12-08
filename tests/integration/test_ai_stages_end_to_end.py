@@ -154,6 +154,21 @@ class TestBuildPlan:
         assert cr["affected_items"] and all(not i.startswith("CR-") for i in cr["affected_items"])
         assert [c["stage"] for c in _calls(project)] == ["design", "design_review"]
 
+    def test_run_from_outside_the_repository_the_agent_works_in_it(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The prompts name `--dhf DHF` and `docs/reviews/` from the repository root."""
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        monkeypatch.chdir(tmp_path)
+
+        result = CliRunner().invoke(main, ["--dhf", str(project / "DHF"), "build", "plan", "--cr", "CR-001"])
+
+        report = _report(result)
+        assert result.exit_code == 0, result.stderr
+        assert report["design_review"]["cycles"][0]["verdict"] == "approved"
+        assert (project / "docs" / "reviews" / "CR-001-Design-Review.md").is_file()
+        assert not (tmp_path / "docs").exists() and not (tmp_path / "DHF").exists()
+
     def test_a_repository_whose_base_branch_is_not_main_names_it_with_since_ref(
         self, project: Path, tmp_path: Path,
     ) -> None:

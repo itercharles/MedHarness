@@ -41,11 +41,12 @@ def _run_claude_step(
     critical: bool,
     resume_session: str = "",
     llm_config: LLMConfig | None = None,
+    cwd: Path | None = None,
 ) -> tuple[int, str, str]:
     """Run an LLM step. Returns (exit_code, output, session_id)."""
     config = llm_config or LLMConfig()
     is_anthropic = config.provider == "anthropic"
-    rc, output, session_id = _run_llm(prompt, config=config, resume_session=resume_session)
+    rc, output, session_id = _run_llm(prompt, config=config, resume_session=resume_session, cwd=cwd)
 
     # A session lives on the machine that created it, so a CI runner can never
     # resume one. The prompt reads the branch and carries its feedback inline,
@@ -53,7 +54,7 @@ def _run_claude_step(
     resume_dropped = False
     if rc != 0 and resume_session and _resume_unavailable(output):
         resume_dropped = True
-        rc, output, session_id = _run_llm(prompt, config=config, resume_session="")
+        rc, output, session_id = _run_llm(prompt, config=config, resume_session="", cwd=cwd)
 
     cli_found = "claude CLI not found" not in output if is_anthropic else True
     outcome = "ok" if rc == 0 else ("failed" if critical else "warning")
@@ -318,6 +319,7 @@ class Run:
             critical=critical,
             resume_session=self.session_id if resume is _FROM_RUN else resume,
             llm_config=llm,
+            cwd=self.repo_root,
         )
         if critical and rc != 0:
             # The step's failure is the last warning it appended; failing the run, it is an error.

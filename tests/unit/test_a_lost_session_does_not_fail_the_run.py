@@ -46,7 +46,7 @@ class TestTheDetector:
 
 def _step(calls: list, outcomes: list[tuple[int, str, str]]):
     """Run one LLM step whose underlying runner returns `outcomes` in order."""
-    def fake(prompt, *, config, resume_session=""):
+    def fake(prompt, *, config, resume_session="", cwd=None):
         calls.append(resume_session)
         return outcomes[len(calls) - 1]
 
@@ -116,7 +116,7 @@ class TestTheFallback:
         steps: list[dict] = []
         warnings: list[dict] = []
 
-        def fake(prompt, *, config, resume_session=""):
+        def fake(prompt, *, config, resume_session="", cwd=None):
             calls.append(resume_session)
             return (1, GONE, "")
 

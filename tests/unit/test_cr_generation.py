@@ -489,7 +489,7 @@ class TestGenerateDhf:
         dhf.mkdir()
         resume_sessions_captured: list[str] = []
 
-        def _stub(prompt: str, *, resume_session: str = "", model: str = "") -> tuple[int, str, str]:
+        def _stub(prompt: str, *, resume_session: str = "", model: str = "", cwd=None) -> tuple[int, str, str]:
             resume_sessions_captured.append(resume_session)
             return 0, "", f"sess-{len(resume_sessions_captured)}"
 
@@ -686,7 +686,7 @@ class TestGenerateCode:
         monkeypatch.setattr("medharness.services.cr_generation.get_session", lambda pr: "")
         resume_sessions_captured: list[str] = []
 
-        def _stub(prompt: str, *, resume_session: str = "", model: str = "") -> tuple[int, str, str]:
+        def _stub(prompt: str, *, resume_session: str = "", model: str = "", cwd=None) -> tuple[int, str, str]:
             resume_sessions_captured.append(resume_session)
             return 0, "", f"sess-{len(resume_sessions_captured)}"
 
@@ -1245,7 +1245,7 @@ class TestDiagnosticsModelFields:
         from medharness.services.llm import LLMConfig
         configs_used: list[LLMConfig] = []
 
-        def capture(prompt, *, config, resume_session=""):
+        def capture(prompt, *, config, resume_session="", cwd=None):
             configs_used.append(config)
             return 0, "", ""
 
@@ -1274,7 +1274,7 @@ class TestDiagnosticsModelFields:
         from medharness.services.llm import LLMConfig
         configs_used: list[LLMConfig] = []
 
-        def capture(prompt, *, config, resume_session=""):
+        def capture(prompt, *, config, resume_session="", cwd=None):
             configs_used.append(config)
             return 0, "", ""
 
