@@ -143,6 +143,10 @@ def post_pr_comment(pr_number: int | str, body: str, *, token: str = "") -> str:
     return out if rc == 0 else ""
 
 
+#: The account a workflow's GITHUB_TOKEN comments as, which is what `put_session` posts with in CI.
+#: GitHub gives it no author association, yet only a workflow of the repository can post as it.
+_HARNESS_LOGINS = frozenset({"github-actions", "github-actions[bot]"})
+
 _MARKER_START = "<!-- claude-session:"
 _MARKER_END = "-->"
 
@@ -162,13 +166,17 @@ def get_session(pr_number: int | str, *, token: str = "") -> str:
 
     Returns the session ID string (empty if not found).
     """
-    rc, out = gh(
-        [
-            "pr", "view", str(pr_number),
-            "--json", "comments",
-            "--jq",
-            f'[.comments[].body | select(startswith("{_MARKER_START}"))] | last // empty | ltrimstr("{_MARKER_START} ") | rtrimstr(" {_MARKER_END}")',
-        ],
-        token=token, timeout=15,
-    )
-    return out if rc == 0 and out != "null" else ""
+    rc, out = gh(["pr", "view", str(pr_number), "--json", "comments"], token=token, timeout=15)
+    try:
+        comments = json.loads(out).get("comments") or [] if rc == 0 else []
+    except (json.JSONDecodeError, AttributeError):
+        return ""
+    # Anyone can comment on a public PR; the session the agent resumes is not theirs to pick.
+    markers = [
+        body.strip() for c in comments if isinstance(c, dict)
+        and (c.get("authorAssociation") in _TRUSTED or (c.get("author") or {}).get("login") in _HARNESS_LOGINS)
+        and (body := str(c.get("body") or "")).startswith(_MARKER_START)
+    ]
+    if not markers:
+        return ""
+    return markers[-1].removeprefix(_MARKER_START).removesuffix(_MARKER_END).strip()

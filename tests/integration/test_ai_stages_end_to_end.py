@@ -700,6 +700,25 @@ class TestWithAPullRequest:
         first = next(c for c in _calls(project) if c["stage"] == "design")
         assert "Looks good" not in first["prompt"]
 
+    @pytest.mark.parametrize(("association", "login", "resumed"), [
+        ("MEMBER", "reviewer", True),
+        ("NONE", "github-actions", True),
+        ("NONE", "outsider", False),
+        ("CONTRIBUTOR", "outsider", False),
+    ])
+    def test_the_session_resumed_is_one_the_repository_posted(
+        self, project: Path, tmp_path: Path, pr, association: str, login: str, resumed: bool,
+    ) -> None:
+        """Anyone can comment on a public PR; the session the agent resumes is not theirs to choose."""
+        pr(pr_comments=[{"author": {"login": login}, "authorAssociation": association,
+                         "body": "<!-- claude-session: chosen-session -->"}])
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+
+        _run("build", "plan", "--cr", "CR-001", "--pr", "7")
+
+        first = next(c for c in _calls(project) if c["stage"] == "design")
+        assert ("chosen-session" in first["flags"]) is resumed, first["flags"]
+
     def test_a_push_that_fails_is_reported_not_swallowed(
         self, project: Path, tmp_path: Path, pr,
     ) -> None:
