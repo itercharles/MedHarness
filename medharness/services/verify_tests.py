@@ -33,7 +33,8 @@ def ci_test_coverage_gate(
     With ``cr_id`` only the items in that CR's ``affected_items`` are judged, and as under
     ``strict``: charging one CR with every requirement the DHF never verified would make the
     check unusable on a project that has any. The CR must also carry what its type requires of the
-    move to `completed`, whatever state it is in, so the check can run before the merge.
+    move to `completed`, and be in a state that can make that move, so the check fails before
+    the merge rather than in the close-out on `main`.
     """
     from dhfkit.store import open_store
 
@@ -52,10 +53,11 @@ def ci_test_coverage_gate(
         strict = True
         from medharness.services.verify_release import RELEASABLE_STATE
 
-        closing = [{
+        store = open_store(dhf_path)
+        closing = _state_cannot_complete(store, dhf, cr_id, cr_item.get("status")) + [{
             "error": f"{cr_id}: `{c['field']}` is missing or says nothing ({c['name']}); the CR cannot be completed.",
-            "fix": _closing_fix(open_store(dhf_path).config, dhf, cr_id, c["field"]),
-        } for c in open_store(dhf_path).unmet_criteria(cr_id, RELEASABLE_STATE)]
+            "fix": _closing_fix(store.config, dhf, cr_id, c["field"]),
+        } for c in store.unmet_criteria(cr_id, RELEASABLE_STATE)]
 
     if not junit_paths and (scope is None or _scope_needs_evidence(dhf_path, scope)):
         # Declaring a verification method needs no test run, so returning here
@@ -248,6 +250,28 @@ def _no_evidence_finding(junit_given: tuple[Path, ...], dhf: str, cr_id: str | N
                    "`@pytest.mark.dhf_links(\"SRS-001\")` (pytest, with the plugin MedHarness installs), "
                    "the JUnit property `medharness.links`, or `@links:SRS-001` in the test name. "
                    f"Then rerun: `{rerun}`."}
+
+
+def _state_cannot_complete(store: Any, dhf: str, cr_id: str, status: Any) -> list[dict]:
+    """A CR whose state has no move to `completed` fails here, before the merge, not in the close-out on `main`."""
+    from medharness.services.verify_release import RELEASABLE_STATE
+
+    if status == RELEASABLE_STATE:
+        return []
+    doc_type = store.config.doc_type_of(cr_id)
+    into = [t for t in ((doc_type.lifecycle if doc_type else None) or {}).get("transitions", [])
+            if t.get("to_state") == RELEASABLE_STATE]
+    if not into or any(t["to_state"] == RELEASABLE_STATE for t in store.get_available_transitions(cr_id)):
+        return []
+    before = [s for t in into for s in t.get("from_states", []) if s]
+    fix = (f"medharness --dhf {dhf} item transition {cr_id} {before[0]}" if before
+           else f"medharness --dhf {dhf} item transitions {cr_id}")
+    return [{
+        "error": f"{cr_id}: in `{status}`, which cannot move to `{RELEASABLE_STATE}`"
+                 + (f" (only {', '.join(f'`{b}`' for b in before)} can)" if before else "")
+                 + "; the CR cannot be completed.",
+        "fix": fix,
+    }]
 
 
 def _closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:

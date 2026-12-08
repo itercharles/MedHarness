@@ -57,7 +57,7 @@ def _quoted_invocations() -> list[tuple[str, str, tuple[str, ...]]]:
                         continue
                     # `f"... verify dhf\n"` ends the token with an escape the
                     # source carries but the shell never sees.
-                    arg = arg.rstrip("\\n").rstrip("\\").strip("`\"'.,")
+                    arg = arg.removesuffix("\\n").rstrip("\\").strip("`\"'.,")
                     if not arg or arg == "...":
                         tokens = []  # `item ...` stands for the group, not a command
                         break

@@ -14,7 +14,7 @@ JUNIT = "results/junit.xml"
 
 def _cr_missing(root: Path, field: str) -> None:
     starter(root, "Guidance")
-    edit(root, "CR-001", affected_items=[], implementation_notes="Scale the dose by the calibration factor.",
+    edit(root, "CR-001", status="develop", affected_items=[], implementation_notes="Scale the dose by the calibration factor.",
          affected_risk_items=[])
     path = item_path(root, "CR-001")
     data = yaml.safe_load(path.read_text(encoding="utf-8"))

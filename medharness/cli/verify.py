@@ -84,8 +84,8 @@ def register(main):
 
         With --cr, only the requirements the CR changed are judged, so a CR can be closed on
         what it did. A requirement with no declared method fails there, and so does a CR that lacks
-        a field its type requires of the move to completed: run it before the merge, while the CR
-        is still in develop.
+        a field its type requires of the move to completed or is in a state that cannot make it:
+        run it before the merge, while the CR is in develop.
         """
         effective_dhf = ctx.obj["dhf"]
         result = ci_test_coverage_gate(dhf_path=effective_dhf,
