@@ -14,7 +14,9 @@ enough to hand off to a developer.
 - Items changed in this session: the file names listed by
 
       git diff --name-only $(git merge-base {{since_ref}} HEAD) -- {{dhf}}/
+      git ls-files --others --exclude-standard -- {{dhf}}/
 
+  The second lists the items created and not yet committed, which `git diff` does not show.
   Each file is named after its item (`SRS-012.yaml` is `SRS-012`).
 
 Read the DHF only through `medharness`: `medharness --dhf {{dhf}} item get <ID>` for an
@@ -28,6 +30,7 @@ the item files themselves.
 2. List changed DHF items:
 
        git diff --name-only $(git merge-base {{since_ref}} HEAD) -- {{dhf}}/
+       git ls-files --others --exclude-standard -- {{dhf}}/
 
 3. Read each changed item in full with `medharness --dhf {{dhf}} item get <ID>`.
 

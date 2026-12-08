@@ -154,6 +154,21 @@ class TestBuildPlan:
         assert cr["affected_items"] and all(not i.startswith("CR-") for i in cr["affected_items"])
         assert [c["stage"] for c in _calls(project)] == ["design", "design_review"]
 
+    def test_run_from_outside_the_repository_the_agent_works_in_it(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The prompts name `--dhf DHF` and `docs/reviews/` from the repository root."""
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        monkeypatch.chdir(tmp_path)
+
+        result = CliRunner().invoke(main, ["--dhf", str(project / "DHF"), "build", "plan", "--cr", "CR-001"])
+
+        report = _report(result)
+        assert result.exit_code == 0, result.stderr
+        assert report["design_review"]["cycles"][0]["verdict"] == "approved"
+        assert (project / "docs" / "reviews" / "CR-001-Design-Review.md").is_file()
+        assert not (tmp_path / "docs").exists() and not (tmp_path / "DHF").exists()
+
     def test_a_repository_whose_base_branch_is_not_main_names_it_with_since_ref(
         self, project: Path, tmp_path: Path,
     ) -> None:
@@ -453,6 +468,22 @@ class TestBuildPlanImpactAnalysis:
 
 
 class TestBuildCode:
+    def test_work_left_uncommitted_by_an_earlier_run_is_shown_as_existing(
+        self, project: Path, tmp_path: Path,
+    ) -> None:
+        """An earlier run's files are untracked, and `git diff` alone does not show them."""
+        _design_merged(project)
+        (project / "src").mkdir()
+        (project / "src" / "started.py").write_text("half_done = True\n")
+        _plan(tmp_path, develop=[{"run": CODE}], code_review=[{"say": "**Verdict:** Approved"}])
+
+        result = _run("build", "code", "--cr", "CR-001")
+
+        assert result.exit_code == 0, result.stderr
+        develop = next(c for c in _calls(project) if c["stage"] == "develop")["prompt"]
+        existing = develop.split("## Existing Implementation", 1)[1]
+        assert "src/started.py" in existing and "+half_done = True" in existing
+
     def test_a_compliant_run_leaves_the_code_uncommitted_and_lists_it(
         self, project: Path, tmp_path: Path,
     ) -> None:
@@ -684,6 +715,38 @@ class TestWithAPullRequest:
 
         first = next(c for c in _calls(project) if c["stage"] == "design")
         assert "Looks good" not in first["prompt"]
+
+    @pytest.mark.parametrize(("association", "login", "resumed"), [
+        ("MEMBER", "reviewer", True),
+        ("NONE", "github-actions", True),
+        ("NONE", "outsider", False),
+    ])
+    def test_the_session_resumed_is_one_the_repository_posted(
+        self, project: Path, tmp_path: Path, pr, association: str, login: str, resumed: bool,
+    ) -> None:
+        """Anyone can comment on a public PR; the session the agent resumes is not theirs to choose."""
+        pr(pr_comments=[{"author": {"login": login}, "authorAssociation": association,
+                         "body": "<!-- claude-session: chosen-session -->"}])
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+
+        _run("build", "plan", "--cr", "CR-001", "--pr", "7")
+
+        first = next(c for c in _calls(project) if c["stage"] == "design")
+        assert ("chosen-session" in first["flags"]) is resumed, first["flags"]
+
+    @pytest.mark.parametrize("stored", [True, False])
+    def test_a_provider_without_sessions_is_named_only_when_there_is_a_session(
+        self, project: Path, tmp_path: Path, pr, monkeypatch: pytest.MonkeyPatch, stored: bool,
+    ) -> None:
+        monkeypatch.setenv("MEDHARNESS_DESIGN_REVIEW_MODEL", "ollama:llama3")
+        pr(pr_comments=[{"author": {"login": "reviewer"}, "authorAssociation": "MEMBER",
+                         "body": "<!-- claude-session: session-0 -->"}] if stored else [])
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}])
+
+        report = _report(_run("build", "plan", "--cr", "CR-001", "--pr", "7"))
+
+        named = [w for w in report["warnings"] if "is not resumed by every stage" in w]
+        assert bool(named) is stored, report["warnings"]
 
     def test_a_push_that_fails_is_reported_not_swallowed(
         self, project: Path, tmp_path: Path, pr,

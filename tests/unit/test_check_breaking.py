@@ -72,6 +72,12 @@ def _fmt(new: dict) -> dict:
      "defaults.required_lifecycle_checks.CR: develop: free: a stricter default"),
     (lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: develop: design": "not_listed_in"}),
      "defaults.required_lifecycle_checks.CR: develop: design: a stricter default"),
+    (lambda s: s["defaults"]["required_lifecycle_checks"].update({"CR: develop: design": 2}),
+     "defaults.required_lifecycle_checks.CR: develop: design: a stricter default"),
+    (lambda s: s["defaults"]["required_traceability"].update({"SRS upstream derives_from to SYS": "field_written"}),
+     "defaults.required_traceability.SRS upstream derives_from to SYS: a stricter default"),
+    (lambda s: s["defaults"]["required_traceability"].update({"SRS upstream derives_from to SYS": True}),
+     "defaults.required_traceability.SRS upstream derives_from to SYS: a stricter default"),
 ])
 def test_each_kind_of_break_is_listed(change, expected: str) -> None:
     assert expected in check_breaking.breaking(SURFACE, _changed(change))
