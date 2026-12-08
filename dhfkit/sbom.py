@@ -52,9 +52,13 @@ _NOT_A_VERSION = re.compile(r"[\^~*<>|\s]|(?:^|\.)[xX](?:\.|$)|^(?:latest|next)$
 
 
 def _quote(text: str) -> str:
-    """Percent-encode the characters purl reserves, leaving the rest readable."""
+    """Percent-encode the characters purl reserves, leaving the rest readable.
+
+    `@` is among them: a parser splits the version off at the last `@`, so an npm
+    scope left bare makes `pkg:npm/@types/node` a package with version `types/node`.
+    """
     return "".join(
-        c if re.match(r"[A-Za-z0-9._~!$&'()*+,;=:@-]", c) else f"%{ord(c):02X}"
+        c if re.match(r"[A-Za-z0-9._~!$&'()*+,;=:-]", c) else f"%{ord(c):02X}"
         for c in text
     )
 
