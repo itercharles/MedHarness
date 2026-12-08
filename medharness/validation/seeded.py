@@ -41,6 +41,7 @@ def _analysis(**overrides) -> dict:
 
 def _honest_cr(repo: Path, **overrides) -> None:
     fields = {
+        "status": "develop",
         "affected_items": ["SYS-001"],
         "reviewed_items": REVIEWED,
         "affected_risk_items": RISK_ITEMS,

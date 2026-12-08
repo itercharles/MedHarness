@@ -9,6 +9,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.8] — 2026-12-08
+
+### Fixed
+- **`verify tests --cr` fails a CR that cannot be completed from the state it is in.** It checked that the CR carried what the move to `completed` requires, but not that its state could make the move, so a CR left in `design` passed before the merge and the close-out on `main` failed after it ("Transition to 'completed' is not allowed from state 'design'"), with no close-out PR. It happened twice on ContourLab (CR-040, CR-048). The check now names the state and the fix (`item transition CR-NNN develop`); a CR in `develop` or `completed` is not refused for its state. SRS-002 gains T9. The guard that checks every command a source names no longer cuts a trailing `n` off a word (`transition` read as `transitio`). A defect patch: the 1.0 count does not restart.
+
 ## [0.99.7] — 2026-12-06
 
 ### Fixed

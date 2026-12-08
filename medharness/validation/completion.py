@@ -16,7 +16,7 @@ RECORD = {"affected_items": [], "implementation_notes": "Scale the dose by the c
 
 def verified_starter(root: Path) -> None:
     starter(root, "Completion")
-    edit(root, "CR-001", **RECORD)
+    edit(root, "CR-001", status="develop", **RECORD)
 
 
 def _tests(root: Path, *junit_paths: Path, cr: str = "CR-001") -> tuple[int, dict, str]:
@@ -147,6 +147,18 @@ def cr_in_develop_lacks_the_record(root: Path) -> None:
     check(not any("`affected_items`" in e for e in answer["errors"]), f"a recorded field is named: {answer['errors']}")
 
 
+def cr_in_design_cannot_be_completed(root: Path) -> None:
+    edit(root, "CR-001", status="design", affected_items=["SRS-001"])
+    results = _results(root, ("test_srs", "SRS-001", "passed"))
+    code, answer, stderr = _tests(root, results)
+    check(code == 1 and answer["errors"] == ["CR-001: in `design`, which cannot move to `completed` (only `develop` can); "
+                                             "the CR cannot be completed."], f"exited {code}: {answer['errors']}")
+    check("Fix: medharness --dhf DHF item transition CR-001 develop" in stderr, f"stderr has no fix: {stderr!r}")
+    for state in ("develop", "completed"):
+        edit(root, "CR-001", status=state)
+        _closes(root, results)
+
+
 def implementation_notes_that_say_nothing(root: Path) -> None:
     edit(root, "CR-001", status="develop", affected_items=["SRS-001"])
     results = _results(root, ("test_srs", "SRS-001", "passed"))
@@ -272,6 +284,7 @@ def a_name_tag_counts_as_evidence(root: Path) -> None:
 
 def scaffolded_with_a_record(root: Path) -> None:
     scaffolded(root, "Completion")
+    edit(root, "CR-001", status="develop")
 
 
 CASES = [
@@ -289,6 +302,8 @@ CASES = [
          cr_in_develop_lacks_the_record, tools=()),
     Case("implementation_notes_that_say_nothing", "SRS-002", ("T8",), verified_starter,
          implementation_notes_that_say_nothing, tools=()),
+    Case("cr_in_design_cannot_be_completed", "SRS-002", ("T9",), verified_starter,
+         cr_in_design_cannot_be_completed, tools=()),
     Case("affected_item_absent", "SRS-003", ("T1",), verified_starter, affected_item_absent, tools=()),
     Case("cr_not_in_the_dhf", "SRS-003", ("T2",), verified_starter, cr_not_in_the_dhf, tools=()),
     Case("requirement_without_a_method", "SRS-004", ("T1",), verified_starter, requirement_without_a_method, tools=()),
