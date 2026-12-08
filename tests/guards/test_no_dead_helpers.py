@@ -36,9 +36,8 @@ def _defined() -> dict[str, Path]:
 def _unreferenced() -> list[str]:
     defined = _defined()
     referenced: set[str] = set()
-    for path in ROOT.rglob("*.py"):
-        if ".venv" in path.parts:
-            continue
+    # Only the repository's own sources: a sibling checkout under the root (an agent worktree) would count as a caller.
+    for path in (p for top in ("medharness", "dhfkit", "tests", "scripts") for p in (ROOT / top).rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8", errors="replace"))):
             # A `def` is a FunctionDef, not a Name, so it never counts as its own reference.
             if isinstance(node, ast.Name):

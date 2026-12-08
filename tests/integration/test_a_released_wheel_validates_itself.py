@@ -25,7 +25,7 @@ from medharness.results import ValidationReport
 ROOT = Path(__file__).resolve().parents[2]
 # The venv's interpreter runs without this process's PYTHONPATH, which CI points at the checkout.
 CLEAN = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-NOISE = shutil.ignore_patterns(".git", ".venv", "build", "dist", "*.egg-info", "__pycache__", ".pytest_cache")
+NOISE = shutil.ignore_patterns(".git", ".claude", ".venv", "build", "dist", "*.egg-info", "__pycache__", ".pytest_cache")
 
 
 @pytest.fixture(scope="module")
