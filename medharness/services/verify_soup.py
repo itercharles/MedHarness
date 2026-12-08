@@ -104,6 +104,11 @@ def _vuln_detail(vuln_id: str, batch_entry: dict, *, fetch: bool,
     }
 
 
+def _refused(exc: urllib.error.HTTPError) -> bool:
+    """A 4xx is osv.dev refusing the query itself; a 429 is a rate limit, an outage like a 5xx."""
+    return 400 <= exc.code < 500 and exc.code != 429
+
+
 def _drift_messages(drift: dict) -> list[str]:
     """The drift findings that change severity with `--strict`."""
     return [
@@ -243,7 +248,7 @@ def soup_gate(
         try:
             results = query(queries)
         except urllib.error.HTTPError as exc:
-            if not 400 <= exc.code < 500:
+            if not _refused(exc):
                 raise
             # osv.dev refuses the whole batch for one query it cannot read, such as an
             # ecosystem it does not know. That is the item's data, not an outage: ask
@@ -253,7 +258,7 @@ def soup_gate(
                 try:
                     results += query([single])
                 except urllib.error.HTTPError as one:
-                    if not 400 <= one.code < 500:
+                    if not _refused(one):
                         raise
                     results.append({})
                     refused.append(f"{meta['soup_id']}: {meta['name']} (ecosystem {meta['ecosystem']!r}) "

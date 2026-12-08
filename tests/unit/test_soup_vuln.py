@@ -398,6 +398,23 @@ class TestVerifySoupCLI:
         assert payload["errors"] == [f"SOUP-001: requests@2.6.0 has {_VULN['id']} — "
                                      f"https://osv.dev/vulnerability/{_VULN['id']}"]
 
+    def test_a_rate_limit_is_an_outage_not_a_refusal(self, tmp_path: Path) -> None:
+        import urllib.error
+
+        dhf = _make_dhf(tmp_path)
+        _write_soup(dhf, "SOUP-001", "requests", "2.28.0", ecosystem="PyPI")
+        _write_soup(dhf, "SOUP-002", "urllib3", "2.0.0", ecosystem="PyPI")
+        limited = urllib.error.HTTPError("https://api.osv.dev/v1/querybatch", 429, "Too Many Requests", {}, None)
+        with patch("urllib.request.urlopen", side_effect=limited) as opened:
+            failed = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+            asked = opened.call_count
+            tolerated = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup", "--on-unreachable", "warn"])
+        assert failed.exit_code == 1, failed.output
+        assert asked == 1, "a rate limit was retried one item at a time"
+        errors = json.loads(failed.stdout.splitlines()[0])["errors"]
+        assert errors[0].startswith("osv: osv.dev unreachable: ") and not any("refused" in e for e in errors)
+        assert tolerated.exit_code == 0, tolerated.output
+
     def test_an_unreadable_answer_from_osv_is_an_outage(self, tmp_path: Path) -> None:
         dhf = _make_dhf(tmp_path)
         _write_soup(dhf, "SOUP-001", "requests", "2.28.0", ecosystem="PyPI")
