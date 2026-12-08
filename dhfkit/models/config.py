@@ -176,14 +176,7 @@ class ProjectConfig(BaseModel):
     def relationship_fields(self) -> set[str]:
         """Every field any doc type declares as a link, from the schema itself.
 
-        Two hand-written lists used to decide this — one in the adapter, one in
-        the traceability checker — and they disagreed. Five of the nine
-        relationship fields in the shipped schema had no dangling-link
-        detection at all, including `affected_risk_items`, which the checker
-        listed but the adapter never supplied.
-
-        Doc types are project-owned, so a project that adds a relationship
-        field gets it checked without editing this package.
+        Read from the project's doc types, never listed here, so a link field a project adds is checked too.
         """
         fields: set[str] = set()
         for doc_type in self.doc_types:

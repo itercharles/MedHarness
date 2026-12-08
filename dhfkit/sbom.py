@@ -1,10 +1,9 @@
 """CycloneDX SBOM built from the DHF's SOUP items.
 
 The SOUP register already holds what an SBOM needs — name, version, ecosystem,
-licence, manufacturer — recorded there because IEC 62304 §8.1.2 asks for it. What
-was missing was the serialisation: FDA's cybersecurity guidance and the EU Cyber
-Resilience Act want a machine-readable file in a standard format, not a project's
-own YAML.
+licence, manufacturer — recorded there because IEC 62304 §8.1.2 asks for it. FDA's
+cybersecurity guidance and the EU Cyber Resilience Act want it as a machine-readable
+file in a standard format, not a project's own YAML.
 
 No CycloneDX library is used. The subset of the 1.6 schema an SBOM of libraries
 needs is small and stable, and a dependency added here would become a SOUP item
@@ -45,9 +44,7 @@ _PURL_TYPES = {
 _NAMESPACE_SEPARATORS = {"maven": ":", "npm": "/"}
 
 
-#: A version that is not one. A purl carrying a range resolves against a real
-#: registry and matches nothing — the exact harm `purl_for` claims to avoid, and
-#: the reference project hit it: `pkg:npm/@kitware/vtk.js@%5E34.15.1`.
+#: A version that is not one: a purl carrying a range (`^34.15.1`) matches nothing in a registry.
 _NOT_A_VERSION = re.compile(r"[\^~*<>|\s]|(?:^|\.)[xX](?:\.|$)|^(?:latest|next)$")
 
 
@@ -256,8 +253,7 @@ def write_sbom(document: dict, output_path: Path) -> tuple[Path, bool]:
     """Write the SBOM, preserving an existing file's timestamp when unchanged.
 
     Returns ``(path, changed)``. Regenerating on a later day must not rewrite a
-    file whose contents are identical — the same churn that once made every
-    document regeneration look like a content change.
+    file whose contents are identical, or every run shows as a change.
     """
     if output_path.exists():
         try:

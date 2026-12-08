@@ -366,12 +366,7 @@ class ItemStore:
 
     @property
     def config(self):
-        """The project configuration this adapter was opened against.
-
-        `medharness` read `self._config` from outside in ten places. `dhfkit`
-        is meant to be usable standalone, so it has a public surface, and a
-        consumer pinned to an underscore has no contract at all.
-        """
+        """The project configuration this adapter was opened against."""
         return self._config
 
     # ------------------------------------------------------------------
@@ -444,10 +439,7 @@ class ItemStore:
     def list_documents(self, category: Optional[str] = None) -> List[str]:
         """Logical document IDs (filename stems) under documents/.
 
-        `category` narrows to one subdirectory — `list_documents("plans")` gives
-        the plan documents. Without it the subdirectory is invisible in the
-        result, so a caller wanting only the plans had to go to the filesystem
-        itself.
+        `category` narrows to one subdirectory: `list_documents("plans")` gives the plans.
         """
         if category is None:
             return list(self._doc_index.keys())

@@ -211,8 +211,8 @@ class ItemLoader:
         field_format = field_config.get('format', 'short_text')
 
         if field_config.get('format') in ('short_text', 'long_text'):
-            # Read as text everywhere: `testing` as a list made `verify tests` crash. A field
-            # that declares no format holds a structure (`triage_result`), so only a declared one.
+            # Readers treat a text field as a string. A field that declares no format may hold a
+            # structure (`triage_result`), so only a declared text format is checked.
             if not isinstance(value, (str, int, float)):
                 raise ValidationError(
                     f"{file_path.name}: Field '{field_name}' must be text, got {type(value).__name__}"

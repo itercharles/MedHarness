@@ -50,10 +50,8 @@ class ItemSaver:
         data.pop('text', None)
         data.pop('file_path', None)
 
-        # Written to a sibling and moved into place: `open(path, 'w')` truncates
-        # first, so a failure part-way through yaml.dump left a half-written
-        # item that no longer loads. os.replace is atomic on the same
-        # filesystem, so the item is either the old one or the new one.
+        # Written to a sibling and moved into place (atomic on one filesystem), so a failed
+        # write leaves the old item rather than a half-written one that will not load.
         tmp_path = file_path.with_name(f".{file_path.name}.tmp")
         try:
             with open(tmp_path, 'w', encoding='utf-8') as f:
