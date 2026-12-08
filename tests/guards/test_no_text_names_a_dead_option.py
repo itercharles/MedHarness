@@ -29,6 +29,40 @@ SEARCH = ("medharness/prompts/**/*.md", "docs/**/*.md",
 PLACEHOLDER = re.compile(r"\{\{.*?\}\}|<[^>\s]*>")
 
 
+def _parse_invocation(module: str, rest: str) -> tuple[str, tuple[str, ...], tuple[str, ...]] | None:
+    """(module, command path, long options) of one invocation, or None if it names no option."""
+    # Stop at a shell operator; what follows is a different command.
+    rest = re.split(r"[|;>&]", rest)[0]
+    tokens = rest.split()
+    cmd: list[str] = []
+    opts: list[str] = []
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i].strip("`\"'.,")
+        if tok == "--dhf":
+            i += 2
+            continue
+        if tok.startswith("--"):
+            opt = tok.split("=")[0]
+            if re.fullmatch(r"--[a-z][a-z0-9-]*", opt):
+                opts.append(opt)
+        elif not tok.startswith("-"):
+            if not opts and re.fullmatch(r"[a-z][a-z0-9-]*", tok):
+                cmd.append(tok)
+        i += 1
+    if cmd and opts:
+        return module, tuple(cmd[:2]), tuple(sorted(set(opts)))
+    return None
+
+
+def _line_invocations(raw: str) -> list[tuple[str, tuple[str, ...], tuple[str, ...]]]:
+    """Every invocation on a line, each read up to where the next begins."""
+    starts = list(re.finditer(r"\b(dhfkit|medharness)\s+", raw))
+    ends = [m.start() for m in starts[1:]] + [len(raw)]
+    calls = [_parse_invocation(m.group(1), raw[m.end():end]) for m, end in zip(starts, ends)]
+    return [c for c in calls if c]
+
+
 def _invocations() -> list[tuple[str, str, tuple[str, ...], tuple[str, ...]]]:
     """(source, module, command path, long options) for each invocation found."""
     found: dict[tuple[str, tuple[str, ...], tuple[str, ...]], str] = {}
@@ -38,36 +72,20 @@ def _invocations() -> list[tuple[str, str, tuple[str, ...], tuple[str, ...]]]:
             # Shell continuations make one command out of several lines.
             text = re.sub(r"\\\n\s*", " ", text)
             for raw in text.splitlines():
-                m = re.search(r"(?:python -m )?\b(dhfkit|medharness)\s+(.+)", raw)
-                if not m:
-                    continue
-                module, rest = m.group(1), m.group(2)
-                # Stop at a shell operator; what follows is a different command.
-                rest = re.split(r"[|;>&]", rest)[0]
-                tokens = rest.split()
-                cmd: list[str] = []
-                opts: list[str] = []
-                i = 0
-                while i < len(tokens):
-                    tok = tokens[i].strip("`\"'.,")
-                    if tok == "--dhf":
-                        i += 2
-                        continue
-                    if tok.startswith("--"):
-                        opt = tok.split("=")[0]
-                        if re.fullmatch(r"--[a-z][a-z0-9-]*", opt):
-                            opts.append(opt)
-                    elif not tok.startswith("-"):
-                        if not opts and re.fullmatch(r"[a-z][a-z0-9-]*", tok):
-                            cmd.append(tok)
-                    i += 1
-                if cmd and opts:
-                    key = (module, tuple(cmd[:2]), tuple(sorted(set(opts))))
-                    found.setdefault(key, str(path.relative_to(ROOT)))
+                for call in _line_invocations(raw):
+                    found.setdefault(call, str(path.relative_to(ROOT)))
     return [(src, m, c, o) for (m, c, o), src in sorted(found.items(), key=lambda x: x[0])]
 
 
 CALLS = _invocations()
+
+
+def test_two_invocations_on_one_line_are_read_apart() -> None:
+    line = "`medharness verify dhf --strict` then `medharness build release --release 1.0`"
+    assert _line_invocations(line) == [
+        ("medharness", ("verify", "dhf"), ("--strict",)),
+        ("medharness", ("build", "release"), ("--release",)),
+    ]
 
 
 def test_the_scan_found_invocations() -> None:
