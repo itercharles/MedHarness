@@ -36,3 +36,17 @@ def test_the_previous_release_is_the_next_lower_version_number(tmp_path: Path, v
 
 def test_a_release_with_no_releases_before_it_has_no_previous(tmp_path: Path) -> None:
     assert previous_manifest(tmp_path, "1.0.0") is None
+
+
+@pytest.mark.parametrize(("version", "expected"), [
+    ("1.2.0", "1.2.0-rc2"),
+    ("1.2.0-rc2", "1.2.0-rc1"),
+    ("1.2.0-rc1", "1.2.0-beta1"),
+    ("1.2.0-beta1", "1.1.0"),
+    ("1.2.1", "1.2.0"),
+])
+def test_a_pre_release_sorts_below_its_release(tmp_path: Path, version: str, expected: str) -> None:
+    for existing in ("1.1.0", "1.2.0-beta1", "1.2.0-rc1", "1.2.0-rc2", "1.2.0"):
+        _write(tmp_path, existing)
+
+    assert previous_manifest(tmp_path, version)["version"] == expected
