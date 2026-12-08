@@ -1255,7 +1255,7 @@ placeholder text, a SYS with no origin, a release of unclosed CRs): `verify dhf 
   with `item create|update|transition` and never edit files under `DHF/`, and to
   run `verify dhf` after any change. `init` adds the section only when it is
   missing, so an existing project replaces its `## Design History File` section
-  with the one in [adopting.md](docs/adopting.md#with-the-coding-agent-you-already-use).
+  with the one in [ai-workflow.md](docs/ai-workflow.md#with-the-coding-agent-you-already-use).
 
 ## [0.47.0] — 2026-09-28
 
@@ -1488,7 +1488,7 @@ version 13.0.
 
 | Was | Now |
 |---|---|
-| `medharness workflow github-event` | Removed. Route events in the workflow's own `if:` — [adopting.md](docs/adopting.md#wiring-it-into-github-actions) has a sketch |
+| `medharness workflow github-event` | Removed. Route events in the workflow's own `if:` — [ai-workflow.md](docs/ai-workflow.md#wiring-it-into-github-actions) has a sketch |
 | `dhfkit init` | Removed. `medharness init` scaffolds a DHF; delete the sample items if you want it bare |
 | `medharness build dhf` | `medharness build soup` — it syncs SOUP, and the name said the whole DHF |
 | `--junit FILE` and `--junit-dir DIR` | One `--junit PATH`, a file or a directory, on `verify tests`, `verify completion` and `build release`. A path that does not exist is now a usage error (exit 2) rather than silently read as "no tests" |
@@ -3993,7 +3993,7 @@ a compliance record is the defect class that matters most.
   present.
 
   `init` now scaffolds only what it can deliver, and the CI recipe has a real
-  home in [Setting up CI](docs/adopting.md#setting-up-ci).
+  home in [Setting up CI](docs/ci.md#setting-up-ci).
 
 - **`medharness upgrade` reports templates it cannot supply.** A template absent
   from the installation is a packaging fault rather than a project state, so it
