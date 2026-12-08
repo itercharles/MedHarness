@@ -583,11 +583,10 @@ def collect_manifest_packages(
 def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
     """Parse manifests, diff against DHF SOUP items, and write the changes.
 
-    Source priority (highest wins on name collision):
+    One source is read, the first that applies:
     1. Explicit ``dependency_files``
-    2. ``DHF/config/soup-sources.yaml``
-    3. Auto-discovery of manifest files in the project root (when all above
-       are empty and no sources file is present)
+    2. ``DHF/config/soup-sources.yaml``, when no files are given
+    3. The known manifest files in the project root, when neither is
 
     Returns what was written and what could not be reconciled; any ``errors`` fail the command.
     """
