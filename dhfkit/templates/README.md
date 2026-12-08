@@ -46,7 +46,7 @@ required is `required_traceability` — a default you can override in `global.ya
 
 ```bash
 medharness item list --type SYS
-medharness item create --type SYS --data '{"title": "…", "satisfies": ["CRS-001"]}'
+medharness item create --type SYS --data '{"title": "…", "content": "The system shall …", "category": "Functional", "satisfies": ["CRS-001"]}'
 medharness item update SYS-001 --data '{"title": "…"}'
 medharness verify dhf        # does the V-model hold together
 ```
