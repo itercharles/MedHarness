@@ -147,7 +147,8 @@ def ci_test_coverage_gate(
 
     findings = list(closing)
     errors = [f["error"] for f in closing] + [
-        f"coverage: {row['covered']} of {row['total']} {row['type']} covered by a passing test"
+        f"coverage: {row['covered']} of {row['total']} {row['type']} covered by a passing test; "
+        f"uncovered: {_list(row['uncovered'])}"
         for row in results if not row.get("passed")
     ] + [
         f"{tp['req_id']}: test points {', '.join(tp['uncovered'])} uncovered"
@@ -159,20 +160,12 @@ def ci_test_coverage_gate(
     if cr_id is not None and total == 0:
         warnings.append(f"{cr_id}: changed no requirement that needs a test, so no test result was checked.")
 
-    # Coverage alone reads every requirement as one that should have a test. A
-    # requirement verified by Inspection has none by design, and asking the two
-    # questions from separate gates produced two answers: this one called it
-    # uncovered while `verify verification` called it manual sign-off. Neither
-    # was wrong about its half.
+    # A requirement that declares Test and has no passing case is already an uncovered row above.
     methods = validate_verification_completeness(
         dhf_path, list(junit_paths),
         enforce_test_evidence=bool(junit_paths) or scope is not None,
         item_ids=scope,
     )
-    errors += [
-        f"{gap['id']}: declares Test but no passing case is linked"
-        for gap in methods["unverified_test"]
-    ]
     warnings += [
         f"{gap['id']}: verified by {', '.join(gap.get('methods', []))} — no test evidence, "
         f"so no check here covers it"
@@ -241,6 +234,10 @@ def ci_test_coverage_gate(
         manual_review_required=methods["manual_review_required"],
         findings=findings,
     )
+
+
+def _list(ids: list[str], limit: int = 20) -> str:
+    return ", ".join(ids[:limit]) + (f" and {len(ids) - limit} more" if len(ids) > limit else "")
 
 
 def _no_evidence_finding(junit_given: tuple[Path, ...], dhf: str, cr_id: str | None) -> dict:
