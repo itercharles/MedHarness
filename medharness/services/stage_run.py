@@ -299,13 +299,12 @@ class Run:
         self.models: list[str] = []
 
     def resume_from(self, prior_session: str) -> None:
-        """Note the session a revision continues; only the Anthropic CLI can."""
-        if self.pr_number and any(llm.provider != "anthropic" for llm in self.llms):
+        """Warn when there is a session to continue and a stage's provider cannot; only the Anthropic CLI can."""
+        if prior_session and any(llm.provider != "anthropic" for llm in self.llms):
             self.warnings.append(_warning(
                 "non_anthropic_provider_no_session",
-                "session: revision mode is active but one or more stages use a non-anthropic provider. "
-                "Session continuity is not supported outside the Anthropic Claude CLI; "
-                "this run cannot resume from or persist to a previous session.",
+                f"session: `{prior_session}` is not resumed by every stage: one or more use a non-anthropic "
+                "provider, and session continuity is supported only by the Anthropic Claude CLI.",
             ))
 
     def call(self, name: str, prompt: str, llm: LLMConfig, *, critical: bool,

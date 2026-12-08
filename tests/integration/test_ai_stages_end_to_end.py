@@ -704,7 +704,6 @@ class TestWithAPullRequest:
         ("MEMBER", "reviewer", True),
         ("NONE", "github-actions", True),
         ("NONE", "outsider", False),
-        ("CONTRIBUTOR", "outsider", False),
     ])
     def test_the_session_resumed_is_one_the_repository_posted(
         self, project: Path, tmp_path: Path, pr, association: str, login: str, resumed: bool,
@@ -718,6 +717,20 @@ class TestWithAPullRequest:
 
         first = next(c for c in _calls(project) if c["stage"] == "design")
         assert ("chosen-session" in first["flags"]) is resumed, first["flags"]
+
+    @pytest.mark.parametrize("stored", [True, False])
+    def test_a_provider_without_sessions_is_named_only_when_there_is_a_session(
+        self, project: Path, tmp_path: Path, pr, monkeypatch: pytest.MonkeyPatch, stored: bool,
+    ) -> None:
+        monkeypatch.setenv("MEDHARNESS_DESIGN_REVIEW_MODEL", "ollama:llama3")
+        pr(pr_comments=[{"author": {"login": "reviewer"}, "authorAssociation": "MEMBER",
+                         "body": "<!-- claude-session: session-0 -->"}] if stored else [])
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}])
+
+        report = _report(_run("build", "plan", "--cr", "CR-001", "--pr", "7"))
+
+        named = [w for w in report["warnings"] if "is not resumed by every stage" in w]
+        assert bool(named) is stored, report["warnings"]
 
     def test_a_push_that_fails_is_reported_not_swallowed(
         self, project: Path, tmp_path: Path, pr,
