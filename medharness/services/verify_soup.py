@@ -165,7 +165,8 @@ def soup_gate(
 
     adapter = open_store(dhf_path)
     all_items = adapter.list_items()
-    soup_items = [it for it in all_items if it.get("type") == "SOUP"]
+    soup_types = {dt.code for dt in adapter.config.doc_types if dt.role == "soup"}
+    soup_items = [it for it in all_items if it.get("type") in soup_types]
     drift = _soup_drift(dhf_path, soup_items, dependency_files)
     drift_blocks = strict and bool(drift["undocumented"] or drift["misversioned"])
 

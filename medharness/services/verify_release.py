@@ -121,7 +121,8 @@ def unfinished_changes(dhf: Path, version: str, cr_ids: list[str]) -> tuple[list
     except ApprovalError:
         return [], []
     now = item_hashes(documented(items, store.config))
-    unfinished = sorted((i for i in items if i.get("type") == "CR" and i["id"] not in cr_ids
+    changes = {dt.code for dt in store.config.doc_types if dt.role == "change_request"}
+    unfinished = sorted((i for i in items if i.get("type") in changes and i["id"] not in cr_ids
                          and (i.get("status") or "") not in _SETTLED_CR_STATES), key=lambda i: i["id"])
     errors: list[str] = []
     warnings: list[str] = []
@@ -138,7 +139,7 @@ def unfinished_changes(dhf: Path, version: str, cr_ids: list[str]) -> tuple[list
     records = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect")}
     kinds = {i["id"]: i.get("type") for i in items}
     changed = {uid for uid, h in now.items() if before.get(uid) != h and kinds.get(uid) not in records}
-    listed = {u for i in items if i.get("type") == "CR" and i["id"] in cr_ids for u in i.get("affected_items") or []}
+    listed = {u for i in items if i.get("type") in changes and i["id"] in cr_ids for u in i.get("affected_items") or []}
     claimed: set[str] = set()
     for cr in unfinished:
         hit = sorted(changed & set(cr.get("affected_items") or []))

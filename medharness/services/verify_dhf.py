@@ -20,7 +20,7 @@ CR_PLAN_FIELDS = (
 
 def missing_cr_fields(config) -> list[str]:
     """The `CR_PLAN_FIELDS` the project's CR type does not declare; none when it has no CR type."""
-    doc_type = config.get_doc_type("CR")
+    doc_type = next((dt for dt in config.doc_types if dt.role == "change_request"), None)
     if doc_type is None:
         return []
     declared = {p.get("name") for p in doc_type.properties or [] if isinstance(p, dict)}
