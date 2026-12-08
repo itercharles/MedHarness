@@ -32,10 +32,10 @@ def stub_adapter():
 
 
 @pytest.fixture
-def populated_dhf():
+def populated_dhf(tmp_path):
     """The dhfkit test DHF, populated, for command tests that pass it as --dhf."""
     from dhfkit.tests.fixtures import create_test_dhf, populate_test_dhf_direct
 
-    root = create_test_dhf()
+    root = create_test_dhf(tmp_path)
     populate_test_dhf_direct(root)
     return root

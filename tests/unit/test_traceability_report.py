@@ -136,12 +136,12 @@ class TestTheReport:
         assert [c["id"] for c in coverage["SRS"]] == ["SRS-001", "SRS-002", "SRS-009"]
 
 
-def test_a_real_dhf_resolves_types_by_code() -> None:
+def test_a_real_dhf_resolves_types_by_code(tmp_path) -> None:
     """`list_item_types()` names carry display names; columns are codes."""
     from dhfkit.item_store import ItemStore
     from dhfkit.tests.fixtures import create_test_dhf, populate_test_dhf_direct
 
-    dhf_path = create_test_dhf()
+    dhf_path = create_test_dhf(tmp_path)
     populate_test_dhf_direct(dhf_path)
     adapter = ItemStore(dhf_path)
     rows = traceability_matrix(adapter.list_items(), adapter.list_item_types(), ["SYS", "SRS"], adapter.config)["rows"]

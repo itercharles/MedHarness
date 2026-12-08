@@ -21,15 +21,22 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 
 
 def _slug(heading: str) -> str:
-    """GitHub's anchor for a heading."""
-    text = re.sub(r"[`*_]", "", heading.strip().lower())
+    """GitHub's anchor for a heading: lower case, punctuation but `-` and `_` dropped, spaces to `-`."""
+    text = re.sub(r"[`*]", "", heading.strip().lower())
     text = re.sub(r"[^\w\- ]", "", text)
     return text.replace(" ", "-")
 
 
 def _anchors(path: Path) -> set[str]:
+    """A repeated heading gets `-1`, `-2`, ... after its first use, as GitHub numbers them."""
     text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
-    return {_slug(m) for m in re.findall(r"^#+\s+(.+)$", text, flags=re.M)}
+    anchors: set[str] = set()
+    for heading in re.findall(r"^#+\s+(.+)$", text, flags=re.M):
+        slug, n = _slug(heading), 0
+        while (slug if n == 0 else f"{slug}-{n}") in anchors:
+            n += 1
+        anchors.add(slug if n == 0 else f"{slug}-{n}")
+    return anchors
 
 
 def _links(path: Path) -> list[str]:
@@ -48,6 +55,12 @@ def test_every_relative_link_resolves(doc: Path) -> None:
         elif anchor and dest.suffix == ".md" and anchor not in _anchors(dest):
             broken.append(f"{target} (no such heading)")
     assert not broken, f"{doc.relative_to(ROOT)}: " + ", ".join(broken)
+
+
+def test_anchors_follow_githubs_rules(tmp_path: Path) -> None:
+    doc = tmp_path / "doc.md"
+    doc.write_text("# The `dhf_links` marker\n## Notes\n## Notes\n## Notes\n", encoding="utf-8")
+    assert _anchors(doc) == {"the-dhf_links-marker", "notes", "notes-1", "notes-2"}
 
 
 def test_the_scan_found_links() -> None:

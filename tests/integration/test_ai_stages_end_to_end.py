@@ -777,11 +777,14 @@ class TestTheRunIsRecordedOnTheCr:
         monkeypatch.setattr("medharness.services.llm._run_openai_compatible",
                             lambda *a, **k: (0, "**Verdict:** Approved", ""))
 
+        # The run's date is one of the days it spanned, so a run across midnight still matches.
+        before = datetime.now(timezone.utc).date().isoformat()
         assert _run("build", "plan", "--cr", "CR-001").exit_code == 0
+        after = datetime.now(timezone.utc).date().isoformat()
 
         (entry,) = _ai_runs(project)
         assert entry["stage"] == "plan" and entry["model"] == ["claude-design-1", "deepseek:deepseek-chat"]
-        assert entry["date"] == datetime.now(timezone.utc).date().isoformat()
+        assert entry["date"] in {before, after}
         assert {"CRS-002", "SRS-002", "SWDD-002"} <= set(entry["changed"]) and "pr" not in entry
 
     @pytest.mark.dhf_testing("T2")
