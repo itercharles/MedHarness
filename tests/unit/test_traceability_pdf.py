@@ -1,6 +1,7 @@
 """Tests for the PDF traceability matrix output produced by _write_traceability_report."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -19,10 +20,11 @@ def _weasyprint_runtime_ok() -> bool:
     return True
 
 
+# CI sets MEDHARNESS_REQUIRE_PDF=1: there a missing library fails the test instead of skipping it.
+@pytest.mark.skipif(os.environ.get("MEDHARNESS_REQUIRE_PDF") != "1" and not _weasyprint_runtime_ok(),
+                    reason="WeasyPrint runtime libraries not available")
 def test_write_report_with_pdf_path_writes_both(stub_adapter, tmp_path):
     """A .pdf output path produces both a PDF and a sibling .json file."""
-    if not _weasyprint_runtime_ok():
-        pytest.skip("WeasyPrint runtime libraries not available")
 
     output = tmp_path / "traceability" / "Requirements_Traceability_Report.pdf"
 
