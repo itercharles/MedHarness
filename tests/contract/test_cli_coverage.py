@@ -65,8 +65,8 @@ class TestCITestCoverage:
         )
         assert r.returncode == 1, r.stderr
         errors = json.loads(r.stdout)["errors"]
-        assert "coverage: 0 of 1 CRS covered by a passing test" in errors
-        assert "coverage: 0 of 1 SRS covered by a passing test" in errors
+        assert "coverage: 0 of 1 CRS covered by a passing test; uncovered: CRS-001" in errors
+        assert "coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001" in errors
         assert not any("SYS" in e for e in errors), errors
 
 
