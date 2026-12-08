@@ -33,7 +33,7 @@ _GLOBAL_YAML = """\
 # To change a default, set its key here — it replaces the default key — or put
 # a doc type file in doc_types/, which replaces the default type of that code.
 
-project_name: {{project_name}}
+project_name: "{{project_name}}"
 
 # Item types this project does not use, e.g. [UC].
 omit_doc_types: []
@@ -76,9 +76,9 @@ def replace_placeholders(project_dir: Path, project_name: str) -> None:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue  # unreadable is not ours to rewrite
-        # In YAML the name is a double-quoted scalar, which JSON's string escaping writes.
-        name = json.dumps(project_name, ensure_ascii=False) if path.suffix != ".md" else project_name
-        replaced = text.replace("{{project_name}}", name).replace("{{medharness_version}}", medharness_version)
+        # A double-quoted YAML scalar takes JSON's string escaping, so a quote in the name stays inside it.
+        replaced = (text.replace('"{{project_name}}"', json.dumps(project_name, ensure_ascii=False))
+                    .replace("{{project_name}}", project_name).replace("{{medharness_version}}", medharness_version))
         if replaced != text:
             path.write_text(replaced, encoding="utf-8")
 
