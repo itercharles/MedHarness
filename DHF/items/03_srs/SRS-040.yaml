@@ -1,10 +1,8 @@
 id: SRS-040
 title: verify dhf blocks coverage gaps and placeholder text only under --strict
 risk: high
-content: '`verify dhf` shall report an item with no downstream coverage, and a title
-  or content that is still a placeholder, as warnings, and shall fail on them only
-  under --strict, so that incomplete design is advised on mid-project and blocks when
-  asked.'
+content: |-
+  `verify dhf` shall report an item with no downstream coverage, and a text field of an item (any `short_text` or `long_text` property, such as the title or content) that matches a `placeholder_patterns` pattern, as warnings, and shall fail on them only under --strict, so that incomplete design is advised on mid-project and blocks when asked.
 verification_criteria: Without --strict the exit code is 0, the finding is in `warnings`
   and the exit code agrees with `passed`; with --strict the exit code is 1 and the
   same finding is in `errors`. A project's own `placeholder_patterns` apply, and an
