@@ -61,3 +61,14 @@ def test_the_prompts_name_the_dhf_directory_in_use(records: Path) -> None:
     for stage in ("plan", "code"):
         out = CliRunner().invoke(main, ["--dhf", str(records), "build", stage, "--cr", "CR-001", "--prompt"]).stdout
         assert "--dhf Records" in out and "--dhf DHF" not in out, stage
+
+
+def test_the_fixes_verify_impact_prints_name_the_dhf_as_given(records: Path) -> None:
+    _edit(records, "SRS-001.yaml", content="Changed.")
+    _edit(records, "CR-001.yaml", affected_items=["SRS-001"], reviewed_items=["SWDD-001"])
+
+    result = CliRunner().invoke(main, ["--dhf", str(records), "verify", "impact", "--cr", "CR-001",
+                                       "--since-ref", "main"])
+
+    fixes = [line for line in result.stderr.splitlines() if line.strip().startswith("Fix:") and "medharness" in line]
+    assert fixes and all(f"medharness --dhf {records} item" in line for line in fixes), fixes

@@ -40,7 +40,7 @@ def ci_test_coverage_gate(
 
     scope: set[str] | None = None
     closing: list[dict] = []
-    dhf = dhf_path.resolve().name
+    dhf = str(dhf_path)
     if cr_id is not None:
         store = open_store(dhf_path)
         cr_item = store.get_item(cr_id)

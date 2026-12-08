@@ -30,6 +30,7 @@ def judge_branch(
     code_changes: dict[str, list[str]],
     *,
     since_ref: str,
+    dhf: str,
     code_paths: tuple[str, ...] = (),
 ) -> list[dict]:
     """What the branch does that the CR's `affected_items` does not say, and the reverse.
@@ -66,14 +67,14 @@ def judge_branch(
             "field": "dhf_branch",
             "issue": f"{cr_id}: the branch changes {', '.join(unlisted)} since {since_ref}, "
                      f"which it does not list in affected_items.",
-            "fix": f"Add them: medharness item update {cr_id} --data '{{\"affected_items\": [...]}}' "
+            "fix": f"Add them: medharness --dhf {dhf} item update {cr_id} --data '{{\"affected_items\": [...]}}' "
                    f"— or revert the changes this CR should not make.",
         })
     return findings
 
 
 _NAME_THE_CR = ("Name the CR this belongs to: run on a branch ending in its ID (develop/CR-NNN) and pass "
-                "--cr CR-NNN, or open one with `medharness item create --type CR`.")
+                "--cr CR-NNN, or open one with `medharness --dhf {dhf} item create --type CR`.")
 
 
 def _needing_a_cr(store, repo_root: Path, dhf_path: Path, since_ref: str) -> tuple[list[str], list[str]]:
@@ -108,7 +109,7 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
     changed = "; ".join(part for part in (
         f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)
     return _failed(None, since_ref, f"The branch changes the DHF since {since_ref} and names no CR.",
-                   "cr", f"branch: changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR)
+                   "cr", f"branch: changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR.format(dhf=dhf_path))
 
 
 def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_ref: str | None = None,
@@ -143,7 +144,8 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
 
     findings = [
         *([] if design_validation.triage_rejected(cr_item)
-          else judge_branch(cr_id, cr_item, changed, code_changes, since_ref=since_ref, code_paths=code_paths)),
+          else judge_branch(cr_id, cr_item, changed, code_changes, since_ref=since_ref, dhf=str(dhf_path),
+                        code_paths=code_paths)),
         *design_validation.impact_findings(dhf_path, cr_id, changed, code_changed),
     ]
     warnings = [
