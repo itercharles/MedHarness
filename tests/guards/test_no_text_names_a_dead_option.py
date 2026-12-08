@@ -92,7 +92,8 @@ def test_every_named_option_exists(source: str, module: str,
         pytest.skip(f"{module} {' '.join(cmd)} is not a command — that is the "
                     f"other guard's business")
     for opt in opts:
-        assert opt in output, (
+        # Whole option names: `--cr` is not in a help that only offers `--crs`.
+        assert re.search(rf"{re.escape(opt)}(?![\w-])", output), (
             f"{source} runs `{module} {' '.join(cmd)} {opt}`, "
             f"but that command has no {opt}"
         )
