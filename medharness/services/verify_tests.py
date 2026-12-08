@@ -42,18 +42,22 @@ def ci_test_coverage_gate(
     closing: list[dict] = []
     dhf = dhf_path.resolve().name
     if cr_id is not None:
-        cr_item = open_store(dhf_path).get_item(cr_id)
-        if cr_item is None:
+        store = open_store(dhf_path)
+        cr_item = store.get_item(cr_id)
+        doc_type = store.config.doc_type_of(cr_id)
+        refused = (f"{cr_id}: not in the DHF." if cr_item is None
+                   else None if doc_type and doc_type.role == "change_request"
+                   else f"{cr_id}: not a change request, so it lists no affected_items to judge.")
+        if refused:
             return gate_result(
-                "verify tests", False, f"{cr_id}: not in the DHF.",
-                errors=[f"{cr_id}: not in the DHF."], warnings=[], results=[],
+                "verify tests", False, refused,
+                errors=[refused], warnings=[], results=[],
                 missing_method=[], unverified_test=[], manual_review_required=[],
             )
         scope = {uid for uid in cr_item.get("affected_items") or [] if isinstance(uid, str)}
         strict = True
         from medharness.services.verify_release import RELEASABLE_STATE
 
-        store = open_store(dhf_path)
         closing = _state_cannot_complete(store, dhf, cr_id, cr_item.get("status")) + [{
             "error": f"{cr_id}: `{c['field']}` is missing or says nothing ({c['name']}); the CR cannot be completed.",
             "fix": _closing_fix(store.config, dhf, cr_id, c["field"]),
