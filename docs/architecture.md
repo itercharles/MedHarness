@@ -102,9 +102,10 @@ point in the `dhfkit.adapters` group, named for its `type`; it is called with
 in-memory adapter that runs the same commands.
 
 What depends on items being files in Git, and so refuses another adapter with a
-message naming the store: `verify impact`, `build plan` and `build code`, which
-read the branch's diff. Everything else — `item`, `verify dhf|tests|soup|completion`,
-`build soup`, `build release` — runs on any adapter.
+message naming the store: `verify impact`, `verify approval`, `item approve`,
+`build approvals`, `build plan` and `build code`, which read the branch's diff or the
+approval log beside the items. Everything else — the other `item` commands,
+`verify dhf|tests|soup`, `build soup`, `build release` — runs on any adapter.
 
 ## Defaults and overrides
 

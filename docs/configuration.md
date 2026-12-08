@@ -79,7 +79,7 @@ Every command reads one YAML file per item under `DHF/items/`. A team whose requ
 - Only fields the type declares are allowed; declare an extra one by overriding the type first.
 - A link is a field of format `relationship` or `item_multiselect`: IDs of a type its `target_types` accepts.
 
-To read a tool directly instead, an installed adapter is chosen with `store:` in `global.yaml` ([architecture.md](architecture.md#item-adapters)). `verify impact`, `build plan` and `build code` need the items in Git and refuse another store.
+To read a tool directly instead, an installed adapter is chosen with `store:` in `global.yaml` ([architecture.md](architecture.md#item-adapters)). The commands that read the branch's diff or sign releases need the items in Git and refuse another store; that page lists them.
 
 ## Reference
 
