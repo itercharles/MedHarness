@@ -70,6 +70,24 @@ def _private_imports() -> list[tuple[str, int, str]]:
 REACHES = _private_reaches() + _private_imports()
 
 
+def _medharness_imports_in_dhfkit() -> list[str]:
+    """`import medharness...` anywhere in the shipped engine; its tests are not shipped."""
+    found = []
+    for path in sorted((ROOT / "dhfkit").rglob("*.py")):
+        if (ROOT / "dhfkit" / "tests") in path.parents:
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            modules = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                       else [node.module or ""] if isinstance(node, ast.ImportFrom) and not node.level else [])
+            found += [f"{path.relative_to(ROOT)}:{node.lineno} imports {m}"
+                      for m in modules if m == "medharness" or m.startswith("medharness.")]
+    return found
+
+
+def test_dhfkit_never_imports_medharness() -> None:
+    assert not _medharness_imports_in_dhfkit(), "\n".join(_medharness_imports_in_dhfkit())
+
+
 def test_the_scan_understands_the_code() -> None:
     """A scan that resolves nothing would make the assertion below vacuous."""
     sample = ast.parse((ROOT / "medharness" / "services" / "verify_tests.py").read_text())
