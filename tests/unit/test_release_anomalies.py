@@ -69,6 +69,20 @@ class TestAnomalyCollection:
         assert [a["defect"] for a in anomalies] == ["DEF-001"]
         assert errors == []
 
+    def test_a_defect_type_under_another_code_is_collected(self, dhf: Path) -> None:
+        config = dhf / "config"
+        bug = (config / "doc_types" / "def.yaml").read_text()
+        for old, new in (("code: DEF\n", "code: BUG\n"), ("prefix: DEF-", "prefix: BUG-"), ("directory: 12_def", "directory: 12_bug")):
+            bug = bug.replace(old, new, 1)
+        (config / "doc_types" / "bug.yaml").write_text(bug)
+        (config / "global.yaml").write_text((config / "global.yaml").read_text() + "\nomit_doc_types: [DEF]\n")
+        shutil.rmtree(dhf / "items" / "12_def")
+        (dhf / "items" / "12_bug").mkdir()
+        (dhf / "items" / "12_bug" / "BUG-001.yaml").write_text("id: BUG-001\ntitle: Export drops a contour\nstatus: open\n")
+        anomalies, errors = known_anomalies(dhf)
+        assert [a["defect"] for a in anomalies] == ["BUG-001"]
+        assert errors and errors[0].startswith("BUG-001: is unresolved")
+
     @pytest.mark.parametrize("status", ["resolved", "closed", "cancelled"])
     @pytest.mark.dhf_links("SRS-045")
     @pytest.mark.dhf_testing("T3")

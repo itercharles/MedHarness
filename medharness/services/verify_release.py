@@ -10,8 +10,7 @@ from pathlib import Path
 from dhfkit.store import open_store
 
 # Only completed CRs may be included in a release.  cancelled/rejected CRs
-# represent abandoned work and are not deliverables; including them would
-# produce a REL item that fails validate_release() in dhfkit/core.py.
+# represent abandoned work and are not deliverables.
 RELEASABLE_STATE = "completed"
 
 
@@ -35,8 +34,10 @@ def known_anomalies(dhf: Path) -> tuple[list[dict], list[str]]:
     anomalies: list[dict] = []
     errors: list[str] = []
 
-    for item in open_store(dhf).list_items():
-        if item.get("type") != "DEF":
+    store = open_store(dhf)
+    defects = {dt.code for dt in store.config.doc_types if dt.role == "defect"}
+    for item in store.list_items():
+        if item.get("type") not in defects:
             continue
         uid = item["id"]
         state = str(item.get("status") or "").strip().lower()
