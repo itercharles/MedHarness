@@ -203,6 +203,23 @@ class TestGetPrFeedback:
         assert result["diagnostics"] == {"comments": 0, "reviews": 0}
         assert any("decoded" in w["message"] for w in result["warnings"])
 
+    def test_a_review_of_the_head_past_the_first_page_is_feedback(self):
+        """gh writes one array per page, back to back, and only when asked to paginate."""
+        old = [{"id": n, "state": "COMMENTED", "author_association": "MEMBER", "commit_id": "c1", "body": "x"}
+               for n in range(30)]
+        latest = {"id": 99, "state": "CHANGES_REQUESTED", "author_association": "MEMBER", "commit_id": "c2",
+                  "body": "rename it"}
+
+        def gh(args):
+            if args[1].endswith("/reviews"):
+                return 0, json.dumps(old) + ("\n" + json.dumps([latest]) if "--paginate" in args else "")
+            return 0, json.dumps({"head": {"sha": "c2"}} if args[1].endswith("/42") else [])
+
+        with patch(self.GH, side_effect=gh):
+            result = _get_pr_feedback(42)
+        assert json.loads(result["prompt_text"])["reviews"] == [latest]
+        assert result["warnings"] == []
+
 
 # ── Claude invocation ─────────────────────────────────────────────────────────
 
