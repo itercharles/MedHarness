@@ -103,7 +103,7 @@ Every error and warning, of every command, reads `<subject>: <sentence>`. The su
 | `always` | Any finding fails the check |
 | `conditional` | Some findings always fail; others only under `--strict` (or, for `verify soup`, `--on-unreachable`) |
 
-- `verify dhf` — schema errors, required-link failures, dangling links, links to a type the field does not accept and a `status` that is no state of the item's type always fail. Coverage gaps, and title or content that is still a placeholder (`placeholder_patterns` in `global.yaml`), warn unless `--strict`. `build release` runs it strict, so the starter DHF cannot ship.
+- `verify dhf` — schema errors, required-link failures, dangling links, links to a type the field does not accept and a `status` that is no state of the item's type always fail. Coverage gaps, and a text field that is still a placeholder (`placeholder_patterns` in `global.yaml`), warn unless `--strict`. `build release` runs it strict, so the starter DHF cannot ship.
 - `verify tests` — uncovered requirements and unverified tests always fail. A missing `verification_method`, and a test that claims a test point its requirement does not declare, warn unless `--strict`.
 - `verify soup` — known vulnerabilities always fail, and so does an unreachable osv.dev unless `--on-unreachable warn`. Drift from the manifests warns unless `--strict`.
 

@@ -239,7 +239,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
 
 
 def _placeholders(adapter) -> list[dict]:
-    """Per item, the title and content fields whose text matches one of the config's `placeholder_patterns`."""
+    """Per item, the text fields (`short_text`, `long_text`) whose text matches one of the config's `placeholder_patterns`."""
     import re
 
     patterns = [re.compile(p, re.IGNORECASE) for p in adapter.config.placeholder_patterns]
