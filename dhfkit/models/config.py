@@ -53,7 +53,6 @@ class PropertyConfig(BaseModel):
     label: Optional[str] = Field(None, description="Human-readable label")
     description: Optional[str] = Field(None, description="What the field means; `build plan` gives it to the model")
     required: bool = Field(False, description="Whether this field is required")
-    default: Optional[Any] = Field(None, description="Default value")
     options: Optional[List[str]] = Field(None, description="Allowed values for select/multiselect")
     target_types: Optional[List[str]] = Field(None, description="Target document types for item references")
 
