@@ -109,6 +109,25 @@ def test_no_private_dhfkit_attribute_is_read(where: str, line: int, expr: str) -
     )
 
 
+def _medharness_imports_in_dhfkit() -> list[str]:
+    found = []
+    for path in sorted((ROOT / "dhfkit").rglob("*.py")):
+        if "tests" in path.relative_to(ROOT).parts:
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            modules = ([node.module or ""] if isinstance(node, ast.ImportFrom)
+                       else [a.name for a in node.names] if isinstance(node, ast.Import) else [])
+            found += [f"{path.relative_to(ROOT)}:{node.lineno} imports {m}"
+                      for m in modules if m == "medharness" or m.startswith("medharness.")]
+    return found
+
+
+def test_dhfkit_never_imports_medharness() -> None:
+    assert len(list((ROOT / "dhfkit").rglob("*.py"))) > 20, "the scan found no dhfkit sources"
+    offenders = _medharness_imports_in_dhfkit()
+    assert not offenders, "dhfkit is usable standalone, so it never imports medharness:\n  " + "\n  ".join(offenders)
+
+
 class TestThePublicSurfaceCoversWhatIsNeeded:
     def test_the_adapter_exposes_its_config(self) -> None:
         from dhfkit.item_store import ItemStore

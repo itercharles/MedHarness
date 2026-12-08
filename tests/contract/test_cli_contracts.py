@@ -81,17 +81,12 @@ class TestCRGenerationCommands:
     def test_develop_cr_requires_cr_flag(self):
         """medharness build code without --cr exits non-zero with usage error."""
         r = _run("medharness", "build", "code")
-        assert r.returncode != 0
+        assert r.returncode == 2 and "Missing option '--cr'" in r.stderr, r.stderr
 
     def test_generate_dhf_requires_cr_flag(self):
         """medharness build plan without --cr exits non-zero."""
         r = _run("medharness", "build", "plan")
-        assert r.returncode != 0
-
-    def test_validate_code_requires_cr_flag(self):
-        """medharness verify code without --cr exits non-zero."""
-        r = _run("medharness", "verify", "code")
-        assert r.returncode != 0
+        assert r.returncode == 2 and "Missing option '--cr'" in r.stderr, r.stderr
 
     def test_verify_impact_takes_cr_as_an_option(self):
         """--cr is optional: without it, verify impact only decides whether the branch needs a CR."""
@@ -181,12 +176,6 @@ class TestOutputContract:
             "implementation_notes: 'follow the plan'\n"
             "affected_risk_items: []\n"
             "affected_items: []\n"
-        )
-        # Write an approved design review file (required by closure gate)
-        review_dir = scaffolded_dhf / "docs" / "reviews"
-        review_dir.mkdir(parents=True, exist_ok=True)
-        (review_dir / "CR-CONTRACT-Design-Review.md").write_text(
-            "# Design Review: CR-CONTRACT\n\n**Verdict:** Approved\n"
         )
         r = _run("medharness", "--dhf", str(dhf), "verify", "tests", "--cr", "CR-CONTRACT")
         payload = json.loads(r.stdout.splitlines()[0])

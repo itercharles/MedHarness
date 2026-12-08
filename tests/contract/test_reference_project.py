@@ -36,17 +36,6 @@ def _dhf(dhf_root: str, *args: str) -> "subprocess.CompletedProcess":
     )
 
 
-def _cf(dhf_root: str, *args: str) -> "subprocess.CompletedProcess":
-    import subprocess
-    return subprocess.run(
-        [sys.executable, "-m", "medharness", "--dhf", dhf_root, *args],
-        capture_output=True, text=True, cwd=REPO_ROOT,
-    )
-
-
-DHF_DIRS = str  # will be set to scaffolded DHF/DHF path
-
-
 class TestSchemaValidation:
     """Schema validation against the scaffolded starter DHF."""
 
@@ -97,10 +86,11 @@ class TestCICoverageGate:
   </testsuite>
 </testsuites>"""
             (Path(junit_tmp) / "demo.xml").write_text(xml)
-            r = _cf(dhf_root, "--dhf", dhf_root, "verify", "tests",
-                    "--junit", junit_tmp)
-            assert r.returncode in (0, 1), f"verify tests crashed:\n{r.stderr}"
-            assert "CRS" in (r.stderr + r.stdout)
+            r = _dhf(dhf_root, "verify", "tests", "--junit", junit_tmp)
+            assert r.returncode == 1, f"the starter SYS and SRS are uncovered:\n{r.stderr}"
+            errors = json.loads(r.stdout)["errors"]
+            assert errors and not any("CRS" in e for e in errors), errors
+            assert "1 of 1 CRS covered by a passing test" in r.stderr
 
 
 class TestScaffoldGuidance:

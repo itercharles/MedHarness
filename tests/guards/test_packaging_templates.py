@@ -49,7 +49,7 @@ class TestDocumentedRecipeMatchesTemplate:
 
 
 _BUILD_NOISE = shutil.ignore_patterns(
-    ".git", ".venv", "build", "dist", "*.egg-info", "__pycache__", ".pytest_cache",
+    ".git", ".claude", ".venv", "build", "dist", "*.egg-info", "__pycache__", ".pytest_cache",
 )
 
 

@@ -85,19 +85,19 @@ def test_the_scan_found_invocations() -> None:
     ids=[f"{m} {' '.join(t)}" for _s, m, t in CALLS],
 )
 def test_a_named_command_exists(source: str, module: str, tokens: tuple[str, ...]) -> None:
-    # dhfkit exits on a missing --dhf before it parses the subcommand, so
-    # without this the check never reaches "No such command" at all.
     result = subprocess.run(
         [sys.executable, "-m", module, "--dhf", str(ROOT / "DHF"), *tokens, "--help"],
         capture_output=True, text=True, cwd=ROOT,
     )
     output = result.stderr + result.stdout
-    # A group's --help lists its subcommands and exits 0, so "No such command"
-    # alone would let `medharness verify dhf` stand in for a removed
-    # `validate traceability`. Require the path to be a leaf.
-    # A group's --help lists subcommands and exits 0, so "No such command"
-    # alone would let `medharness verify dhf` stand in for a removed
-    # `validate traceability`. `dhfkit init` is a leaf and says so.
+    # Positive, not just "no error string": `python -m dhfkit` is no CLI, and its
+    # "No module named" never says "No such command".
+    assert result.returncode == 0 and "Usage:" in output, (
+        f"{source} tells a reader to run `{module} {' '.join(tokens)}`, and "
+        f"its --help failed:\n{output[-300:]}"
+    )
+    # A group's --help lists its subcommands and exits 0, so a bare group would let
+    # `medharness verify` stand in for a removed `verify traceability`. Require a leaf.
     is_group = "Commands:" in output
     if is_group:
         pytest.skip(

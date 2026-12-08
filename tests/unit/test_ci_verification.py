@@ -182,9 +182,11 @@ def test_cli_validate_verification_passes(tmp_path: Path) -> None:
 def test_a_missing_method_warns_by_default(tmp_path: Path) -> None:
     """A project adding verification_method has a gap on every item at first."""
     dhf = _make_dhf(tmp_path, [{"id": "SRS-001", "title": "No method"}])
+    junit = _make_junit(tmp_path, ["SRS-001"])
     result = CliRunner().invoke(
-        main, ["--dhf", str(dhf), "verify", "tests"],
+        main, ["--dhf", str(dhf), "verify", "tests", "--junit", str(junit)],
     )
+    assert result.exit_code == 0, result.output
     payload = json.loads(result.output.splitlines()[0])
     assert any("SRS-001" in w and "no verification_method" in w
                for w in payload["warnings"]), (
@@ -195,12 +197,16 @@ def test_a_missing_method_warns_by_default(tmp_path: Path) -> None:
 @pytest.mark.dhf_links("SRS-026")
 @pytest.mark.dhf_testing("T1")
 def test_fail_on_missing_method_makes_it_fail(tmp_path: Path) -> None:
+    """Covered by a passing test, so --strict is the only reason it can fail."""
     dhf = _make_dhf(tmp_path, [{"id": "SRS-001", "title": "No method"}])
+    junit = _make_junit(tmp_path, ["SRS-001"])
     result = CliRunner().invoke(
         main,
-        ["--dhf", str(dhf), "verify", "tests", "--strict"],
+        ["--dhf", str(dhf), "verify", "tests", "--strict", "--junit", str(junit)],
     )
-    assert result.exit_code != 0
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.output.splitlines()[0])
+    assert any("SRS-001" in e and "no verification_method" in e for e in payload["errors"]), payload
 
 
 def test_cli_validate_verification_json_stdout(tmp_path: Path) -> None:
