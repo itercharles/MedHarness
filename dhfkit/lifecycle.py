@@ -225,5 +225,4 @@ def execute_transition(
         reason = "; ".join(named) or ", ".join(transition["blocking_criteria"])
         raise ValueError(f"{item_id} cannot move to '{to_state}': {reason}.")
 
-    item["status"] = to_state
-    return update_item_fn(item_id, item)
+    return update_item_fn(item_id, {"status": to_state})

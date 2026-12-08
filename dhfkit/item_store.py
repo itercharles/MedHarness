@@ -272,15 +272,14 @@ class ItemStore:
         if incoming_id is not None and incoming_id != existing.uid:
             raise ValidationError("Item ID is immutable and cannot be changed")
 
-        # If the item has a lifecycle and is currently in a stable state,
-        # reset it to the initial state and clear approval fields.
+        # Editing an item in a stable state returns it to the initial state for re-approval.
+        # Editing one mid-lifecycle keeps its progress, and a write that moves the status
+        # (a transition) lands where it was sent.
         dt = self._config.doc_type_of(uid)
         if dt and dt.lifecycle:
-            # Only a *stable* state resets: editing an approved item returns it
-            # for re-approval, but editing one mid-lifecycle must not discard its
-            # progress — that made a CR's closure criteria unsatisfiable.
             old_status = existing.model_dump().get("status")
-            if old_status and is_stable(self._config, old_status):
+            moves = data.get("status", old_status) != old_status
+            if old_status and is_stable(self._config, old_status) and not moves:
                 initial = get_initial_state(self._config, dt.code)
                 approval_fields = [
                     "approved_by", "approved_date", "reviewer", "review_date",
