@@ -180,6 +180,13 @@ class TestMergingTheTwoRegisters:
         assert merged[0]["id"] == "SOUP-001", "the inferred entry displaced the documented one"
         assert merged[0]["license"] == "Apache-2.0"
 
+    def test_a_soup_item_named_only_by_its_title_merges_with_its_manifest_entry(self) -> None:
+        merged = merge_release_components(
+            [{"id": "SOUP-001", "title": "requests", "version": "2.31.0", "ecosystem": "PyPI"}],
+            [{"name": "requests", "version": "2.31.0", "ecosystem": "PyPI", "source": "requirements.txt"}],
+        )
+        assert [m.get("id") for m in merged] == ["SOUP-001"]
+
     def test_a_manifest_only_package_is_kept_and_marked(self) -> None:
         merged = merge_release_components(
             [], [{"name": "urllib3", "version": "2.0.0", "ecosystem": "PyPI",

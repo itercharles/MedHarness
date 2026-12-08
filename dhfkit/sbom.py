@@ -196,7 +196,7 @@ def merge_release_components(
     def key(entry: dict) -> tuple[str, str, str]:
         return (
             str(entry.get("ecosystem") or "").strip().lower(),
-            str(entry.get("name") or "").strip().lower(),
+            str(entry.get("name") or entry.get("title") or "").strip().lower(),
             str(entry.get("version") or "").strip(),
         )
 
