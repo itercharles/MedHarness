@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -58,8 +59,11 @@ def osv_querybatch(queries: list[dict]) -> list[dict]:
         data=json.dumps({"queries": queries}).encode(),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read()).get("results", [])
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read()).get("results", [])
+    except (ValueError, http.client.HTTPException) as exc:
+        raise OSError(f"no readable answer from osv.dev: {exc}") from exc
 
 
 def osv_vuln(vuln_id: str) -> dict:
@@ -67,7 +71,7 @@ def osv_vuln(vuln_id: str) -> dict:
     try:
         with urllib.request.urlopen(f"https://api.osv.dev/v1/vulns/{vuln_id}", timeout=10) as resp:
             return json.loads(resp.read())
-    except (urllib.error.URLError, ValueError, TimeoutError):
+    except (OSError, ValueError, http.client.HTTPException):
         return {}
 
 

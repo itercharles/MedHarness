@@ -384,6 +384,33 @@ class TestVerifySoupCLI:
         assert payload["passed"] is False
         assert "FAIL [soup-vuln]" in r.output
 
+    def test_a_dropped_detail_lookup_still_reports_the_vulnerability(self, tmp_path: Path) -> None:
+        dhf = _make_dhf(tmp_path)
+        _write_soup(dhf, "SOUP-001", "requests", "2.6.0", ecosystem="PyPI")
+        batch = MagicMock()
+        batch.__enter__ = lambda s: s
+        batch.__exit__ = MagicMock(return_value=False)
+        batch.read.return_value = json.dumps({"results": [{"vulns": [_VULN]}]}).encode()
+        with patch("urllib.request.urlopen", side_effect=[batch, ConnectionResetError("reset by peer")]):
+            r = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+        assert r.exit_code == 1, r.output
+        payload = json.loads(r.stdout.splitlines()[0])
+        assert payload["errors"] == [f"SOUP-001: requests@2.6.0 has {_VULN['id']} — "
+                                     f"https://osv.dev/vulnerability/{_VULN['id']}"]
+
+    def test_an_unreadable_answer_from_osv_is_an_outage(self, tmp_path: Path) -> None:
+        dhf = _make_dhf(tmp_path)
+        _write_soup(dhf, "SOUP-001", "requests", "2.28.0", ecosystem="PyPI")
+        with patch("urllib.request.urlopen") as mock_open:
+            mock_open.return_value.__enter__ = lambda s: s
+            mock_open.return_value.__exit__ = MagicMock(return_value=False)
+            mock_open.return_value.read.return_value = b"<html>proxy login</html>"
+            failed = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+            tolerated = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup", "--on-unreachable", "warn"])
+        assert failed.exit_code == 1, failed.output
+        assert json.loads(failed.stdout.splitlines()[0])["errors"][0].startswith("osv: osv.dev unreachable: ")
+        assert tolerated.exit_code == 0, tolerated.output
+
     @pytest.mark.dhf_links("SRS-052")
     @pytest.mark.dhf_testing("T2")
     def test_on_unreachable_warn_exits_zero(self, tmp_path: Path) -> None:
