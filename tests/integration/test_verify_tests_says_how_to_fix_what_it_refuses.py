@@ -58,7 +58,7 @@ def test_no_evidence_says_how_to_produce_and_link_it(tmp_path: Path) -> None:
 
     assert code == 1 and "junit: no JUnit files found — pass --junit." in answer["errors"]
     assert "--junit-xml" in stderr and "dhf_links" in stderr and "medharness.links" in stderr
-    assert "medharness --dhf DHF verify tests --cr CR-001 --junit test-results" in stderr
+    assert f"medharness --dhf {tmp_path / 'DHF'} verify tests --cr CR-001 --junit test-results" in stderr
 
 
 def test_an_empty_junit_directory_is_named_and_not_called_missing(tmp_path: Path) -> None:
@@ -72,3 +72,27 @@ def test_an_empty_junit_directory_is_named_and_not_called_missing(tmp_path: Path
     assert code == 1
     assert any(str(empty) in e and "no JUnit XML found" in e for e in answer["errors"])
     assert "pass --junit" not in stderr and str(empty) in stderr and "--junit-xml" in stderr
+
+
+def test_an_item_that_is_not_a_cr_is_refused_not_passed(tmp_path: Path) -> None:
+    starter(tmp_path, "Guidance")
+
+    code, answer, stderr = invoke(tmp_path, "verify", "tests", "--cr", "SRS-001", "--junit", str(tmp_path / JUNIT))
+
+    assert code == 1 and answer["passed"] is False
+    assert answer["errors"] == ["SRS-001: not a change request, so it lists no affected_items to judge."]
+    assert "FAIL [test-coverage] SRS-001: not a change request" in stderr
+
+
+def test_a_requirement_no_passing_test_covers_is_reported_once(tmp_path: Path) -> None:
+    starter(tmp_path, "Guidance")
+    junit = tmp_path / "failing.xml"
+    junit.write_text('<testsuite name="s" tests="1" failures="1"><testcase classname="t" name="test_srs">'
+                     '<properties><property name="medharness.links" value="SRS-001"/></properties>'
+                     '<failure message="no"/></testcase></testsuite>')
+
+    code, answer, _ = invoke(tmp_path, "verify", "tests", "--junit", str(junit))
+
+    assert code == 1
+    assert [e for e in answer["errors"] if "SRS-001" in e] == [
+        "coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"]

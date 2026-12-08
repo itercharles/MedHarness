@@ -204,14 +204,15 @@ def collect_path_changes(
 ) -> dict[str, list[str]]:
     """Return ``{created, updated, deleted}`` lists of file paths the branch changed since it left ``since_ref``.
 
-    Paths are returned exactly as git reports them (relative to ``repo_root``).
+    Paths are relative to ``repo_root``, also when the repository's top is above it: without
+    `--relative` git names tracked files from the top and untracked ones from ``repo_root``.
     Raises DiffUnavailable when git is missing or the diff fails — an unfetched
     ref in a shallow clone, or no remote at all — with git's own reason.
     """
     base = _branch_point(repo_root, since_ref)
     try:
         result = subprocess.run(
-            ["git", *_PLAIN_PATHS, "diff", "--name-status", "--no-renames", base, "--", *paths],
+            ["git", *_PLAIN_PATHS, "diff", "--relative", "--name-status", "--no-renames", base, "--", *paths],
             capture_output=True,
             text=True,
             cwd=str(repo_root),
@@ -255,7 +256,7 @@ def added_line_counts(repo_root: Path, since_ref: str, *paths: str) -> dict[str,
     """Lines each tracked file gained since the branch left ``since_ref``, working tree included."""
     base = _branch_point(repo_root, since_ref)
     result = subprocess.run(
-        ["git", *_PLAIN_PATHS, "diff", "--numstat", "--no-renames", base, "--", *paths],
+        ["git", *_PLAIN_PATHS, "diff", "--relative", "--numstat", "--no-renames", base, "--", *paths],
         capture_output=True, text=True, cwd=str(repo_root), check=False,
     )
     if result.returncode != 0:
@@ -269,9 +270,9 @@ def added_line_counts(repo_root: Path, since_ref: str, *paths: str) -> dict[str,
 
 
 def file_at_branch_point(repo_root: Path, since_ref: str, path: str) -> str | None:
-    """A file as it was where the branch left ``since_ref``; None when it did not exist there."""
+    """A file, *path* relative to ``repo_root``, as it was where the branch left ``since_ref``; None when it did not exist there."""
     base = _branch_point(repo_root, since_ref)
-    result = subprocess.run(["git", "show", f"{base}:{path}"], capture_output=True, text=True,
+    result = subprocess.run(["git", "show", f"{base}:./{path}"], capture_output=True, text=True,
                             cwd=str(repo_root), check=False)
     return result.stdout if result.returncode == 0 else None
 

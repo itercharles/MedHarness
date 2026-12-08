@@ -153,7 +153,7 @@ def cr_in_design_cannot_be_completed(root: Path) -> None:
     code, answer, stderr = _tests(root, results)
     check(code == 1 and answer["errors"] == ["CR-001: in `design`, which cannot move to `completed` (only `develop` can); "
                                              "the CR cannot be completed."], f"exited {code}: {answer['errors']}")
-    check("Fix: medharness --dhf DHF item transition CR-001 develop" in stderr, f"stderr has no fix: {stderr!r}")
+    check(f"Fix: medharness --dhf {root / 'DHF'} item transition CR-001 develop" in stderr, f"stderr has no fix: {stderr!r}")
     for state in ("develop", "completed"):
         edit(root, "CR-001", status=state)
         _closes(root, results)
@@ -167,7 +167,7 @@ def implementation_notes_that_say_nothing(root: Path) -> None:
         _, _, stderr = _tests(root, results)
         _refused(root, "CR-001: `implementation_notes` is missing or says nothing", junit_paths=(results,))
         check("FAIL [test-coverage] CR-001: `implementation_notes`" in stderr
-              and "Fix: medharness --dhf DHF item update CR-001" in stderr, f"stderr has no finding and fix: {stderr!r}")
+              and f"Fix: medharness --dhf {root / 'DHF'} item update CR-001" in stderr, f"stderr has no finding and fix: {stderr!r}")
     _completed_cr(root)
     edit(root, "CR-001", implementation_notes="x")
     _reported(root, "`implementation_notes` is missing or says nothing")

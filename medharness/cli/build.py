@@ -114,8 +114,6 @@ def _require_cr(dhf: Path, cr_id: str, command: str, *, needs_plan: bool = False
             )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
-    except (FileNotFoundError, OSError):
-        pass  # DHF config not loadable yet; the stage will surface the error
 
 
 def register(main):

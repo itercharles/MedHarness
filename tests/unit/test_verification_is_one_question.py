@@ -64,9 +64,8 @@ class TestTheDeclaredMethodDecides:
         result = ci_test_coverage_gate(dhf_path=dhf, junit_paths=[_junit(tmp_path)])
         assert [g["id"] for g in result["details"]["unverified_test"]] == ["SRS-001"]
         assert result["passed"] is False
-        assert any("declares Test but no passing case" in e for e in result["errors"]), (
-            "the verdict came from coverage alone; the method classification is "
-            "not reaching the errors, so removing it would not be noticed"
+        assert result["errors"] == ["coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"], (
+            "an uncovered requirement is reported once, by name"
         )
 
 

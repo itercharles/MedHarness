@@ -413,13 +413,16 @@ def _auto_collect_crs(dhf: Path, version: Optional[str] = None) -> list[str]:
     """Completed CRs no other release's REL item includes; a rerun of *version* collects its own again."""
     released_crs: set[str] = set()
     completed_unreleased: list[str] = []
+    store = open_store(dhf)
+    releases = {dt.code for dt in store.config.doc_types if dt.role == "release"}
+    changes = {dt.code for dt in store.config.doc_types if dt.role == "change_request"}
 
-    for item in open_store(dhf).list_items():
+    for item in store.list_items():
         item_type = item.get("type")
-        if item_type == "REL" and str(item.get("version")) != version:
+        if item_type in releases and str(item.get("version")) != version:
             for cr_id in item.get("included_items") or []:
                 released_crs.add(cr_id)
-        elif item_type == "CR":
+        elif item_type in changes:
             state = item.get("status") or ""
             if state == RELEASABLE_STATE:
                 completed_unreleased.append(item["id"])

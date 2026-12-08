@@ -63,7 +63,7 @@ def test_an_errored_test_does_not_count_as_evidence(tmp_path: Path) -> None:
     result = _gate(dhf, _junit(tmp_path, ("t", "SRS-001", "", "error")))
 
     assert result["passed"] is False
-    assert "coverage: 0 of 1 SRS covered by a passing test" in result["errors"]
+    assert "coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001" in result["errors"]
 
 
 @pytest.mark.dhf_links("SRS-024")
@@ -74,8 +74,7 @@ def test_a_skipped_test_does_not_count_as_evidence(tmp_path: Path) -> None:
     result = _gate(dhf, _junit(tmp_path, ("t", "SRS-001", "", "skip")))
 
     assert result["passed"] is False
-    assert "coverage: 0 of 1 SRS covered by a passing test" in result["errors"]
-    assert "SRS-001: declares Test but no passing case is linked" in result["errors"]
+    assert result["errors"] == ["coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"]
 
 
 @pytest.mark.dhf_links("SRS-024")
@@ -86,7 +85,7 @@ def test_one_failing_test_outweighs_a_passing_one_for_the_same_requirement(tmp_p
     result = _gate(dhf, _junit(tmp_path, ("ok", "SRS-001", "", "pass"), ("bad", "SRS-001", "", "fail")))
 
     assert result["passed"] is False
-    assert "coverage: 0 of 1 SRS covered by a passing test" in result["errors"]
+    assert "coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001" in result["errors"]
 
 
 @pytest.mark.dhf_links("SRS-026")
@@ -108,7 +107,7 @@ def test_a_requirement_that_declares_test_and_inspection_still_needs_a_passing_t
     result = _gate(dhf, _junit(tmp_path, ("t", "SRS-001", "", "fail")))
 
     assert result["passed"] is False
-    assert "SRS-001: declares Test but no passing case is linked" in result["errors"]
+    assert result["errors"] == ["coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"]
 
 
 @pytest.mark.dhf_links("SRS-027")

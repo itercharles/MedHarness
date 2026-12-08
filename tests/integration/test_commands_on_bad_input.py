@@ -117,6 +117,16 @@ class TestVerifyOnABrokenDhf:
         assert result.exit_code == 1 and result.stdout == ""
         assert "could not be read" in result.stderr
 
+    @pytest.mark.parametrize("stage", ["plan", "code"])
+    def test_a_stage_on_a_missing_dhf_stops_before_any_model_runs(self, tmp_path: Path, stage: str) -> None:
+        from unittest.mock import patch
+
+        with patch(f"medharness.services.cr_generation.generate_{'dhf' if stage == 'plan' else 'code'}") as run:
+            result = CliRunner().invoke(main, ["--dhf", str(tmp_path / "nowhere"), "build", stage, "--cr", "CR-001"])
+        assert result.exit_code == 1 and result.stdout == ""
+        assert "The DHF could not be read" in result.stderr
+        run.assert_not_called()
+
     def test_the_verdict_always_agrees_with_the_exit_code(self, project: Path) -> None:
         for flags in ([], ["--strict"]):
             result = _run(project, "verify", "dhf", *flags)

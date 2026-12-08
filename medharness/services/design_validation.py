@@ -92,7 +92,7 @@ def _validate_schema_and_traceability(dhf_path: Path) -> list[dict]:
         return [{
             "field": "schema",
             "issue": f"schema: the DHF could not be read: {exc}",
-            "fix": f"Inspect {dhf_path.resolve().name}/items/ for malformed YAML and fix the offending file.",
+            "fix": f"Inspect {dhf_path}/items/ for malformed YAML and fix the offending file.",
         }]
     return [
         {"field": f["field"], "issue": f["issue"], "fix": f["fix"]}
@@ -108,7 +108,7 @@ def _list_items(dhf_path: Path, field: str) -> tuple[list[dict], list[dict]]:
         return [], [{
             "field": field,
             "issue": f"items: could not enumerate the DHF items to verify expectations: {exc}",
-            "fix": f"Run `medharness --dhf {dhf_path.resolve().name} item list` locally to debug.",
+            "fix": f"Run `medharness --dhf {dhf_path} item list` locally to debug.",
         }]
 
 
@@ -278,7 +278,7 @@ def impact_findings(dhf_path: Path, cr_id: str, changed_items: dict[str, list[st
     return [
         *findings,
         *_unreviewed_code(dhf_path, cr_id, changed_items, code_changed or []),
-        *_check_impact_analysis(by_id.get(cr_id), items, store.config, changed_items, dhf_path.resolve().name),
+        *_check_impact_analysis(by_id.get(cr_id), items, store.config, changed_items, str(dhf_path)),
     ]
 
 
@@ -311,7 +311,7 @@ def _unreviewed_impact(dhf_path: Path, cr_id: str, changed_items: dict[str, list
         "issue": f"{dependent}: depends on {', '.join(origins)}, which this branch changes, "
                  f"but is neither changed nor listed in {cr_id}'s reviewed_items.",
         "fix": f"Update {dependent} to follow the change, or if it needs none run "
-               f"`medharness item update {cr_id} --data '{{\"reviewed_items\": [..., \"{dependent}\"]}}'`.",
+               f"`medharness --dhf {dhf_path} item update {cr_id} --data '{{\"reviewed_items\": [..., \"{dependent}\"]}}'`.",
     } for dependent, origins in unreviewed.items()]
 
 
@@ -339,7 +339,7 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
                 "issue": f"{path}: changed in {module}, whose design reaches {item}, "
                          f"but {item} is neither changed nor listed in {cr_id}'s reviewed_items.",
                 "fix": f"Update {item} to follow the change, or if it needs none run "
-                       f"`medharness item update {cr_id} --data '{{\"reviewed_items\": [..., \"{item}\"]}}'`.",
+                       f"`medharness --dhf {dhf_path} item update {cr_id} --data '{{\"reviewed_items\": [..., \"{item}\"]}}'`.",
             } for item in unsettled)
     return findings
 
@@ -430,7 +430,7 @@ def _entries(ia: dict, key: str) -> list[dict]:
     return [e for e in value if isinstance(e, dict)] if isinstance(value, list) else []
 
 
-def impact_analysis_shape_errors(cr_id: str, ia, dhf: str = "DHF") -> list[dict]:
+def impact_analysis_shape_errors(cr_id: str, ia, dhf: str) -> list[dict]:
     """What is wrong with the form of a CR's `impact_analysis`, without reading the DHF."""
     fix = _IA_FIX.format(cr=cr_id, dhf=dhf)
     if not isinstance(ia, dict):
@@ -469,7 +469,8 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str = "DHF") -> list[dict]
             err(f"dimensions[{i}]", f"'{name}' has verdict '{entry.get('verdict')}'; use {', '.join(VERDICTS)}.")
         if not _text(entry.get("reason")):
             err(f"dimensions[{i}]", f"'{name}' has no `reason`.")
-        if not isinstance(entry.get("items", []), list):
+        items = entry.get("items", [])
+        if not isinstance(items, list) or not all(_text(uid) for uid in items):
             err(f"dimensions[{i}]", f"'{name}' `items` must be a list of IDs.")
     if isinstance(ia.get("dimensions"), list):
         for name in DIMENSIONS:
@@ -479,7 +480,7 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str = "DHF") -> list[dict]
 
 
 def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
-                                   changed_items: dict[str, list[str]], dhf: str = "DHF") -> list[dict]:
+                                   changed_items: dict[str, list[str]], dhf: str) -> list[dict]:
     """What a well-formed `impact_analysis` still leaves unsaid about the items this run changed."""
     from medharness.services.impact import parents
 
@@ -597,7 +598,7 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
 
 
 def _check_impact_analysis(cr_item: dict | None, items: list[dict], config,
-                           changed_items: dict[str, list[str]], dhf: str = "DHF") -> list[dict]:
+                           changed_items: dict[str, list[str]], dhf: str) -> list[dict]:
     # A missing CR is `_check_cr_workflow_fields`'s to report.
     if cr_item is None:
         return []

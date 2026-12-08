@@ -77,7 +77,7 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
   "gate": "verify tests",
   "passed": false,
   "summary": "1/3 requirement(s) covered by passing tests.",
-  "errors": ["coverage: 0 of 1 SRS covered by a passing test"],
+  "errors": ["coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"],
   "warnings": ["SRS-001: no verification_method declared — pass --strict to block on this"]
 }
 ```
@@ -103,7 +103,7 @@ Every error and warning, of every command, reads `<subject>: <sentence>`. The su
 | `always` | Any finding fails the check |
 | `conditional` | Some findings always fail; others only under `--strict` (or, for `verify soup`, `--on-unreachable`) |
 
-- `verify dhf` — schema errors, required-link failures, dangling links, links to a type the field does not accept and a `status` that is no state of the item's type always fail. Coverage gaps, title or content that is still a placeholder (`placeholder_patterns` in `global.yaml`), and a completed CR that lacks a field its type requires of one warn unless `--strict`. `build release` runs it strict, so the starter DHF cannot ship.
+- `verify dhf` — schema errors, required-link failures, dangling links, links to a type the field does not accept and a `status` that is no state of the item's type always fail. Coverage gaps, a text field that is still a placeholder (`placeholder_patterns` in `global.yaml`), and a completed CR that lacks a field its type requires of one warn unless `--strict`. `build release` runs it strict, so the starter DHF cannot ship.
 - `verify tests` — uncovered requirements and uncovered declared test points always fail. A missing `verification_method`, a test that links an ID the DHF does not hold, and a test that claims a test point its requirement does not declare warn unless `--strict`.
 - `verify soup` — known vulnerabilities always fail, and so does an unreachable osv.dev unless `--on-unreachable warn`. Drift from the manifests warns unless `--strict`.
 

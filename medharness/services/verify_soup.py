@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -58,8 +59,11 @@ def osv_querybatch(queries: list[dict]) -> list[dict]:
         data=json.dumps({"queries": queries}).encode(),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read()).get("results", [])
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read()).get("results", [])
+    except (ValueError, http.client.HTTPException) as exc:
+        raise OSError(f"no readable answer from osv.dev: {exc}") from exc
 
 
 def osv_vuln(vuln_id: str) -> dict:
@@ -67,7 +71,7 @@ def osv_vuln(vuln_id: str) -> dict:
     try:
         with urllib.request.urlopen(f"https://api.osv.dev/v1/vulns/{vuln_id}", timeout=10) as resp:
             return json.loads(resp.read())
-    except (urllib.error.URLError, ValueError, TimeoutError):
+    except (OSError, ValueError, http.client.HTTPException):
         return {}
 
 
@@ -98,6 +102,11 @@ def _vuln_detail(vuln_id: str, batch_entry: dict, *, fetch: bool,
         "severity": severity,
         "url": f"https://osv.dev/vulnerability/{vuln_id}" if vuln_id else "",
     }
+
+
+def _refused(exc: urllib.error.HTTPError) -> bool:
+    """A 4xx is osv.dev refusing the query itself; a 429 is a rate limit, an outage like a 5xx."""
+    return 400 <= exc.code < 500 and exc.code != 429
 
 
 def _drift_messages(drift: dict) -> list[str]:
@@ -161,7 +170,8 @@ def soup_gate(
 
     adapter = open_store(dhf_path)
     all_items = adapter.list_items()
-    soup_items = [it for it in all_items if it.get("type") == "SOUP"]
+    soup_types = {dt.code for dt in adapter.config.doc_types if dt.role == "soup"}
+    soup_items = [it for it in all_items if it.get("type") in soup_types]
     drift = _soup_drift(dhf_path, soup_items, dependency_files)
     drift_blocks = strict and bool(drift["undocumented"] or drift["misversioned"])
 
@@ -238,7 +248,7 @@ def soup_gate(
         try:
             results = query(queries)
         except urllib.error.HTTPError as exc:
-            if not 400 <= exc.code < 500:
+            if not _refused(exc):
                 raise
             # osv.dev refuses the whole batch for one query it cannot read, such as an
             # ecosystem it does not know. That is the item's data, not an outage: ask
@@ -248,7 +258,7 @@ def soup_gate(
                 try:
                     results += query([single])
                 except urllib.error.HTTPError as one:
-                    if not 400 <= one.code < 500:
+                    if not _refused(one):
                         raise
                     results.append({})
                     refused.append(f"{meta['soup_id']}: {meta['name']} (ecosystem {meta['ecosystem']!r}) "
