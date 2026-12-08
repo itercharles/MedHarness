@@ -43,7 +43,8 @@ class TestPurl:
     @pytest.mark.parametrize("name,version,ecosystem,expected", [
         ("requests", "2.31.0", "PyPI", "pkg:pypi/requests@2.31.0"),
         ("lodash", "4.17.21", "npm", "pkg:npm/lodash@4.17.21"),
-        ("@types/node", "20.11.0", "npm", "pkg:npm/@types/node@20.11.0"),
+        ("@types/node", "20.11.0", "npm", "pkg:npm/%40types/node@20.11.0"),
+        ("@types/node", "", "npm", "pkg:npm/%40types/node"),
         ("org.apache.commons:commons-lang3", "3.14.0", "Maven",
          "pkg:maven/org.apache.commons/commons-lang3@3.14.0"),
         ("serde", "1.0.0", "crates.io", "pkg:cargo/serde@1.0.0"),
@@ -178,6 +179,13 @@ class TestMergingTheTwoRegisters:
         assert len(merged) == 1
         assert merged[0]["id"] == "SOUP-001", "the inferred entry displaced the documented one"
         assert merged[0]["license"] == "Apache-2.0"
+
+    def test_a_soup_item_named_only_by_its_title_merges_with_its_manifest_entry(self) -> None:
+        merged = merge_release_components(
+            [{"id": "SOUP-001", "title": "requests", "version": "2.31.0", "ecosystem": "PyPI"}],
+            [{"name": "requests", "version": "2.31.0", "ecosystem": "PyPI", "source": "requirements.txt"}],
+        )
+        assert [m.get("id") for m in merged] == ["SOUP-001"]
 
     def test_a_manifest_only_package_is_kept_and_marked(self) -> None:
         merged = merge_release_components(

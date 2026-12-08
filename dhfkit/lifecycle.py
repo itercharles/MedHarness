@@ -102,8 +102,7 @@ def _validate_criteria(
             if field not in item or item.get(field) is None:
                 blocking.append(criterion["id"])
         else:
-            # Fail closed: a typo in `check_type` must block the transition,
-            # not fall off the end of this chain and approve everything.
+            # Fail closed: an unknown `check_type` blocks the transition.
             blocking.append(
                 f"{criterion.get('id', '?')} (unknown check_type "
                 f"{check_type!r})"
@@ -134,10 +133,8 @@ def get_available_transitions(
         try:
             state_info = get_state_info(config, to_state)
         except ValueError:
-            # global.yaml is project-owned and `upgrade` never rewrites it, so
-            # a doc type can outgrow it. Report the missing state rather than
-            # dropping the transition, which makes a config fault look like a
-            # rule.
+            # A doc type can name a state global.yaml lacks; reported, so a config
+            # fault does not pass for a rule.
             available.append({
                 "to_state": to_state,
                 "action_label": to_state.title(),
@@ -225,5 +222,4 @@ def execute_transition(
         reason = "; ".join(named) or ", ".join(transition["blocking_criteria"])
         raise ValueError(f"{item_id} cannot move to '{to_state}': {reason}.")
 
-    item["status"] = to_state
-    return update_item_fn(item_id, item)
+    return update_item_fn(item_id, {"status": to_state})

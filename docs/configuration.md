@@ -161,7 +161,6 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `label` | string or null | Human-readable label |
 | `description` | string or null | What the field means; `build plan` gives it to the model |
 | `required` | boolean | Whether this field is required |
-| `default` | object or null | Default value |
 | `options` | list of strings or null | Allowed values for select/multiselect |
 | `target_types` | list of strings or null | Target document types for item references |
 

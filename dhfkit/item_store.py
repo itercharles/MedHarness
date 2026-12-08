@@ -272,15 +272,14 @@ class ItemStore:
         if incoming_id is not None and incoming_id != existing.uid:
             raise ValidationError("Item ID is immutable and cannot be changed")
 
-        # If the item has a lifecycle and is currently in a stable state,
-        # reset it to the initial state and clear approval fields.
+        # Editing an item in a stable state returns it to the initial state for re-approval.
+        # Editing one mid-lifecycle keeps its progress, and a write that moves the status
+        # (a transition) lands where it was sent.
         dt = self._config.doc_type_of(uid)
         if dt and dt.lifecycle:
-            # Only a *stable* state resets: editing an approved item returns it
-            # for re-approval, but editing one mid-lifecycle must not discard its
-            # progress — that made a CR's closure criteria unsatisfiable.
             old_status = existing.model_dump().get("status")
-            if old_status and is_stable(self._config, old_status):
+            moves = data.get("status", old_status) != old_status
+            if old_status and is_stable(self._config, old_status) and not moves:
                 initial = get_initial_state(self._config, dt.code)
                 approval_fields = [
                     "approved_by", "approved_date", "reviewer", "review_date",
@@ -367,12 +366,7 @@ class ItemStore:
 
     @property
     def config(self):
-        """The project configuration this adapter was opened against.
-
-        `medharness` read `self._config` from outside in ten places. `dhfkit`
-        is meant to be usable standalone, so it has a public surface, and a
-        consumer pinned to an underscore has no contract at all.
-        """
+        """The project configuration this adapter was opened against."""
         return self._config
 
     # ------------------------------------------------------------------
@@ -445,10 +439,7 @@ class ItemStore:
     def list_documents(self, category: Optional[str] = None) -> List[str]:
         """Logical document IDs (filename stems) under documents/.
 
-        `category` narrows to one subdirectory — `list_documents("plans")` gives
-        the plan documents. Without it the subdirectory is invisible in the
-        result, so a caller wanting only the plans had to go to the filesystem
-        itself.
+        `category` narrows to one subdirectory: `list_documents("plans")` gives the plans.
         """
         if category is None:
             return list(self._doc_index.keys())

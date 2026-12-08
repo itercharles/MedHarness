@@ -444,10 +444,6 @@
       }
     },
     "doc_types/*.yaml, properties": {
-      "default": {
-        "required": false,
-        "type": "object or null"
-      },
       "description": {
         "required": false,
         "type": "string or null"
