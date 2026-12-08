@@ -51,10 +51,11 @@ class TestCITestCoverage:
             "medharness", "--dhf", str(scaffolded_dhf / "DHF"),
             "verify", "tests",
         )
-        assert r.returncode != 0
+        assert r.returncode == 1, r.stderr
+        assert any("no JUnit files found" in e for e in json.loads(r.stdout)["errors"])
 
     def test_test_coverage_with_junit(self, scaffolded_dhf, tmp_path):
-        """verify tests runs with JUnit evidence."""
+        """A test linked to SYS-001 covers it; the starter CRS and SRS stay uncovered, so the gate fails."""
         junit_file = tmp_path / "results.xml"
         junit_file.write_text(JUNIT_XML)
         r = _run(
@@ -62,7 +63,11 @@ class TestCITestCoverage:
             "verify", "tests",
             "--junit", str(junit_file),
         )
-        assert r.returncode in (0, 1), r.stderr + r.stdout
+        assert r.returncode == 1, r.stderr
+        errors = json.loads(r.stdout)["errors"]
+        assert "coverage: 0 of 1 CRS covered by a passing test" in errors
+        assert "coverage: 0 of 1 SRS covered by a passing test" in errors
+        assert not any("SYS" in e for e in errors), errors
 
 
 class TestBuildRelease:
