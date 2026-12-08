@@ -178,7 +178,7 @@ jobs:
 
 | Job | Runs on | Purpose |
 |-----|---------|---------|
-| `dhf-validate` | PRs, pushes to `main` | Schema, required links, dangling links, coverage |
+| `dhf-validate` | PRs, pushes to `main`, `v*` tags | Schema, required links, dangling links, coverage |
 | `change-check` | PRs | A branch ending in a CR's ID (`develop/CR-012`) must have that ID in its PR title, and `verify impact` and `verify tests --cr` check the CR's record of its impact against the branch and that what it changed is verified. Any other branch runs `verify impact` with no CR, which fails it if it changes a DHF item or a module's file |
 | `release` | `v*` tags | Checks out the tag, runs the tests and `build release` on it: the evidence bundle as a workflow artifact, and the REL item back to `main` through a pull request from a branch made at the tag |
 
@@ -224,4 +224,4 @@ medharness --dhf DHF build approvals --release 1.2.0 --out-dir release
 4. **Issue it.** `item transition REL-… released` refuses until that check passes, and `verify approval` fails a branch on which a REL reached `released` unsigned, so hand-editing the status does not get around it. A REL released before the branch is not judged again; re-verify a past release on its own commit. The gate keys on the state name `released`: a REL lifecycle that never reaches it fails `verify approval`, so renaming that state cannot switch the gate off.
 5. **Render the sheet.** `build approvals` runs that check and, only if it passes, writes `approval-sheet.html` (`--doc-format pdf` for PDF): for each document its hashes and every signature over it. The sheet presents the records; they stay the evidence.
 
-A copy of a signed DHF carries its approval log, and `verify approval` judges every record in it against the copy's `approvers.yaml`. A test that copies the DHF and swaps in a throwaway signing key fails with "key not on the approvers list" as soon as the first real release is signed. Such a test should leave out `DHF/approvals/`, or keep the real approvers list.
+A copy of a signed DHF carries its approval log, and `verify approval` judges every record in it against the copy's `approvers.yaml`. A test that copies the DHF and swaps in a throwaway signing key fails with "not on the approvers list" as soon as the first real release is signed. Such a test should leave out `DHF/approvals/`, or keep the real approvers list.
