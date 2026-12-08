@@ -468,6 +468,22 @@ class TestBuildPlanImpactAnalysis:
 
 
 class TestBuildCode:
+    def test_work_left_uncommitted_by_an_earlier_run_is_shown_as_existing(
+        self, project: Path, tmp_path: Path,
+    ) -> None:
+        """An earlier run's files are untracked, and `git diff` alone does not show them."""
+        _design_merged(project)
+        (project / "src").mkdir()
+        (project / "src" / "started.py").write_text("half_done = True\n")
+        _plan(tmp_path, develop=[{"run": CODE}], code_review=[{"say": "**Verdict:** Approved"}])
+
+        result = _run("build", "code", "--cr", "CR-001")
+
+        assert result.exit_code == 0, result.stderr
+        develop = next(c for c in _calls(project) if c["stage"] == "develop")["prompt"]
+        existing = develop.split("## Existing Implementation", 1)[1]
+        assert "src/started.py" in existing and "+half_done = True" in existing
+
     def test_a_compliant_run_leaves_the_code_uncommitted_and_lists_it(
         self, project: Path, tmp_path: Path,
     ) -> None:

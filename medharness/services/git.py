@@ -72,11 +72,23 @@ def compute_diff(
             cwd=str(repo_root),
             check=False,
         )
+        untracked = subprocess.run(
+            ["git", *_PLAIN_PATHS, "ls-files", "--others", "--exclude-standard", "--", *paths],
+            capture_output=True, text=True, cwd=str(repo_root), check=False,
+        )
     except (FileNotFoundError, DiffUnavailable):
         return None
-    if result.returncode != 0:
+    if result.returncode != 0 or untracked.returncode != 0:
         return None
-    return result.stdout or ""
+    # A file the agent created and left uncommitted is part of the work; `git diff <base>` omits it.
+    new_files = []
+    for path in untracked.stdout.splitlines():
+        added = subprocess.run(["git", *_PLAIN_PATHS, "diff", "--no-index", "--", os.devnull, path],
+                               capture_output=True, text=True, cwd=str(repo_root), check=False)
+        if added.returncode > 1:
+            return None
+        new_files.append(added.stdout)
+    return (result.stdout or "") + "".join(new_files)
 
 
 def head(repo_root: Path) -> str | None:
