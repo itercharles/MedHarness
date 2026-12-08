@@ -128,6 +128,17 @@ class TestVerifyArguments:
         result = _run(project, "verify", "tests", "--junit", str(project / "no-such"))
         assert result.exit_code == 2 and result.stdout == ""
 
+    @pytest.mark.parametrize("command", [["verify", "tests"], ["build", "release", "--release", "1.0.0", "--out-dir"]])
+    def test_a_junit_file_that_is_not_xml_is_a_usage_error_naming_it(self, project: Path, command: list[str]) -> None:
+        results = project / "test-results"
+        results.mkdir()
+        (results / "junit.xml").write_text("<testsuite><testcase")
+        out = [str(project / "r")] if command[0] == "build" else []
+        result = _run(project, *command, *out, "--junit", str(results))
+        assert result.exit_code == 2 and result.stdout == ""
+        assert "junit.xml is not XML" in result.stderr
+        assert not (project / "r").exists()
+
     @pytest.mark.parametrize("strict", [[], ["--strict"]])
     def test_verify_tests_with_no_junit_always_says_why_it_failed(self, project: Path, strict: list[str]) -> None:
         """`--strict` with every requirement declaring a method failed with `errors: []`."""

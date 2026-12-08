@@ -54,7 +54,7 @@ def read_test_evidence(paths: Iterable[Path]) -> List[TestEvidence]:
 
     A link is the `medharness.links` property or an `@links:ID` tag in the test name,
     and a test point is `medharness.testing` or `@testing:T1`: one reader, so no check
-    sees a test another does not. No TC ID is needed, unlike `parse_junit_xml`.
+    sees a test another does not. No TC ID is needed.
     """
     evidence: List[TestEvidence] = []
     for path in paths:
