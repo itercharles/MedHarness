@@ -44,6 +44,8 @@ def _create_defect(dhf: Path) -> tuple[str, Path]:
     return answer["id"], Path(answer["file_path"])
 
 
+@pytest.mark.dhf_links("SRS-062")
+@pytest.mark.dhf_testing("T5")
 def test_a_transition_changes_only_the_status_line(dhf: Path) -> None:
     uid, path = _create_defect(dhf)
     before = path.read_text().splitlines()
@@ -56,6 +58,8 @@ def test_a_transition_changes_only_the_status_line(dhf: Path) -> None:
     assert [line for line in before if line not in after] == ["status: draft"]
 
 
+@pytest.mark.dhf_links("SRS-062")
+@pytest.mark.dhf_testing("T5")
 def test_a_move_out_of_a_stable_state_lands_where_it_was_sent(dhf: Path) -> None:
     uid, path = _create_defect(dhf)
     for state in ("open", "in_progress", "resolved", "closed"):
