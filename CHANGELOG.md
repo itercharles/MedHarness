@@ -9,6 +9,27 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.9] — 2026-12-09
+
+A review of the whole repository: defect fixes only, no new features.
+
+### Fixed
+- **A DHF below the repository top was judged on mismatched paths.** `git diff` named files from the repository top while the rest named them from the project, so `verify approval` accepted a key added to `approvers.yaml` without approval, `verify impact` saw one file under two names, and the diff `build code` shows mixed both. Diffs now name files from the project.
+- **Types are found by role, not by code.** A project that replaced a default type (CR, REL, SOUP, DEF, RISK, MODULE…) had its completed CRs, unfinished CRs, SOUP scan, open defects and `build plan`/`build code` context silently skipped, and `build release` and `build soup` failed with "Unknown document type". `omit_doc_types` now also drops the omitted type's document specification.
+- **`item transition` writes only the status.** It wrote the derived `type` field into the file, turned single links into lists, could be blocked by an unrelated broken link, and a move out of a stable state landed in the initial state with its approval cleared (SRS-062 T5).
+- **`verify tests --cr` refuses an item that is not a change request** instead of passing with nothing to judge (SRS-003 T3); an uncovered requirement is reported once and named.
+- **`verify soup`:** a 429 or an answer that is not JSON is an outage that `--on-unreachable` decides, not a refusal (SRS-052); a dropped connection no longer crashes it.
+- **`verify impact` and `build plan`** fail with a message, not a traceback, on an impact dimension whose `items` holds a mapping.
+- **Fix commands print the DHF path as given**, not its folder name.
+- **`build plan`/`build code` stop on a DHF they cannot read** instead of starting the model; the agent runs in the repository root, not the caller's directory.
+- **PR feedback is read past the first page**, and a session to resume is taken only from members of the repository or its workflow.
+- **The review prompts list files the run created** (untracked), and AGENTS.md from `init` names the move to `develop`.
+- **A JUnit file that is not XML** is refused with exit 2, naming it, instead of a traceback.
+- **A pre-release sorts below its release** in `changes.md`; `init` escapes the project name; scoped npm purls encode `@`; a SOUP item named only by its title merges with its manifest entry in the SBOM.
+- **Dead config removed:** a property's `default`, which nothing applied, and a risk specification block that could never render.
+- **Guards that could not fail now can:** the dhfkit → medharness import boundary, "verify never reaches GitHub", dead commands and options in text, doc anchors, generated blocks in for-quality.md; tests that passed whatever the code did now pin the exit code and the error.
+- **Docs:** stale commands, counts, defaults and links corrected against the code.
+
 ## [0.99.8] — 2026-12-08
 
 ### Fixed
