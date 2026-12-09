@@ -27,7 +27,7 @@ def ci_test_coverage_gate(
 
     Every requirement that needs a test must have at least one passing linked test:
     one whose methods are only Inspection, Analysis or Demonstration does not, and is
-    listed as verified without a test instead. If a requirement declares numbered test points in its ``testing`` field,
+    listed as verified without a test instead, and fails only if a test linked to it fails. If a requirement declares numbered test points in its ``testing`` field,
     each declared point must also be covered by at least one passing linked test.
 
     With ``cr_id`` only the items in that CR's ``affected_items`` are judged, and as under
@@ -141,8 +141,16 @@ def ci_test_coverage_gate(
             "uncovered": uncovered,
         })
 
-    findings = list(closing)
-    errors = [f["error"] for f in closing] + [
+    # A requirement needing no test still must not have one that fails: the failure says it is not met.
+    req_prefixes = tuple(adapter.config.get_doc_type(rt).prefix for rt in adapter.config.requirement_types())
+    failing_findings = [{
+        "error": f"{it['id']}: verified by {', '.join(_methods(it))}, but its linked test {test.name!r} fails",
+        "fix": f"Fix {test.name!r}, or remove its link to {it['id']} if it does not verify it.",
+    } for it in judged if it["id"].startswith(req_prefixes) and not _needs_a_test(it)
+        for test in evidence if test.status == "FAIL" and it["id"] in test.links]
+
+    findings = list(closing) + failing_findings
+    errors = [f["error"] for f in closing + failing_findings] + [
         f"coverage: {row['covered']} of {row['total']} {row['type']} covered by a passing test; "
         f"uncovered: {_list(row['uncovered'])}"
         for row in results if not row.get("passed")

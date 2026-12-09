@@ -2,22 +2,15 @@ id: SRS-027
 title: verify tests lists a requirement verified only by Inspection, Analysis or Demonstration
   as verified without a test, not as tested
 risk: high
-content: '`verify tests` shall not count a requirement whose declared methods are
-  only Inspection, Analysis or Demonstration as covered by a test, nor fail it for
-  having none, and shall list it with a warning that no test evidence covers it, so
-  that a requirement with no automatic evidence is neither hidden nor passed off as
-  tested.'
-verification_criteria: The requirement is absent from the covered and total counts,
-  is listed in `manual_review_required` with its methods and with a warning that no
-  test evidence covers it, and does not make the gate fail. A requirement that declares
-  Test as well still needs a passing linked test.
-testing: 'T1: An Inspection-only requirement needs no test: the gate passes, lists
-  it under manual_review_required and warns that no test evidence covers it.
-
-  T2: A requirement that declares Test and Inspection still fails without a passing
-  linked test.
-
-  T3: An Inspection-only requirement is not counted in the covered total.'
+content: |-
+  `verify tests` shall not count a requirement whose declared methods are only Inspection, Analysis or Demonstration as covered by a test, nor fail it for having none, and shall list it with a warning that no test evidence covers it; but shall fail it when a test linked to it fails, naming the requirement and the test, with or without `--cr`, so that a requirement with no automatic evidence is neither hidden nor passed off as tested, and one a test shows unmet does not pass.
+verification_criteria: The requirement is absent from the covered and total counts, is listed in `manual_review_required` with its methods and with a warning that no test evidence covers it, and does not make the gate fail for having no test. A requirement that declares Test as well still needs a passing linked test. A failing test linked to such a requirement gives exit code 1 and an error naming the requirement and the test; a passing linked test adds no error. Under `--cr` only the items the CR lists are judged so.
+testing: |-
+  T1: An Inspection-only requirement needs no test: the gate passes, lists it under manual_review_required and warns that no test evidence covers it.
+  T2: A requirement that declares Test and Inspection still fails without a passing linked test.
+  T3: An Inspection-only requirement is not counted in the covered total.
+  T4: An Inspection-only requirement with a failing linked test fails, naming the requirement and the test; an Analysis-only one with a passing linked test does not.
+  T5: Under --cr, an Inspection-only item the CR lists with a failing linked test fails, naming it and the test; a failing test linked to an item it does not list adds no error.
 verification_method:
 - Test
 type: SRS

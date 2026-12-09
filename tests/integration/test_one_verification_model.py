@@ -69,6 +69,33 @@ def test_a_requirement_verified_by_inspection_needs_no_test(dhf: Path, tmp_path:
     assert any("SRS-001: verified by Inspection" in w for w in answer["warnings"]), answer["warnings"]
 
 
+@pytest.mark.dhf_links("SRS-027")
+@pytest.mark.dhf_testing("T4")
+def test_a_failing_test_fails_a_requirement_verified_by_inspection(dhf: Path, tmp_path: Path) -> None:
+    _set(dhf, "SRS-001.yaml", verification_method=["Inspection"])
+    _set(dhf, "SYS-001.yaml", verification_method=["Analysis"])
+    junit = _junit(tmp_path, ("t", "CRS-001", False), ("test_srs", "SRS-001", True), ("test_sys", "SYS-001", False))
+    result, answer = _tests(dhf, junit)
+    assert result.exit_code == 1, result.stdout
+    assert answer["passed"] is False
+    assert answer["errors"] == ["SRS-001: verified by Inspection, but its linked test 'test_srs' fails"]
+    assert "test_srs" in result.stderr
+
+
+@pytest.mark.dhf_links("SRS-027")
+@pytest.mark.dhf_testing("T5")
+def test_a_failing_test_fails_an_inspected_item_the_cr_changed(dhf: Path, tmp_path: Path) -> None:
+    _set(dhf, "SRS-001.yaml", verification_method=["Inspection"])
+    _set(dhf, "SYS-001.yaml", verification_method=["Inspection"])
+    _set(dhf, "CR-001.yaml", status="develop", implementation_notes="Implement the change.",
+         affected_risk_items=[], affected_items=["SRS-001"])
+    junit = _junit(tmp_path, ("test_srs", "SRS-001", True), ("test_sys", "SYS-001", True))
+    result = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "tests", "--cr", "CR-001", "--junit", str(junit)])
+    answer = json.loads(result.stdout.splitlines()[0])
+    assert result.exit_code == 1, result.stdout
+    assert answer["errors"] == ["SRS-001: verified by Inspection, but its linked test 'test_srs' fails"]
+
+
 @pytest.mark.dhf_links("SRS-024")
 @pytest.mark.dhf_testing("T1")
 def test_a_requirement_that_declares_a_test_still_needs_one(dhf: Path, tmp_path: Path) -> None:
