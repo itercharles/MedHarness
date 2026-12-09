@@ -188,6 +188,12 @@ def cr_not_in_the_dhf(root: Path) -> None:
           f"exited {code}; errors: {answer['errors']}")
 
 
+def item_that_is_not_a_cr(root: Path) -> None:
+    code, answer, _ = _tests(root, cr="SRS-001")
+    check(code == 1 and any(e.startswith("SRS-001: not a change request") for e in answer["errors"]),
+          f"exited {code}; errors: {answer['errors']}")
+
+
 # --- SRS-004: a changed requirement with no verification method ----------------------------------
 
 def requirement_without_a_method(root: Path) -> None:
@@ -306,6 +312,7 @@ CASES = [
          cr_in_design_cannot_be_completed, tools=()),
     Case("affected_item_absent", "SRS-003", ("T1",), verified_starter, affected_item_absent, tools=()),
     Case("cr_not_in_the_dhf", "SRS-003", ("T2",), verified_starter, cr_not_in_the_dhf, tools=()),
+    Case("item_that_is_not_a_cr", "SRS-003", ("T3",), verified_starter, item_that_is_not_a_cr, tools=()),
     Case("requirement_without_a_method", "SRS-004", ("T1",), verified_starter, requirement_without_a_method, tools=()),
     Case("added_type_without_a_method", "SRS-004", ("T2",), verified_starter, added_type_without_a_method, tools=()),
     Case("scaffolded_requirement_without_a_method", "SRS-004", ("T3",), scaffolded_with_a_record,

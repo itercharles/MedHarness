@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from medharness.validation.case import invoke
@@ -74,6 +75,8 @@ def test_an_empty_junit_directory_is_named_and_not_called_missing(tmp_path: Path
     assert "pass --junit" not in stderr and str(empty) in stderr and "--junit-xml" in stderr
 
 
+@pytest.mark.dhf_links("SRS-003")
+@pytest.mark.dhf_testing("T3")
 def test_an_item_that_is_not_a_cr_is_refused_not_passed(tmp_path: Path) -> None:
     starter(tmp_path, "Guidance")
 
