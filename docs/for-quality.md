@@ -6,7 +6,7 @@ Every software change leaves its design-control record in the same review as the
 
 ## The records it produces
 
-`build release` writes one folder per version, with a `README.md` at its root that says what each file is, from the same table as below; `build approvals` adds the signed approval sheet. The last column names the development activity each record supports. It is a listing of what is recorded, not a claim that the record satisfies a standard's clause: that judgment stays with you.
+`build release` writes a release into one folder (`--out-dir`), with a `README.md` at its root that says what each file is, from the same table as below; `build approvals` adds the signed approval sheet. The last column names the development activity each record supports. It is a listing of what is recorded, not a claim that the record satisfies a standard's clause: that judgment stays with you.
 
 <!-- BEGIN GENERATED: records — python scripts/generate_interface.py -->
 | File | What it is | Development activity it records |

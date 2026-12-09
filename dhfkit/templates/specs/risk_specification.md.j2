@@ -78,14 +78,6 @@ This specification covers all risks identified in the MedHarness system as of {{
 {{ item.risk_benefit }}
 {% endif %}
 
-{% if item.mitigated_by %}
-#### Risk Control Measures
-
-{% for rcm in item.mitigated_by %}
-- {{ rcm }}
-{% endfor %}
-{% endif %}
-
 </div>
 
 {% endfor %}

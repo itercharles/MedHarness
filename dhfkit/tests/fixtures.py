@@ -5,7 +5,6 @@ Provides test DHF creation and population helpers for DHF/utils tests.
 Data is written via ItemSaver directly — no medharness dependency.
 """
 
-import tempfile
 from pathlib import Path
 from typing import Dict, List
 import yaml
@@ -23,7 +22,7 @@ def bare_dhf(dhf: Path, project_name: str = "My Project") -> Path:
     return dhf
 
 
-def create_test_dhf() -> Path:
+def create_test_dhf(project_root: Path) -> Path:
     """
     Create isolated test DHF directory with proper configuration.
 
@@ -31,9 +30,8 @@ def create_test_dhf() -> Path:
     Uses split config format: global.yaml + doc_types/*.yaml
 
     Returns:
-        Path to the created test DHF directory
+        Path to the created test DHF directory, `project_root/DHF`
     """
-    project_root = Path(tempfile.mkdtemp(prefix="test_project_"))
     test_dir = project_root / "DHF"
     test_dir.mkdir()
 

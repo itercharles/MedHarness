@@ -10,13 +10,16 @@ quality.
 ## Inputs
 
 - CR item: run `medharness --dhf {{dhf}} item get {{cr_id}}`
-- Code changes since main: run `git diff $(git merge-base {{since_ref}} HEAD) -- . ':(exclude)DHF' ':(exclude)docs/reviews'`
+- Code changes since main: run `git diff $(git merge-base {{since_ref}} HEAD) -- . ':(exclude){{dhf}}' ':(exclude)docs/reviews'`,
+  and read each new file that `git ls-files --others --exclude-standard -- . ':(exclude){{dhf}}' ':(exclude)docs/reviews'`
+  lists: the implementation is not committed, and `git diff` does not show a file git does not track yet
 
 ## Review Steps
 
 1. Read the CR item (`medharness --dhf {{dhf}} item get {{cr_id}}`) to understand what was required.
 
-2. Run `git diff $(git merge-base {{since_ref}} HEAD) -- . ':(exclude)DHF' ':(exclude)docs/reviews'` to see the implementation.
+2. Run `git diff $(git merge-base {{since_ref}} HEAD) -- . ':(exclude){{dhf}}' ':(exclude)docs/reviews'` to see the implementation,
+   and read the new files `git ls-files --others --exclude-standard -- . ':(exclude){{dhf}}' ':(exclude)docs/reviews'` lists.
 
 3. Judge:
    - **Completeness** — does the code implement everything the CR and its

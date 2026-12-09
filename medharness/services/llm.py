@@ -8,6 +8,7 @@ import subprocess
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass
@@ -83,7 +84,8 @@ _MODEL_TIMEOUT = 7200
 _SESSION_GONE = "no conversation found with session id"
 
 
-def _run_claude(prompt: str, *, resume_session: str = "", model: str = "") -> tuple[int, str, str]:
+def _run_claude(prompt: str, *, resume_session: str = "", model: str = "",
+                cwd: Path | None = None) -> tuple[int, str, str]:
     """Invoke claude -p. Returns (exit_code, text_output, session_id).
 
     Uses --output-format json so the session_id is always captured from the
@@ -100,7 +102,7 @@ def _run_claude(prompt: str, *, resume_session: str = "", model: str = "") -> tu
         # On stdin, not argv: Linux caps one argument at 128 KiB and a prompt
         # carrying the DHF context can be larger.
         result = subprocess.run(cmd, input=prompt, capture_output=True, text=True,  # noqa: S603
-                                timeout=timeout, env=_agent_env())
+                                timeout=timeout, env=_agent_env(), cwd=cwd)
     except FileNotFoundError:
         return 1, "claude CLI not found — install @anthropic-ai/claude-code", ""
     except subprocess.TimeoutExpired:
@@ -127,6 +129,7 @@ def _run_openai_compatible(
     api_key: str,
     base_url: str,
     max_turns: int = 100,
+    cwd: Path | None = None,
 ) -> tuple[int, str, str]:
     """Run an agentic loop against an OpenAI-compatible chat completions API.
 
@@ -202,7 +205,7 @@ def _run_openai_compatible(
                 args = json.loads(fn.get("arguments", "{}"))
                 command = args.get("command", "")
                 proc = subprocess.run(  # noqa: S603 S602
-                    command, shell=True, capture_output=True, text=True, timeout=120, env=_agent_env()
+                    command, shell=True, capture_output=True, text=True, timeout=120, env=_agent_env(), cwd=cwd
                 )
                 tc_output = proc.stdout + (("\n" + proc.stderr) if proc.stderr else "")
                 if len(tc_output) > _MAX_TOOL_OUTPUT:
@@ -230,10 +233,14 @@ def _run_llm(
     *,
     config: LLMConfig,
     resume_session: str = "",
+    cwd: Path | None = None,
 ) -> tuple[int, str, str]:
-    """Dispatch to the appropriate LLM runner based on config.provider."""
+    """Dispatch to the appropriate LLM runner based on config.provider.
+
+    The agent runs in *cwd*, the repository root: the prompts name the DHF and the review file relative to it.
+    """
     if config.provider == "anthropic":
-        return _run_claude(prompt, resume_session=resume_session, model=config.model)
+        return _run_claude(prompt, resume_session=resume_session, model=config.model, cwd=cwd)
     key_env = _PROVIDER_API_KEY_ENVS.get(config.provider)
     if key_env and not config.api_key:
         return 1, f"{key_env} is not set.", ""
@@ -242,4 +249,5 @@ def _run_llm(
         model=config.model,
         api_key=config.api_key,
         base_url=config.base_url,
+        cwd=cwd,
     )

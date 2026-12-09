@@ -139,8 +139,14 @@ def drift(manifest: dict, dhf_path: Path, items: list[dict]) -> list[str]:
     return found
 
 
-def _order(version: str) -> tuple[int, ...]:
-    return tuple(int(n) for n in re.findall(r"\d+", version))
+def _order(version: str) -> tuple:
+    """Numbers first, then a pre-release (`1.2.0-rc1`) below its release; empty for a version with no number."""
+    m = re.match(r"v?(\d+(?:\.\d+)*)(.*)", version)
+    if not m:
+        return ()
+    pre = m.group(2).split("+", 1)[0]
+    tokens = tuple((1, int(t)) if t.isdigit() else (0, t.lower()) for t in re.findall(r"\d+|[A-Za-z]+", pre))
+    return tuple(int(n) for n in m.group(1).split(".")), (0, tokens) if tokens else (1, ())
 
 
 def previous_manifest(dhf_path: Path, version: str) -> dict | None:
@@ -185,9 +191,10 @@ def write_release_files(dhf_path: Path, version: str, store, specs: list[dict], 
     items = store.list_items()
     manifest = build_manifest(dhf_path, version, documented(items, store.config) + plan_records(store), specs, out_dir,
                               plans)
+    change_types = {dt.code for dt in store.config.doc_types if dt.role == "change_request"}
     crs: dict[str, list[str]] = defaultdict(list)
     for item in sorted(items, key=lambda i: i["id"]):
-        if item["type"] == "CR" and item["id"] in cr_ids:
+        if item["type"] in change_types and item["id"] in cr_ids:
             for uid in item.get("affected_items") or []:
                 crs[uid].append(item["id"])
     changes = changes_markdown(manifest, previous_manifest(dhf_path, version), crs)

@@ -53,7 +53,6 @@ class PropertyConfig(BaseModel):
     label: Optional[str] = Field(None, description="Human-readable label")
     description: Optional[str] = Field(None, description="What the field means; `build plan` gives it to the model")
     required: bool = Field(False, description="Whether this field is required")
-    default: Optional[Any] = Field(None, description="Default value")
     options: Optional[List[str]] = Field(None, description="Allowed values for select/multiselect")
     target_types: Optional[List[str]] = Field(None, description="Target document types for item references")
 
@@ -141,7 +140,7 @@ class ProjectConfig(BaseModel):
         its top-level keys replaces the default key. A file in ``doc_types/``
         replaces the default doc type with the same ``code``, or adds a type;
         ``omit_doc_types`` in ``global.yaml`` drops defaults the project does
-        not use.
+        not use, along with their ``document_specifications``.
         """
         from dhfkit.paths import DEFAULT_CONFIG_DIR
 
@@ -159,6 +158,9 @@ class ProjectConfig(BaseModel):
                     data = _read_mapping(f)
                     by_code[data.get("code") or f.stem.upper()] = data
         doc_types = [data for code, data in by_code.items() if code not in omitted]
+        if isinstance(global_data.get("document_specifications"), dict):
+            global_data["document_specifications"] = {
+                code: spec for code, spec in global_data["document_specifications"].items() if code not in omitted}
 
         try:
             return cls(**global_data, doc_types=doc_types)
@@ -177,14 +179,7 @@ class ProjectConfig(BaseModel):
     def relationship_fields(self) -> set[str]:
         """Every field any doc type declares as a link, from the schema itself.
 
-        Two hand-written lists used to decide this — one in the adapter, one in
-        the traceability checker — and they disagreed. Five of the nine
-        relationship fields in the shipped schema had no dangling-link
-        detection at all, including `affected_risk_items`, which the checker
-        listed but the adapter never supplied.
-
-        Doc types are project-owned, so a project that adds a relationship
-        field gets it checked without editing this package.
+        Read from the project's doc types, never listed here, so a link field a project adds is checked too.
         """
         fields: set[str] = set()
         for doc_type in self.doc_types:

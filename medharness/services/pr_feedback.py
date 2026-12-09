@@ -42,6 +42,17 @@ def _push_to_pr(repo_root: Path, pr_number: int, message: str, errors: list[dict
                        "fix": "Commit and push the working tree by hand; nothing was lost locally."})
 
 
+def _json_pages(out: str) -> object:
+    """`gh api --paginate` output: one JSON value, or one array per page written back to back."""
+    decoder, values, at = json.JSONDecoder(), [], 0
+    while (at := len(out) - len(out[at:].lstrip())) < len(out):
+        value, at = decoder.raw_decode(out, at)
+        values.append(value)
+    if len(values) > 1 and all(isinstance(v, list) for v in values):
+        return [entry for page in values for entry in page]
+    return values[0] if values else []
+
+
 #: Who may tell the agent what to change. A review is text a shell-capable agent acts on, and
 #: on a public repository anyone can leave one.
 _TRUSTED = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
@@ -56,19 +67,20 @@ def _get_pr_feedback(pr_number: int) -> dict:
     inline comments — on the commit the PR now points at.
     """
 
-    def _fetch(kind: str, path: str) -> tuple[object, dict | None]:
-        rc, out = gh(["api", f"repos/{{owner}}/{{repo}}/pulls/{pr_number}{path}"])
+    def _fetch(kind: str, path: str, *paginate: str) -> tuple[object, dict | None]:
+        rc, out = gh(["api", f"repos/{{owner}}/{{repo}}/pulls/{pr_number}{path}", *paginate])
         if rc != 0:
             return [], _warning(f"github_{kind}_unavailable", f"github: the {kind} fetch failed: {out}.")
         try:
-            return json.loads(out or "[]"), None
+            return _json_pages(out), None
         except json.JSONDecodeError as exc:
             return [], _warning(f"github_{kind}_decode_error",
                                 f"github: the {kind} response could not be decoded: {exc}.")
 
     pull, pull_warning = _fetch("pull", "")
-    comments, comments_warning = _fetch("comments", "/comments")
-    reviews, reviews_warning = _fetch("reviews", "/reviews")
+    # GitHub answers 30 per page, oldest first: unpaginated, a long PR's reviews of its head are cut off.
+    comments, comments_warning = _fetch("comments", "/comments", "--paginate")
+    reviews, reviews_warning = _fetch("reviews", "/reviews", "--paginate")
     head = pull.get("head", {}).get("sha") if isinstance(pull, dict) else None
 
     with_comments = {c.get("pull_request_review_id") for c in comments if isinstance(c, dict)}
@@ -131,6 +143,10 @@ def post_pr_comment(pr_number: int | str, body: str, *, token: str = "") -> str:
     return out if rc == 0 else ""
 
 
+#: The account a workflow's GITHUB_TOKEN comments as, which is what `put_session` posts with in CI.
+#: GitHub gives it no author association, yet only a workflow of the repository can post as it.
+_HARNESS_LOGINS = frozenset({"github-actions", "github-actions[bot]"})
+
 _MARKER_START = "<!-- claude-session:"
 _MARKER_END = "-->"
 
@@ -150,13 +166,17 @@ def get_session(pr_number: int | str, *, token: str = "") -> str:
 
     Returns the session ID string (empty if not found).
     """
-    rc, out = gh(
-        [
-            "pr", "view", str(pr_number),
-            "--json", "comments",
-            "--jq",
-            f'[.comments[].body | select(startswith("{_MARKER_START}"))] | last // empty | ltrimstr("{_MARKER_START} ") | rtrimstr(" {_MARKER_END}")',
-        ],
-        token=token, timeout=15,
-    )
-    return out if rc == 0 and out != "null" else ""
+    rc, out = gh(["pr", "view", str(pr_number), "--json", "comments"], token=token, timeout=15)
+    try:
+        comments = json.loads(out).get("comments") or [] if rc == 0 else []
+    except (json.JSONDecodeError, AttributeError):
+        return ""
+    # Anyone can comment on a public PR; the session the agent resumes is not theirs to pick.
+    markers = [
+        body.strip() for c in comments if isinstance(c, dict)
+        and (c.get("authorAssociation") in _TRUSTED or (c.get("author") or {}).get("login") in _HARNESS_LOGINS)
+        and (body := str(c.get("body") or "")).startswith(_MARKER_START)
+    ]
+    if not markers:
+        return ""
+    return markers[-1].removeprefix(_MARKER_START).removesuffix(_MARKER_END).strip()

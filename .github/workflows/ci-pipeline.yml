@@ -2,9 +2,9 @@ name: CI
 
 # MedHarness's own CI — layer-based gates:
 #
-#   1. TESTING          — unit, integration, contract, dhfkit (parallel)
-#   2. COMPATIBILITY    — scaffold, example smoke, CLI, template, own-DHF checks
-#   3. AUDIT            — OSS build hygiene
+#   1. TESTING          — unit, integration, contract, dhfkit, own DHF (parallel)
+#   2. COMPATIBILITY    — scaffold, starter project, CLI entry points
+#   3. LOCKFILE         — uv.lock matches pyproject.toml
 
 on:
   push:
@@ -175,7 +175,7 @@ jobs:
               assert not (dhf_dir / '.github' / 'prompts').exists()
               assert not (dhf_dir / 'AI-harness').exists()
               # CI is not part of the release payload — adopters copy it from
-              # docs/adopting.md, so init must not claim to create it.
+              # docs/ci.md, so init must not claim to create it.
               assert not (dhf_dir / '.github' / 'workflows').exists()
               print('OK: scaffold structure valid')
           "

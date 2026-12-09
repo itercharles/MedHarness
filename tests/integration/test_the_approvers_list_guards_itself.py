@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
 import yaml
 from fixtures.approvals import build_project
+from medharness.validation.project import commit_base
 from medharness.validation.signing import Project, entry, make_key
 
 
@@ -31,6 +33,19 @@ def test_adding_a_key_without_an_approval_from_the_old_list_fails(project: Proje
     assert answer["passed"] is False
     assert "approvers.yaml: changed" in answer["errors"][0]
     assert "Lead, Pat, Sam, Quinn" in answer["errors"][0]
+
+
+@pytest.mark.dhf_links("SRS-022")
+def test_a_change_is_caught_when_the_dhf_sits_below_the_top_of_the_repository(tmp_path: Path) -> None:
+    project = build_project(tmp_path)
+    shutil.rmtree(project.root / ".git")
+    commit_base(tmp_path)
+    _add_mallory(project)
+
+    answer = project.verify()
+
+    assert answer["passed"] is False
+    assert answer["errors"][0].startswith("DHF/config/approvers.yaml: changed since main without an approval")
 
 
 @pytest.mark.dhf_links("SRS-022")

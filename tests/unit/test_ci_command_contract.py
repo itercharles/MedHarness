@@ -20,9 +20,11 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from medharness.cli import main
+from medharness.scaffold import replace_placeholders, scaffold_dhf
 
 
 @pytest.fixture
@@ -57,6 +59,17 @@ class TestDevelopCrJsonContract:
     def stub_session(self, monkeypatch):
         monkeypatch.setattr("medharness.services.cr_generation.get_session", lambda pr: "")
         monkeypatch.setattr("medharness.services.cr_generation.put_session", lambda pr, sid: None)
+
+    @pytest.fixture
+    def dhf(self, tmp_path: Path) -> Path:
+        """A real DHF whose CR-200 has a plan: `build code` refuses anything less before it starts."""
+        scaffold_dhf(tmp_path)
+        replace_placeholders(tmp_path, "Contract")
+        cr = next((tmp_path / "DHF" / "items").rglob("CR-001.yaml"))
+        data = yaml.safe_load(cr.read_text())
+        data.update(id="CR-200", implementation_notes="Implement the planned change.")
+        cr.with_name("CR-200.yaml").write_text(yaml.safe_dump(data))
+        return tmp_path / "DHF"
 
     def test_json_payload_has_documented_keys(self, dhf):
         runner = CliRunner()

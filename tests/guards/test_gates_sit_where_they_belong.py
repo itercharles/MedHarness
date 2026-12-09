@@ -33,6 +33,8 @@ def _imports_in(tree: ast.AST) -> set[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
             found.add(node.module)
+            # `from medharness.services import git` imports a module by its last name.
+            found |= {f"{node.module}.{alias.name}" for alias in node.names}
         elif isinstance(node, ast.Import):
             found |= {alias.name for alias in node.names}
     return found
@@ -68,8 +70,9 @@ def _seed(command) -> set[str]:
     defining = ast.parse(Path(inspect.getfile(target)).read_text(encoding="utf-8"))
     for node in ast.walk(defining):
         if isinstance(node, ast.ImportFrom) and node.module:
-            if any((a.asname or a.name) in mentioned for a in node.names):
-                seed.add(node.module)
+            for a in node.names:
+                if (a.asname or a.name) in mentioned:
+                    seed |= {node.module, f"{node.module}.{a.name}"}
     return seed
 
 
@@ -109,6 +112,11 @@ def test_no_verify_command_reaches_github() -> None:
 def test_the_check_can_see_a_github_module() -> None:
     """Falsifier: if the walk resolved nothing, the test above passes silently."""
     assert _reaches(main.commands["build"].commands["plan"]) & GITHUB_MODULES
+
+
+def test_the_walk_follows_a_module_imported_by_name() -> None:
+    """`verify impact` imports `design_validation` as `from medharness.services import ...`."""
+    assert "medharness.services.design_validation" in _reaches(main.commands["verify"].commands["impact"])
 
 
 def test_every_manifest_command_resolves() -> None:

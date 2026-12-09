@@ -39,7 +39,6 @@ properties:
   - High
   - Medium
   - Low
-  default: Medium
   label: Priority
 - name: testing
   format: long_text

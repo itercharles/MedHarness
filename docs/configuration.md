@@ -13,7 +13,7 @@ An override **replaces** the default it names, never merges into it. Start from 
 | A setting, such as which links are required | Write that key in `DHF/config/global.yaml`. Your value is the whole value |
 | The fields or lifecycle of an item type | Add `DHF/config/doc_types/srs.yaml` with `code: SRS` |
 | An item type of your own | Add a file there with a new `code` |
-| An item type you do not use | List it in `omit_doc_types` in `global.yaml` |
+| An item type you do not use | List it in `omit_doc_types` in `global.yaml`; its entry in `document_specifications` goes with it |
 | A specification template | Add a file of the same name in `DHF/documents/specs/` |
 
 An overridden type stops following the package's changes to it, so override only what you change.
@@ -79,7 +79,7 @@ Every command reads one YAML file per item under `DHF/items/`. A team whose requ
 - Only fields the type declares are allowed; declare an extra one by overriding the type first.
 - A link is a field of format `relationship` or `item_multiselect`: IDs of a type its `target_types` accepts.
 
-To read a tool directly instead, an installed adapter is chosen with `store:` in `global.yaml` ([architecture.md](architecture.md#item-adapters)). `verify impact`, `build plan` and `build code` need the items in Git and refuse another store.
+To read a tool directly instead, an installed adapter is chosen with `store:` in `global.yaml` ([architecture.md](architecture.md#item-adapters)). The commands that read the branch's diff or sign releases need the items in Git and refuse another store; that page lists them.
 
 ## Reference
 
@@ -161,7 +161,6 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `label` | string or null | Human-readable label |
 | `description` | string or null | What the field means; `build plan` gives it to the model |
 | `required` | boolean | Whether this field is required |
-| `default` | object or null | Default value |
 | `options` | list of strings or null | Allowed values for select/multiselect |
 | `target_types` | list of strings or null | Target document types for item references |
 

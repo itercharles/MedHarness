@@ -2,16 +2,13 @@ id: SRS-003
 title: verify dhf and verify tests refuse a closure that rests on an item or a CR
   the DHF does not have
 risk: high
-content: '`verify dhf` shall fail a change request whose `affected_items` lists an
-  ID that is not an item of the DHF, and `verify tests --cr` shall fail a CR that
-  is not in the DHF, so that a closure cannot rest on something that does not exist.'
-verification_criteria: For the absent item the exit code of `verify dhf` is 1 and
-  `errors` names the absent ID as a target that does not exist; for the absent CR
-  the exit code of `verify tests --cr` is 1 and `errors` names `cr_item`.
-testing: 'T1: A CR lists an ID the DHF does not hold: `verify dhf` fails and names
-  the ID.
-
-  T2: `verify tests --cr` for a CR the DHF does not hold fails, naming `cr_item`.'
+content: |-
+  `verify dhf` shall fail a change request whose `affected_items` lists an ID that is not an item of the DHF, and `verify tests --cr` shall fail a CR that is not in the DHF, or an ID that names an item other than a change request, so that a closure cannot rest on something that does not exist.
+verification_criteria: For the absent item the exit code of `verify dhf` is 1 and `errors` names the absent ID as a target that does not exist; for the absent CR the exit code of `verify tests --cr` is 1 and `errors` names `cr_item`. For an item that is not a change request the exit code of `verify tests --cr` is 1 and `errors` says it is not a change request.
+testing: |-
+  T1: A CR lists an ID the DHF does not hold: `verify dhf` fails and names the ID.
+  T2: `verify tests --cr` for a CR the DHF does not hold fails, naming `cr_item`.
+  T3: `verify tests --cr` given an item that is not a change request fails, saying so.
 verification_method:
 - Test
 type: SRS

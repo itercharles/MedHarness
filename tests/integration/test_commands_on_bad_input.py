@@ -117,6 +117,16 @@ class TestVerifyOnABrokenDhf:
         assert result.exit_code == 1 and result.stdout == ""
         assert "could not be read" in result.stderr
 
+    @pytest.mark.parametrize("stage", ["plan", "code"])
+    def test_a_stage_on_a_missing_dhf_stops_before_any_model_runs(self, tmp_path: Path, stage: str) -> None:
+        from unittest.mock import patch
+
+        with patch(f"medharness.services.cr_generation.generate_{'dhf' if stage == 'plan' else 'code'}") as run:
+            result = CliRunner().invoke(main, ["--dhf", str(tmp_path / "nowhere"), "build", stage, "--cr", "CR-001"])
+        assert result.exit_code == 1 and result.stdout == ""
+        assert "The DHF could not be read" in result.stderr
+        run.assert_not_called()
+
     def test_the_verdict_always_agrees_with_the_exit_code(self, project: Path) -> None:
         for flags in ([], ["--strict"]):
             result = _run(project, "verify", "dhf", *flags)
@@ -127,6 +137,17 @@ class TestVerifyArguments:
     def test_a_junit_path_that_does_not_exist_is_a_usage_error(self, project: Path) -> None:
         result = _run(project, "verify", "tests", "--junit", str(project / "no-such"))
         assert result.exit_code == 2 and result.stdout == ""
+
+    @pytest.mark.parametrize("command", [["verify", "tests"], ["build", "release", "--release", "1.0.0", "--out-dir"]])
+    def test_a_junit_file_that_is_not_xml_is_a_usage_error_naming_it(self, project: Path, command: list[str]) -> None:
+        results = project / "test-results"
+        results.mkdir()
+        (results / "junit.xml").write_text("<testsuite><testcase")
+        out = [str(project / "r")] if command[0] == "build" else []
+        result = _run(project, *command, *out, "--junit", str(results))
+        assert result.exit_code == 2 and result.stdout == ""
+        assert "junit.xml is not XML" in result.stderr
+        assert not (project / "r").exists()
 
     @pytest.mark.parametrize("strict", [[], ["--strict"]])
     def test_verify_tests_with_no_junit_always_says_why_it_failed(self, project: Path, strict: list[str]) -> None:

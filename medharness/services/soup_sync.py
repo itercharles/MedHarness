@@ -583,21 +583,22 @@ def collect_manifest_packages(
 def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
     """Parse manifests, diff against DHF SOUP items, and write the changes.
 
-    Source priority (highest wins on name collision):
+    One source is read, the first that applies:
     1. Explicit ``dependency_files``
-    2. ``DHF/config/soup-sources.yaml``
-    3. Auto-discovery of manifest files in the project root (when all above
-       are empty and no sources file is present)
+    2. ``DHF/config/soup-sources.yaml``, when no files are given
+    3. The known manifest files in the project root, when neither is
 
     Returns what was written and what could not be reconciled; any ``errors`` fail the command.
     """
     packages, manifests_parsed, errors = collect_manifest_packages(dhf, list(dependency_files))
 
     soup_items: list[dict] = []
+    soup_types: list[str] = []
     store = None
     try:
         store = open_store(dhf)
-        soup_items = [it for it in store.list_items() if it.get("type") == "SOUP"]
+        soup_types = [dt.code for dt in store.config.doc_types if dt.role == "soup"]
+        soup_items = [it for it in store.list_items() if it.get("type") in soup_types]
     except Exception as exc:
         errors.append(f"soup: the SOUP items could not be listed: {exc}")
 
@@ -617,12 +618,15 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
     diff["misversioned"] = [e for e in diff["misversioned"] if _normalize_name(e["pkg"]["name"]) not in several]
     if store is None:
         diff["to_create"] = diff["misversioned"] = []
+    elif not soup_types and diff["to_create"]:
+        errors.append("soup: no doc type has the role `soup`, so no SOUP item can be created")
+        diff["to_create"] = []
 
     items_created: list[str] = []
     for pkg in diff["to_create"]:
         try:
             new_item = store.create_item({
-                "type": "SOUP",
+                "type": soup_types[0],
                 "name": pkg["name"],
                 "version": pkg["version"],
                 "ecosystem": pkg.get("ecosystem") or "",

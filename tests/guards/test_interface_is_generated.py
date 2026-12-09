@@ -35,6 +35,14 @@ def test_the_committed_document_is_what_the_generator_writes() -> None:
     )
 
 
+def test_every_other_generated_document_is_what_the_generator_writes() -> None:
+    """docs/for-quality.md has a generated block too, and no other guard read it."""
+    generator = _generator()
+    stale = [str(path.relative_to(ROOT)) for path, blocks in generator.OTHER_BLOCKS.items()
+             if generator.update(path.read_text(encoding="utf-8"), blocks) != path.read_text(encoding="utf-8")]
+    assert not stale, f"{stale} out of date: run `python scripts/generate_interface.py`"
+
+
 def test_every_command_is_in_the_document() -> None:
     """Generated is not the same as complete: check it against the tree itself."""
     generator = _generator()

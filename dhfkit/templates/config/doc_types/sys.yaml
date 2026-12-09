@@ -29,7 +29,6 @@ properties:
   - Maintainability
   - Change Control
   - Document Management
-  default: Functional
 - name: verification_method
   format: multiselect
   label: Verification Methods

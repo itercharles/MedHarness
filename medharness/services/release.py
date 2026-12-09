@@ -403,23 +403,32 @@ def build_evidence_bundle(
 # Baseline, BOM, release notes and the REL record
 # ---------------------------------------------------------------------------
 
+def _codes(config, role: str) -> set[str]:
+    return {dt.code for dt in config.doc_types if dt.role == role}
+
+
 def _recorded(dhf: Path, version: str) -> Optional[dict]:
     """The REL item already recorded for *version*, if any."""
-    return next((i for i in open_store(dhf).list_items()
-                 if i.get("type") == "REL" and str(i.get("version")) == version), None)
+    store = open_store(dhf)
+    releases = _codes(store.config, "release")
+    return next((i for i in store.list_items()
+                 if i.get("type") in releases and str(i.get("version")) == version), None)
 
 
 def _auto_collect_crs(dhf: Path, version: Optional[str] = None) -> list[str]:
     """Completed CRs no other release's REL item includes; a rerun of *version* collects its own again."""
     released_crs: set[str] = set()
     completed_unreleased: list[str] = []
+    store = open_store(dhf)
+    releases = _codes(store.config, "release")
+    changes = _codes(store.config, "change_request")
 
-    for item in open_store(dhf).list_items():
+    for item in store.list_items():
         item_type = item.get("type")
-        if item_type == "REL" and str(item.get("version")) != version:
+        if item_type in releases and str(item.get("version")) != version:
             for cr_id in item.get("included_items") or []:
                 released_crs.add(cr_id)
-        elif item_type == "CR":
+        elif item_type in changes:
             state = item.get("status") or ""
             if state == RELEASABLE_STATE:
                 completed_unreleased.append(item["id"])
@@ -441,8 +450,10 @@ def _collect_bom(dhf: Path, dependency_files: list[Path]) -> tuple[dict, list[st
     bom_errors: list[str] = []
 
     dhf_soup: list[dict] = []
-    for item in open_store(dhf).list_items():
-        if item.get("type") == "SOUP":
+    store = open_store(dhf)
+    soup_types = _codes(store.config, "soup")
+    for item in store.list_items():
+        if item.get("type") in soup_types:
             dhf_soup.append({
                 "id": item["id"],
                 "name": item.get("name", ""),
@@ -606,17 +617,12 @@ def build_release_baseline(
     try:
         from dhfkit.sbom import build_sbom, merge_release_components, purl_gap, write_sbom
 
-        soup_items = [i for i in open_store(dhf).list_items() if i.get("type") == "SOUP"]
+        store = open_store(dhf)
+        soup_types = _codes(store.config, "soup")
+        soup_items = [i for i in store.list_items() if i.get("type") in soup_types]
         components = merge_release_components(soup_items, bom["manifest_packages"])
-        try:
-            project_name = open_store(dhf).config.project_name
-        except Exception:  # noqa: BLE001
-            # Cosmetic metadata. It must not turn a successful release into
-            # completed_with_errors — a name the SBOM cannot read is not a
-            # reason to fail the baseline.
-            project_name = dhf.resolve().parent.name
         document = build_sbom(
-            components, project_name=project_name, tool_version=tool_version, subject_version=version,
+            components, project_name=store.config.project_name, tool_version=tool_version, subject_version=version,
         )
         sbom_path, _changed = write_sbom(document, out_dir / "sbom.cdx.json")
         artifacts.append(str(sbom_path))
@@ -655,14 +661,17 @@ def record_release(dhf: Path, baseline: dict, existing: Optional[dict] = None) -
     if existing is not None:
         store.update_item(existing["id"], fields)
         return existing["id"]
-    return store.create_item({"type": "REL", "version": baseline["version"], **fields})["id"]
+    code = next((dt.code for dt in store.config.doc_types if dt.role == "release"), None)
+    if code is None:
+        raise ValueError("no doc type has the role `release`")
+    return store.create_item({"type": code, "version": baseline["version"], **fields})["id"]
 
 
 def _rerun_errors(dhf: Path, version: str, existing: Optional[dict]) -> list[str]:
     """A REL past its first state is a release that happened: it is not rebuilt under the same version."""
     if existing is None:
         return []
-    initial = get_initial_state(open_store(dhf).config, "REL")
+    initial = get_initial_state(open_store(dhf).config, existing["type"])
     if existing.get("status") == initial:
         return []
     return [f"items: release {version} is already recorded as {existing['id']}, which is '{existing.get('status')}', "

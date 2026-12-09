@@ -20,9 +20,9 @@ feedback inline, so the session is continuity, not a precondition.
 
 from __future__ import annotations
 
+import os
 from unittest.mock import patch
 
-import pytest
 
 from medharness.services.llm import _resume_unavailable
 from medharness.services.stage_run import _run_claude_step
@@ -46,7 +46,7 @@ class TestTheDetector:
 
 def _step(calls: list, outcomes: list[tuple[int, str, str]]):
     """Run one LLM step whose underlying runner returns `outcomes` in order."""
-    def fake(prompt, *, config, resume_session=""):
+    def fake(prompt, *, config, resume_session="", cwd=None):
         calls.append(resume_session)
         return outcomes[len(calls) - 1]
 
@@ -116,7 +116,7 @@ class TestTheFallback:
         steps: list[dict] = []
         warnings: list[dict] = []
 
-        def fake(prompt, *, config, resume_session=""):
+        def fake(prompt, *, config, resume_session="", cwd=None):
             calls.append(resume_session)
             return (1, GONE, "")
 
@@ -129,24 +129,32 @@ class TestTheFallback:
         assert rc == 1
 
 
-@pytest.mark.skipif(
-    not __import__("shutil").which("claude"), reason="claude CLI not installed"
-)
-def test_the_cli_still_says_what_the_detector_matches() -> None:
-    """The detector reads a message another tool owns, so check it is still that.
+#: A stand-in `claude`: a resume fails with the CLI's own message (recorded above), a fresh run succeeds.
+FAKE_CLAUDE = f"""#!/bin/sh
+cat > /dev/null
+for arg in "$@"; do
+  if [ "$arg" = "--resume" ]; then echo "{GONE}" >&2; exit 1; fi
+done
+echo '{{"result": "done", "session_id": "new-session"}}'
+"""
 
-    A reworded error would turn the fallback off silently and the failure would
-    come back as `tool_error`.
-    """
-    import subprocess
 
-    result = subprocess.run(
-        ["claude", "-p", "say ok", "--resume",
-         "00000000-0000-0000-0000-000000000000", "--output-format", "json"],
-        capture_output=True, text=True, timeout=120,
+def test_the_real_runner_drops_a_session_the_cli_reports_gone(tmp_path, monkeypatch) -> None:
+    """Through `_run_llm` and the subprocess call, with a stub CLI rather than the installed one."""
+    from medharness.services.llm import LLMConfig
+
+    stub = tmp_path / "claude"
+    stub.write_text(FAKE_CLAUDE, encoding="utf-8")
+    stub.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}/usr/bin:/bin")
+    steps: list[dict] = []
+    warnings: list[dict] = []
+
+    rc, output, session_id = _run_claude_step(
+        name="run_initial_generation", prompt="revise it", steps=steps, warnings=warnings,
+        critical=True, resume_session="158a6d1a-29cc-408f-9787-551d67865578",
+        llm_config=LLMConfig(provider="anthropic"),
     )
-    assert result.returncode != 0
-    assert _resume_unavailable(result.stdout + result.stderr), (
-        f"the CLI no longer says what the detector matches: "
-        f"{(result.stdout + result.stderr)[:200]!r}"
-    )
+
+    assert (rc, output, session_id) == (0, "done", "new-session")
+    assert any(w["code"] == "resume_session_unavailable" for w in warnings)

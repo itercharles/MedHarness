@@ -199,3 +199,52 @@ def test_the_next_steps_say_git_init_only_outside_a_repository(tmp_path, monkeyp
     assert "git init && git add -A" in stderr[outside]
     assert "git init" not in stderr[inside]
     assert "Commit the scaffold" in stderr[inside]
+
+
+def test_the_states_agents_md_names_take_a_cr_from_new_to_completed(tmp_path, monkeypatch):
+    """Each `item transition` AGENTS.md tells the agent to run is a move the scaffolded lifecycle allows."""
+    import json
+    import re
+
+    from click.testing import CliRunner
+
+    from medharness.cli import main
+
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+    assert runner.invoke(main, ["init"]).exit_code == 0
+    states = re.findall(r"medharness item transition CR-NNN (\w+)", (tmp_path / "AGENTS.md").read_text())
+    assert states[-1] == "completed", states
+
+    created = runner.invoke(main, ["item", "create", "--type", "CR", "--data",
+                                   json.dumps({"title": "Export", "description": "Export a report."})])
+    assert created.exit_code == 0, created.stderr
+    cr = json.loads(created.stdout)["id"]
+    recorded = runner.invoke(main, ["item", "update", cr, "--data", json.dumps(
+        {"implementation_notes": "Add an exporter.", "affected_items": [], "affected_risk_items": []})])
+    assert recorded.exit_code == 0, recorded.stderr
+    for state in states:
+        moved = runner.invoke(main, ["item", "transition", cr, state])
+        assert moved.exit_code == 0, f"{state}: {moved.stderr}"
+
+
+def test_a_directory_name_with_quotes_and_backslashes_is_the_project_name(tmp_path, monkeypatch):
+    import json
+
+    import yaml
+    from click.testing import CliRunner
+
+    from medharness.cli import main
+
+    project = tmp_path / 'say "hi" \\ there'
+    project.mkdir()
+    monkeypatch.chdir(project)
+    runner = CliRunner()
+    init = runner.invoke(main, ["init"])
+    assert init.exit_code == 0, init.stderr
+    name = json.loads(init.stdout)["project_name"]
+
+    config = yaml.safe_load((project / "DHF" / "config" / "global.yaml").read_text())
+    assert config["project_name"] == name == 'Say "Hi" \\ There'
+    listed = runner.invoke(main, ["item", "list", "--brief"])
+    assert listed.exit_code == 0, listed.stderr

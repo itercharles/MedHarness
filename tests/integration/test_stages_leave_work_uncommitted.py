@@ -39,7 +39,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def _agent(repo: Path, untracked: str, committed: str):
-    def run(prompt, *, resume_session="", model=""):
+    def run(prompt, *, resume_session="", model="", cwd=None):
         if not (repo / committed).exists():
             for rel in (untracked, committed):
                 (repo / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -91,6 +91,6 @@ def test_a_run_that_commits_nothing_warns_nothing(repo: Path, monkeypatch) -> No
     from medharness.services import cr_generation, llm
 
     monkeypatch.setattr(llm, "_run_claude",
-                        lambda prompt, *, resume_session="", model="": (0, "done", "s"))
+                        lambda prompt, *, resume_session="", model="", cwd=None: (0, "done", "s"))
     result = cr_generation.generate_code("CR-001", repo / "DHF")
     assert not any("the agent committed" in w for w in result["warnings"])

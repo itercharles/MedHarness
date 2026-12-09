@@ -29,7 +29,7 @@ def build_module_map(items: list[dict], config: Any) -> list[dict]:
 
     Args:
         items: All DHF items with their field data.
-        config: ProjectConfig used to identify MODULE and SWDD doc types.
+        config: ProjectConfig whose `software_module` and `design_detail` types are MODULE and SWDD.
 
     Returns:
         Sorted list of dicts:
@@ -44,19 +44,16 @@ def build_module_map(items: list[dict], config: Any) -> list[dict]:
         ]
         Empty when MODULE or SWDD doc types are not configured.
     """
-    module_dt = config.get_doc_type("MODULE")
-    swdd_dt = config.get_doc_type("SWDD")
-    if not module_dt or not swdd_dt:
+    module_types = _codes(config, "software_module")
+    swdd_types = _codes(config, "design_detail")
+    if not module_types or not swdd_types:
         return []
 
-    module_prefix = module_dt.prefix
-    swdd_prefix = swdd_dt.prefix
-
-    module_items = {it["id"]: it for it in items if it["id"].startswith(module_prefix)}
+    module_items = {it["id"]: it for it in items if it.get("type") in module_types}
 
     by_module: dict[str, list[dict]] = {}
     for it in items:
-        if not it["id"].startswith(swdd_prefix):
+        if it.get("type") not in swdd_types:
             continue
         raw_module = it.get("module") or []
         if isinstance(raw_module, str):
@@ -167,13 +164,17 @@ def _as_list(value: Any) -> list:
     return [value] if value else []
 
 
+def _codes(config: Any, role: str) -> set[str]:
+    return {dt.code for dt in config.doc_types if dt.role == role}
+
+
 def _risks(items: list[dict], config: Any) -> list[dict]:
     """Every RISK with the RCMs that mitigate it; empty when either type is omitted."""
-    risk_dt = config.get_doc_type("RISK")
-    rcm_dt = config.get_doc_type("RCM")
-    if not risk_dt or not rcm_dt:
+    risk_types = _codes(config, "risk")
+    rcm_types = _codes(config, "risk_control")
+    if not risk_types or not rcm_types:
         return []
-    rcms = [it for it in items if it["id"].startswith(rcm_dt.prefix)]
+    rcms = [it for it in items if it.get("type") in rcm_types]
     return [
         {
             "id": risk["id"],
@@ -184,5 +185,5 @@ def _risks(items: list[dict], config: Any) -> list[dict]:
                 for rcm in rcms if risk["id"] in _as_list(rcm.get("mitigates"))
             ],
         }
-        for risk in items if risk["id"].startswith(risk_dt.prefix)
+        for risk in items if risk.get("type") in risk_types
     ]

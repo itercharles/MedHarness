@@ -56,13 +56,6 @@ def dhf():
         yield dhf_dir
 
 
-def _cli(dhf_root: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [sys.executable, "-m", "medharness", "--dhf", dhf_root] + list(args),
-        capture_output=True, text=True, cwd=REPO_ROOT,
-    )
-
-
 def _dhf(dhf_root: str, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "-m", "medharness", "--dhf", dhf_root] + list(args),
@@ -87,18 +80,7 @@ class TestScaffoldBaseline:
 
 
 class TestCRItemLifecycle:
-    """Walk a freshly-created CR through its lifecycle via the CLI.
-
-    The CR doc-type lifecycle defines transitions: null→new, new→design,
-    design→develop, develop→completed. However, 'design' and 'develop' are not
-    defined in the template's global_lifecycle.states, so execute_transition
-    skips them (lifecycle engine requires target state to be in global config).
-
-    We bypass this template gap by using medharness item update to set status='develop'
-    directly — this does not invoke the lifecycle engine, only the saver. The
-    develop→completed transition then works because 'completed' IS in global
-    lifecycle and the CR doc-type has [develop]→completed defined.
-    """
+    """A CR created through the CLI starts at `new`, and only `item transition` moves it."""
 
     @pytest.fixture(scope="class")
     def cr_id(self, dhf):

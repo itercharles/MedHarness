@@ -26,7 +26,7 @@ _CHECK_STRICTNESS = ("field_present", "field_not_empty", "field_written")
 
 
 def _stricter_default(old, new) -> bool:
-    if old is None:
+    if old is None or type(old) is not type(new):
         return True
     if isinstance(new, int) and not isinstance(new, bool):
         return new > old

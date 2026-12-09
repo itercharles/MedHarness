@@ -8,26 +8,19 @@ from medharness.services.context import build_module_map
 
 
 class _FakeDocType:
-    def __init__(self, code: str, prefix: str):
+    def __init__(self, code: str, role: str):
         self.code = code
-        self.prefix = prefix
+        self.role = role
 
 
 class _FakeConfig:
     def __init__(self, has_module: bool = True, has_swdd: bool = True):
-        self._has_module = has_module
-        self._has_swdd = has_swdd
-
-    def get_doc_type(self, code: str):
-        if code == "MODULE" and self._has_module:
-            return _FakeDocType("MODULE", "MODULE-")
-        if code == "SWDD" and self._has_swdd:
-            return _FakeDocType("SWDD", "SWDD-")
-        return None
+        self.doc_types = ([_FakeDocType("MODULE", "software_module")] if has_module else []) + (
+            [_FakeDocType("SWDD", "design_detail")] if has_swdd else [])
 
 
 def _items(*specs) -> list[dict]:
-    return list(specs)
+    return [{"type": spec["id"].rsplit("-", 1)[0], **spec} for spec in specs]
 
 
 def test_returns_empty_when_no_module_doc_type() -> None:

@@ -33,7 +33,6 @@ class StubDHFAdapter:
     def __init__(self) -> None:
         self._items: Dict[str, dict] = {}
         self._documents: Dict[str, str] = {}
-        self._test_results: Dict[str, dict] = {}
         self._item_types: list[dict] = _default_item_types()
         # The shipped defaults, as the real store would load them.
         from dhfkit.models.config import ProjectConfig
@@ -98,35 +97,6 @@ class StubDHFAdapter:
         return {"valid": True, "errors": []}
 
     # ------------------------------------------------------------------
-    # Test results
-
-    def get_test_result(self, tc_id: str) -> Optional[dict]:
-        return self._test_results.get(tc_id)
-
-    def get_all_test_results(self, status_filter: Optional[str] = None) -> Dict[str, dict]:
-        if status_filter:
-            return {k: v for k, v in self._test_results.items() if v.get("testing_status") == status_filter}
-        return dict(self._test_results)
-
-    def get_test_result_items(self) -> List[dict]:
-        return list(self._test_results.values())
-
-    def import_results_from_file(self, xml_path, tester: str = "", run_id: str = "",
-                                  run_url: str = "", commit_sha: str = "") -> dict:
-        return {"recorded": [], "skipped": 0}
-
-    def record_test_result(self, tc_id: str, testing_status: str, tester: str = "",
-                            run_id: str = "", run_url: str = "", commit_sha: str = "",
-                            notes: str = "", links: Optional[List[str]] = None,
-                            title: str = "", reviewer: str = "", review_date: str = "",
-                            review_status: str = "") -> None:
-        self._test_results[tc_id] = {"id": tc_id, "testing_status": testing_status}
-
-    def pull_results_from_artifacts(self, run_id: str = "", commit_sha: str = "",
-                                     provider: str = "github") -> dict:
-        return {"recorded": [], "skipped": 0, "run_id": "", "run_url": ""}
-
-    # ------------------------------------------------------------------
     # Documents
 
     def get_document(self, doc_id: str) -> Optional[str]:
@@ -144,25 +114,19 @@ class StubDHFAdapter:
         return output
 
     # ------------------------------------------------------------------
-    # Compliance runs (no-op)
+    # Document types
 
     def get_available_doc_types(self) -> List[str]:
         return ["SYS", "CRS", "SRS", "SWDD"]
-
-    def generate_doc(self, doc_type_code: str) -> dict:
-        return {"doc_type": doc_type_code, "output_path": f"/tmp/{doc_type_code}.md", "version": "1.0"}
-
-    def export_pdf(self, doc_type_code: str) -> dict:
-        return {"doc_type": doc_type_code, "pdf_path": f"/tmp/{doc_type_code}.pdf"}
 
     # ------------------------------------------------------------------
     # Internal
 
     def _next_id(self, type_prefix: str) -> str:
         n = 1
-        while f"{type_prefix}-{n:03d}" in self._items:
+        while f"{type_prefix}{n:03d}" in self._items:
             n += 1
-        return f"{type_prefix}-{n:03d}"
+        return f"{type_prefix}{n:03d}"
 
 
 def _add_all_linked_ids(item: dict) -> None:

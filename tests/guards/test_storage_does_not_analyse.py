@@ -23,11 +23,22 @@ ROOT = Path(__file__).resolve().parents[2]
 DHFKIT = ROOT / "dhfkit"
 
 #: Names that mean analysis over the item set rather than storage of one item.
-#: Matched on word boundaries: "cycle" as a substring also hits "lifecycle",
-#: which is the state machine of a single item and squarely storage.
-ANALYSIS = ("coverage", "orphan", "cycles", "link_cycle", "risk_chain",
-            "affected_risk", "module_map", "required_traceability",
-            "traceability_report", "check_traceability")
+#: Matched as whole words of a snake_case name, a trailing "s" allowed: `find_cycle`
+#: and `has_cycles` hit, `lifecycle` (one item's state machine, squarely storage) does not.
+ANALYSIS = ("coverage", "orphan", "cycle", "risk_chain", "affected_risk", "module_map",
+            "required_traceability", "traceability_report", "check_traceability")
+
+
+def _analysis_term(name: str) -> str | None:
+    words = name.lower().strip("_").split("_")
+    for term in ANALYSIS:
+        want = term.split("_")
+        for i in range(len(words) - len(want) + 1):
+            got = words[i:i + len(want)]
+            if got[:-1] == want[:-1] and got[-1] in (want[-1], want[-1] + "s"):
+                return term
+    return None
+
 
 #: `find_dangling_links` is referential integrity: does this link name something
 #: that exists. A store answers that, and a Jira link cannot dangle at all.
@@ -52,13 +63,21 @@ def test_the_scan_found_functions() -> None:
     assert len(FUNCTIONS) > 50, f"only {len(FUNCTIONS)} — the scan is broken"
 
 
+@pytest.mark.parametrize("name,term", [
+    ("find_cycle", "cycle"), ("has_cycles", "cycle"), ("_detect_link_cycle", "cycle"),
+    ("coverage_gaps", "coverage"), ("list_orphans", "orphan"), ("walk_risk_chain", "risk_chain"),
+    ("lifecycle_states", None), ("execute_transition", None), ("recover_age", None),
+])
+def test_the_matcher_reads_whole_words(name: str, term: str | None) -> None:
+    assert _analysis_term(name) == term
+
+
 def test_no_analysis_function_lives_in_storage() -> None:
     offenders = []
     for where, name in FUNCTIONS:
         if name in ALLOWED:
             continue
-        lowered = name.lower()
-        hit = next((a for a in ANALYSIS if a in lowered and "lifecycle" not in lowered), None)
+        hit = _analysis_term(name)
         if hit:
             offenders.append(f"{where}::{name} ({hit!r})")
     assert not offenders, (
@@ -104,9 +123,7 @@ class TestTheStoreHasNoAnalysisMethod:
         store = (ROOT / "dhfkit" / "local_adapter.py").read_text(encoding="utf-8")
         for node in ast.walk(ast.parse(store)):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                lowered = node.name.lower()
-                hit = next((a for a in ANALYSIS
-                            if a in lowered and "lifecycle" not in lowered), None)
+                hit = _analysis_term(node.name)
                 assert hit is None, (
                     f"the store defines {node.name!r} — analysis belongs to medharness"
                 )

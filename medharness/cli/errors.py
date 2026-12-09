@@ -1,14 +1,10 @@
 """Turn a DHF data fault into a message instead of a traceback.
 
-A hand-edited item with a mistyped field is the likeliest mistake a DHF user
-makes, and it used to reach the terminal as a `ValidationError` traceback out
-of most commands — `verify dhf` included, whose whole purpose
-is reporting exactly that kind of problem.
+A hand-edited item with a mistyped field is the likeliest mistake a DHF user makes, and
+every command, `verify dhf` included, must report it rather than crash.
 
-The gates keep their documented shape: exit 1 with nothing on stdout, which
-`docs/interface.md` defines as "the gate never ran". That is true here — the
-input could not be read — and it is what the commands already did, minus the
-traceback.
+A DHF that cannot be read exits 1 with nothing on stdout, which `docs/interface.md`
+defines as "the gate never ran".
 """
 
 from __future__ import annotations

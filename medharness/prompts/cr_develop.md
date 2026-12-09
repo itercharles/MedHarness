@@ -82,8 +82,9 @@ this run to commit.
 
 5. **Reconcile implementation against the plan and DHF items.**
 
-   Run `git diff $(git merge-base {{since_ref}} HEAD)` scoped to the source roots listed in `AGENTS.md`/`CLAUDE.md`
-   to see every file changed.
+   Run `git diff $(git merge-base {{since_ref}} HEAD)` and `git ls-files --others --exclude-standard`, scoped to
+   the source roots listed in `AGENTS.md`/`CLAUDE.md`, to see every file changed: the first does not show a
+   new file git does not track yet.
    Then check:
 
    a. **Code vs implementation plan** — if the implementation deviated from

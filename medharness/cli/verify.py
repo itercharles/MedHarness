@@ -18,7 +18,7 @@ def register(main):
     @verify.command("dhf")
     @click.option("--strict", is_flag=True, default=False,
                   help="Fail on what is otherwise only a warning: an item with no downstream "
-                       "coverage, placeholder title or content, and a completed CR that lacks "
+                       "coverage, placeholder text in a text field, and a completed CR that lacks "
                        "a field its type requires of one.")
     @click.pass_context
     def verify_dhf(ctx: click.Context, strict: bool) -> None:
@@ -28,7 +28,7 @@ def register(main):
         links (a link whose target ID does not exist), and links to a type the
         field does not accept.
 
-        Advisory by default: coverage gaps, title or content that is still a
+        Advisory by default: coverage gaps, a text field that is still a
         placeholder (TBD, the starter items' "Replace with your own"), and a
         completed CR that lacks a field its type requires of one — pass
         --strict to enforce.

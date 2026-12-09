@@ -102,9 +102,10 @@ point in the `dhfkit.adapters` group, named for its `type`; it is called with
 in-memory adapter that runs the same commands.
 
 What depends on items being files in Git, and so refuses another adapter with a
-message naming the store: `verify impact`, `build plan` and `build code`, which
-read the branch's diff. Everything else — `item`, `verify dhf|tests|soup|completion`,
-`build soup`, `build release` — runs on any adapter.
+message naming the store: `verify impact`, `verify approval`, `item approve`,
+`build approvals`, `build plan` and `build code`, which read the branch's diff or the
+approval log beside the items. Everything else — the other `item` commands,
+`verify dhf|tests|soup`, `build soup`, `build release` — runs on any adapter.
 
 ## Defaults and overrides
 
@@ -112,7 +113,8 @@ read the branch's diff. Everything else — `item`, `verify dhf|tests|soup|compl
 DHF reads: the 13 doc types, the lifecycle, the traceability rules, the
 specification templates. `ProjectConfig.load` merges them with the project's own
 config — each `global.yaml` key replaces the default key, a `doc_types/` file
-replaces the default type of its `code`, `omit_doc_types` drops one — and the
+replaces the default type of its `code`, `omit_doc_types` drops one with its
+specification — and the
 document generator looks for a template in the project, then the package.
 
 So a project holds only what it changes, and a new version's defaults reach it

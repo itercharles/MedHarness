@@ -13,8 +13,8 @@ from dhfkit.tests.fixtures import create_test_dhf, populate_test_dhf_direct
 
 
 @pytest.fixture
-def populated_dhf():
+def populated_dhf(tmp_path):
     """Populated test DHF directory as Path. Used by all CLI tests via --dhf."""
-    root = create_test_dhf()
+    root = create_test_dhf(tmp_path)
     populate_test_dhf_direct(root)
     return root

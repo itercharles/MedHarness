@@ -13,6 +13,7 @@ No prompts — everything is derived from the current directory.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from importlib.metadata import PackageNotFoundError, version as pkg_version
@@ -75,7 +76,9 @@ def replace_placeholders(project_dir: Path, project_name: str) -> None:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue  # unreadable is not ours to rewrite
-        replaced = text.replace("{{project_name}}", project_name).replace("{{medharness_version}}", medharness_version)
+        # A double-quoted YAML scalar takes JSON's string escaping, so a quote in the name stays inside it.
+        replaced = (text.replace('"{{project_name}}"', json.dumps(project_name, ensure_ascii=False))
+                    .replace("{{project_name}}", project_name).replace("{{medharness_version}}", medharness_version))
         if replaced != text:
             path.write_text(replaced, encoding="utf-8")
 
@@ -97,7 +100,8 @@ A change to what the product does is not finished until its DHF is.
 - **Name it:** work on a branch `develop/CR-NNN` and start the pull request title with `CR-NNN:`.
 - **Design it:** run `medharness build plan --cr CR-NNN --prompt` and do what it says. Then show the user
   the design and wait for their approval before any code is written.
-- **Build it:** run `medharness build code --cr CR-NNN --prompt` and do what it says.
+- **Build it:** once the design is approved, `medharness item transition CR-NNN develop`; then run
+  `medharness build code --cr CR-NNN --prompt` and do what it says.
 - **Check it**, and fix what they report:
   - `medharness verify dhf`
   - `medharness verify impact --cr CR-NNN --code-path src/`

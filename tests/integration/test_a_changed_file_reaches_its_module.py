@@ -182,3 +182,32 @@ def test_a_project_can_take_the_exemptions_away(repo: Path) -> None:
     result, answer = _impact(repo)
     assert result.exit_code == 1
     assert answer["errors"][0].startswith("README.md: ") and "belongs to no module" in answer["errors"][0]
+
+
+@pytest.mark.dhf_links("SRS-010")
+def test_a_module_owns_its_files_when_the_project_sits_below_the_top_of_the_repository(tmp_path: Path) -> None:
+    project = tmp_path / "product"
+    project.mkdir()
+    scaffold_dhf(project)
+    replace_placeholders(project, "Reach")
+    keep_the_starter_text(project / "DHF")
+    _edit(project, "MODULE-001.yaml", paths=["src/"])
+    (project / "src").mkdir()
+    (project / "src" / "dose.py").write_text("DOSE = 1\n")
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "config", "user.email", "t@example.com")
+    _git(tmp_path, "config", "user.name", "t")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "base")
+    _git(tmp_path, "checkout", "-q", "-b", "feat")
+    (project / "src" / "dose.py").write_text("DOSE = 2\n")
+    (project / "src" / "export.py").write_text("EXPORT = 1\n")
+    _review(project, [])
+
+    _, answer = _impact(project)
+    assert sorted({e.split(": ")[0] for e in answer["errors"]}) == ["src/dose.py", "src/export.py"], answer["errors"]
+    assert all("changed in MODULE-001" in e for e in answer["errors"]), answer["errors"]
+
+    _review(project, ["SWDD-001", "SRS-001"])
+    result, answer = _impact(project)
+    assert result.exit_code == 0 and answer["passed"] is True, answer["errors"]

@@ -169,7 +169,7 @@ class TestImpactAnalysisShape:
     def _fields(self, record) -> list[str]:
         from medharness.services.design_validation import impact_analysis_shape_errors
 
-        return [e["field"] for e in impact_analysis_shape_errors("CR-001", record)]
+        return [e["field"] for e in impact_analysis_shape_errors("CR-001", record, "DHF")]
 
     def test_a_complete_record_is_clean(self):
         assert self._fields(self._record()) == []
@@ -233,4 +233,4 @@ class TestImpactAnalysisShape:
     def _issues(self, record) -> list[str]:
         from medharness.services.design_validation import impact_analysis_shape_errors
 
-        return [e["issue"] for e in impact_analysis_shape_errors("CR-001", record)]
+        return [e["issue"] for e in impact_analysis_shape_errors("CR-001", record, "DHF")]

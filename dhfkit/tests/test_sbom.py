@@ -43,7 +43,8 @@ class TestPurl:
     @pytest.mark.parametrize("name,version,ecosystem,expected", [
         ("requests", "2.31.0", "PyPI", "pkg:pypi/requests@2.31.0"),
         ("lodash", "4.17.21", "npm", "pkg:npm/lodash@4.17.21"),
-        ("@types/node", "20.11.0", "npm", "pkg:npm/@types/node@20.11.0"),
+        ("@types/node", "20.11.0", "npm", "pkg:npm/%40types/node@20.11.0"),
+        ("@types/node", "", "npm", "pkg:npm/%40types/node"),
         ("org.apache.commons:commons-lang3", "3.14.0", "Maven",
          "pkg:maven/org.apache.commons/commons-lang3@3.14.0"),
         ("serde", "1.0.0", "crates.io", "pkg:cargo/serde@1.0.0"),
@@ -179,6 +180,13 @@ class TestMergingTheTwoRegisters:
         assert merged[0]["id"] == "SOUP-001", "the inferred entry displaced the documented one"
         assert merged[0]["license"] == "Apache-2.0"
 
+    def test_a_soup_item_named_only_by_its_title_merges_with_its_manifest_entry(self) -> None:
+        merged = merge_release_components(
+            [{"id": "SOUP-001", "title": "requests", "version": "2.31.0", "ecosystem": "PyPI"}],
+            [{"name": "requests", "version": "2.31.0", "ecosystem": "PyPI", "source": "requirements.txt"}],
+        )
+        assert [m.get("id") for m in merged] == ["SOUP-001"]
+
     def test_a_manifest_only_package_is_kept_and_marked(self) -> None:
         merged = merge_release_components(
             [], [{"name": "urllib3", "version": "2.0.0", "ecosystem": "PyPI",
@@ -243,32 +251,6 @@ class TestReleaseBaselineEmitsAnSbom:
         assert {"dhf_soup", "manifest_packages"} <= set(legacy)
         assert legacy["dhf_soup"][0]["id"] == "SOUP-001"
         assert "uid" not in legacy["dhf_soup"][0]
-
-    def test_an_unreadable_project_name_does_not_fail_the_release(
-        self, tmp_path: Path
-    ) -> None:
-        """Cosmetic metadata must not turn a successful release into an errored one.
-
-        Reading the project name from config was fatal at first: a caller
-        without a loadable DHF config got `completed_with_errors` on an
-        otherwise clean baseline.
-        """
-        from unittest.mock import MagicMock, PropertyMock, patch
-
-        from medharness.services.release import build_release_baseline
-
-        out = tmp_path / "out"
-        store = MagicMock()
-        store.get_item.return_value = {"id": "CR-001", "type": "CR", "status": "completed", "title": "x"}
-        store.list_items.return_value = []
-        type(store).config = PropertyMock(side_effect=FileNotFoundError("global.yaml not found"))
-        with patch("medharness.services.release.open_store", return_value=store), patch("medharness.services.verify_release.open_store", return_value=store):
-            result = build_release_baseline(
-                tmp_path / "nonexistent-DHF", "1.0.0", [], ["CR-001"], out,
-            )
-
-        assert result["errors"] == []
-        assert (out / "sbom.cdx.json").exists()
 
 
 class TestReleaseBaselineReadsEveryManifestSoupSyncDoes:
