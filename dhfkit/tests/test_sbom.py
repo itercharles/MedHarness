@@ -48,7 +48,9 @@ class TestPurl:
         ("org.apache.commons:commons-lang3", "3.14.0", "Maven",
          "pkg:maven/org.apache.commons/commons-lang3@3.14.0"),
         ("serde", "1.0.0", "crates.io", "pkg:cargo/serde@1.0.0"),
-        ("github.com/pkg/errors", "0.9.1", "Go", "pkg:golang/github.com%2Fpkg%2Ferrors@0.9.1"),
+        ("github.com/pkg/errors", "0.9.1", "Go", "pkg:golang/github.com/pkg/errors@0.9.1"),
+        ("github.com/jackc/pgx/v5", "5.5.0", "Go", "pkg:golang/github.com/jackc/pgx/v5@5.5.0"),
+        ("errors", "1.0.0", "Go", "pkg:golang/errors@1.0.0"),
     ])
     def test_known_ecosystems(self, name, version, ecosystem, expected) -> None:
         assert purl_for(name, version, ecosystem) == expected
