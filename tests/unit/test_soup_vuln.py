@@ -49,6 +49,14 @@ def _osv(mock_open, response: dict) -> None:
     mock_open.return_value.read.return_value = json.dumps(response).encode()
 
 
+def _answer(response: dict) -> MagicMock:
+    resp = MagicMock()
+    resp.__enter__ = lambda s: s
+    resp.__exit__ = MagicMock(return_value=False)
+    resp.read.return_value = json.dumps(response).encode()
+    return resp
+
+
 # osv.dev's querybatch returns only id + modified — summary and severity come
 # from the per-vulnerability endpoint, so batch fixtures must not invent them.
 _VULN = {"id": "GHSA-x84v-xcm2-53pg", "modified": "2024-01-01T00:00:00Z"}
@@ -259,7 +267,7 @@ class TestTheOsvCalls:
 
         with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("down")), \
                 pytest.raises(OSError):
-            osv_querybatch([])
+            osv_querybatch([{"version": "1"}])
 
     def test_a_failed_detail_lookup_is_an_empty_record(self) -> None:
         import urllib.error
@@ -398,6 +406,57 @@ class TestVerifySoupCLI:
         assert payload["errors"] == [f"SOUP-001: requests@2.6.0 has {_VULN['id']} — "
                                      f"https://osv.dev/vulnerability/{_VULN['id']}"]
 
+    @pytest.mark.dhf_links("SRS-051")
+    @pytest.mark.dhf_testing("T6")
+    def test_a_vulnerability_on_a_later_page_fails(self, tmp_path: Path) -> None:
+        import urllib.error
+
+        dhf = _make_dhf(tmp_path)
+        _write_soup(dhf, "SOUP-001", "requests", "2.6.0", ecosystem="PyPI")
+        _write_soup(dhf, "SOUP-002", "flask", "2.0.0", ecosystem="PyPI")
+        asked = []
+
+        def _osv_pages(req, timeout=None):
+            if not hasattr(req, "data"):
+                raise urllib.error.URLError("no detail lookups here")
+            queries = json.loads(req.data)["queries"]
+            asked.append(queries)
+            if any("page_token" in q for q in queries):
+                results = [{"vulns": [_VULN]}]
+            else:
+                results = [{"next_page_token": "page-2"}, {"vulns": []}]
+            return _answer({"results": results})
+
+        with patch("urllib.request.urlopen", side_effect=_osv_pages):
+            r = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+        assert r.exit_code == 1, r.output
+        payload = json.loads(r.stdout.splitlines()[0])
+        assert payload["passed"] is False
+        assert payload["errors"] == [f"SOUP-001: requests@2.6.0 has {_VULN['id']} — "
+                                     f"https://osv.dev/vulnerability/{_VULN['id']}"]
+        assert asked[1] == [{"package": {"name": "requests", "ecosystem": "PyPI"},
+                             "version": "2.6.0", "page_token": "page-2"}]
+
+    @pytest.mark.dhf_links("SRS-054")
+    @pytest.mark.dhf_testing("T3")
+    def test_more_than_a_thousand_packages_go_in_batches_of_a_thousand(self, tmp_path: Path) -> None:
+        dhf = _make_dhf(tmp_path)
+        for i in range(1001):
+            _write_soup(dhf, f"SOUP-{i + 1:04d}", f"pkg{i}", "1.0.0", ecosystem="PyPI")
+        sizes = []
+
+        def _osv_batch(req, timeout=None):
+            queries = json.loads(req.data)["queries"]
+            sizes.append(len(queries))
+            return _answer({"results": [{} for _ in queries]})
+
+        with patch("urllib.request.urlopen", side_effect=_osv_batch):
+            r = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+        assert r.exit_code == 0, r.output
+        payload = json.loads(r.stdout.splitlines()[0])
+        assert payload["summary"].startswith("1001 SOUP item(s), 1001 checked.")
+        assert sizes == [1000, 1]
+
     @pytest.mark.dhf_links("SRS-052")
     @pytest.mark.dhf_testing("T1", "T2")
     def test_a_rate_limit_is_an_outage_not_a_refusal(self, tmp_path: Path) -> None:
@@ -431,6 +490,24 @@ class TestVerifySoupCLI:
         assert failed.exit_code == 1, failed.output
         assert json.loads(failed.stdout.splitlines()[0])["errors"][0].startswith("osv: osv.dev unreachable: ")
         assert tolerated.exit_code == 0, tolerated.output
+
+    @pytest.mark.dhf_links("SRS-052")
+    @pytest.mark.dhf_testing("T1", "T2")
+    def test_an_answer_missing_results_is_an_outage_not_clean(self, tmp_path: Path) -> None:
+        dhf = _make_dhf(tmp_path)
+        _write_soup(dhf, "SOUP-001", "requests", "2.6.0", ecosystem="PyPI")
+        _write_soup(dhf, "SOUP-002", "flask", "2.0.0", ecosystem="PyPI")
+        short = {"results": [{"vulns": []}]}
+        with patch("urllib.request.urlopen", side_effect=lambda *a, **k: _answer(short)):
+            failed = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+            tolerated = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup", "--on-unreachable", "warn"])
+        assert failed.exit_code == 1, failed.output
+        errors = json.loads(failed.stdout.splitlines()[0])["errors"]
+        assert errors[0].startswith("osv: osv.dev unreachable: no readable answer from osv.dev: 2 queries, 1 results")
+        assert tolerated.exit_code == 0, tolerated.output
+        answer = json.loads(tolerated.stdout.splitlines()[0])
+        assert "No unresolved vulnerabilities" not in answer["summary"]
+        assert any("osv.dev unreachable" in w for w in answer["warnings"])
 
     @pytest.mark.dhf_links("SRS-052")
     @pytest.mark.dhf_testing("T2")

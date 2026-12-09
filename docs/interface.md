@@ -13,6 +13,7 @@ MedHarness does not scaffold a CI workflow — a pipeline carries your runner la
 
 - **The answer is on stdout, as JSON.** stderr carries readable lines for a person. **stderr is not a contract**: its wording changes freely, so never parse it.
 - **`--dhf PATH` goes before the command** (`medharness --dhf DHF verify dhf`) and defaults to `DHF`. `init` takes none: it always scaffolds `./DHF`, and refuses `--dhf`.
+- **The project is the DHF's parent folder.** Module `paths`, `--code-path`, `docs/reviews/` and the paths commands print are relative to it, and an agent `build plan` or `build code` starts runs in it. It may sit below the top of the Git repository (`repo/product/DHF`); changes outside it are not part of the project.
 - **Commands run locally, as well as in CI.** Nothing commits or pushes, with one exception: `build plan` and `build code` take `--pr N` in CI, which revises from that pull request's reviews and then commits and pushes to its branch. `build release` writes its artifacts to `--out-dir` and records the REL item in the DHF only with `--write`.
 - **`--prompt`** on `build plan` and `build code` prints Markdown, not JSON: the stage's steps and the CR's DHF context, for an agent that is already running. It starts no model and changes nothing.
 
@@ -104,7 +105,7 @@ Every error and warning, of every command, reads `<subject>: <sentence>`. The su
 | `conditional` | Some findings always fail; others only under `--strict` (or, for `verify soup`, `--on-unreachable`) |
 
 - `verify dhf` — schema errors, required-link failures, dangling links, links to a type the field does not accept and a `status` that is no state of the item's type always fail. Coverage gaps, a text field that is still a placeholder (`placeholder_patterns` in `global.yaml`), and a completed CR that lacks a field its type requires of one warn unless `--strict`. `build release` runs it strict, so the starter DHF cannot ship.
-- `verify tests` — uncovered requirements and uncovered declared test points always fail. A missing `verification_method`, a test that links an ID the DHF does not hold, and a test that claims a test point its requirement does not declare warn unless `--strict`.
+- `verify tests` — uncovered requirements, uncovered declared test points, and a failing test linked to a requirement verified only by Inspection, Analysis or Demonstration always fail. A missing `verification_method`, a test that links an ID the DHF does not hold, and a test that claims a test point its requirement does not declare warn unless `--strict`.
 - `verify soup` — known vulnerabilities always fail, and so does an unreachable osv.dev unless `--on-unreachable warn`. Drift from the manifests warns unless `--strict`.
 
 A link whose target does not exist (a typo, a deleted item) always fails; an item with no downstream child yet is normal mid-project and fails only under `--strict`.

@@ -1,6 +1,6 @@
 # ADR-004: Signed Approval of Released Documents
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-10-23
 
 ## Context

@@ -9,6 +9,17 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.10] — 2026-12-09
+
+### Fixed
+- **`verify soup` reads every page osv.dev returns and sends at most 1000 queries per batch.** A vulnerability on a later page, or a package past the thousandth, went unchecked and the gate passed. An answer with the wrong number of results is an outage that `--on-unreachable` decides, never clean (SRS-051, SRS-052, SRS-054).
+- **A failing test fails the requirement it links, whatever method that requirement declares.** One verified by Inspection, Analysis or Demonstration with a failing linked test went unjudged; it now fails `verify tests` and `verify tests --cr`, naming the test (SRS-027 T4, T5; SRS-006).
+- **Go purls follow the purl spec:** `pkg:golang/github.com/pkg/errors`, not the module path encoded as one name.
+
+### Documentation
+- The project is the DHF's parent folder, which may sit below the top of the Git repository; the paths commands use and print are relative to it.
+- ADR-004 (signed approvals) is accepted.
+
 ## [0.99.9] — 2026-12-09
 
 A review of the whole repository: defect fixes only, no new features.

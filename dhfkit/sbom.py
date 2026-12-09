@@ -82,13 +82,18 @@ def purl_for(name: str, version: str, ecosystem: str) -> str | None:
     namespace = ""
     bare = name.strip()
     separator = _NAMESPACE_SEPARATORS.get(purl_type)
-    if separator and separator in bare:
+    if purl_type == "golang":
+        # The purl spec: a Go module's namespace is its path up to the last '/', and the
+        # namespace keeps its '/' between segments.
+        namespace, _, bare = bare.rpartition("/")
+    elif separator and separator in bare:
         if purl_type == "npm" and not bare.startswith("@"):
             pass  # a '/' without a leading '@' is not an npm scope
         else:
             namespace, _, bare = bare.partition(separator)
 
-    path = f"{_quote(namespace)}/{_quote(bare)}" if namespace else _quote(bare)
+    namespace = "/".join(_quote(segment) for segment in namespace.split("/")) if namespace else ""
+    path = f"{namespace}/{_quote(bare)}" if namespace else _quote(bare)
     return f"pkg:{purl_type}/{path}@{_quote(version)}" if version else f"pkg:{purl_type}/{path}"
 
 

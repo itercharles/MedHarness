@@ -126,6 +126,29 @@ def inspection_is_not_counted_as_covered(root: Path) -> None:
     check(result["summary"].startswith("2/2 "), f"the Inspection requirement is counted: {result['summary']!r}")
 
 
+
+def failing_test_fails_an_inspected_requirement(root: Path) -> None:
+    edit(root, "SRS-001", verification_method=["Inspection"])
+    edit(root, "SYS-001", verification_method=["Analysis"])
+    answer = _tests(root, ("test_crs", "CRS-001", "passed"), ("test_sys", "SYS-001", "passed"),
+                    ("test_srs", "SRS-001", "failed"))
+    _fails(answer, "SRS-001: verified by Inspection, but its linked test 'test_srs' fails")
+    warnings = answer[1]["warnings"]
+    check(not any(w.startswith("SRS-001:") for w in warnings), f"SRS-001 is also a warning: {warnings}")
+    check(answer[1]["errors"] == ["SRS-001: verified by Inspection, but its linked test 'test_srs' fails"],
+          f"the passing Analysis requirement adds an error: {answer[1]['errors']}")
+
+
+def failing_test_fails_an_inspected_item_the_cr_changed(root: Path) -> None:
+    edit(root, "SRS-001", verification_method=["Inspection"])
+    edit(root, "SYS-001", verification_method=["Inspection"])
+    edit(root, "CR-001", status="develop", affected_items=["SRS-001"], affected_risk_items=[],
+         implementation_notes="Scale the dose by the calibration factor.")
+    results = junit(root / "results" / "case.xml", ("test_srs", "SRS-001", "failed"), ("test_sys", "SYS-001", "failed"))
+    code, result, _ = invoke(root, "verify", "tests", "--cr", "CR-001", "--junit", str(results))
+    check(code == 1 and result["errors"] == ["SRS-001: verified by Inspection, but its linked test 'test_srs' fails"],
+          f"exited {code}; errors: {result['errors']}")
+
 # --- SRS-028: a link to an item the DHF does not have --------------------------------------------
 
 def unknown_link_warns(root: Path) -> None:
@@ -184,6 +207,10 @@ CASES = [
          test_and_inspection_still_need_a_test, tools=()),
     Case("inspection_is_not_counted_as_covered", "SRS-027", ("T3",), verified_starter,
          inspection_is_not_counted_as_covered, tools=()),
+    Case("failing_test_fails_an_inspected_requirement", "SRS-027", ("T4",), verified_starter,
+         failing_test_fails_an_inspected_requirement, tools=()),
+    Case("failing_test_fails_an_inspected_item_the_cr_changed", "SRS-027", ("T5",), verified_starter,
+         failing_test_fails_an_inspected_item_the_cr_changed, tools=()),
     Case("unknown_link_warns", "SRS-028", ("T1",), verified_starter, unknown_link_warns, tools=()),
     Case("unknown_link_fails_under_strict", "SRS-028", ("T2",), verified_starter, unknown_link_fails_under_strict, tools=()),
     Case("undeclared_point_warns", "SRS-028", ("T3",), verified_starter, undeclared_point_warns, tools=()),
