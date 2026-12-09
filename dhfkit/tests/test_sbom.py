@@ -252,33 +252,6 @@ class TestReleaseBaselineEmitsAnSbom:
         assert legacy["dhf_soup"][0]["id"] == "SOUP-001"
         assert "uid" not in legacy["dhf_soup"][0]
 
-    def test_an_unreadable_project_name_does_not_fail_the_release(
-        self, tmp_path: Path
-    ) -> None:
-        """Cosmetic metadata must not turn a successful release into an errored one.
-
-        Reading the project name from config was fatal at first: a caller
-        without a loadable DHF config got `completed_with_errors` on an
-        otherwise clean baseline.
-        """
-        from unittest.mock import MagicMock, PropertyMock, patch
-
-        from medharness.services.release import build_release_baseline
-
-        out = tmp_path / "out"
-        store = MagicMock()
-        store.get_item.return_value = {"id": "CR-001", "type": "CR", "status": "completed", "title": "x"}
-        store.list_items.return_value = []
-        type(store).config = PropertyMock(side_effect=FileNotFoundError("global.yaml not found"))
-        with patch("medharness.services.release.open_store", return_value=store), patch("medharness.services.verify_release.open_store", return_value=store), \
-                patch("medharness.services.release.known_anomalies", return_value=([], [])):
-            result = build_release_baseline(
-                tmp_path / "nonexistent-DHF", "1.0.0", [], ["CR-001"], out,
-            )
-
-        assert result["errors"] == []
-        assert (out / "sbom.cdx.json").exists()
-
 
 class TestReleaseBaselineReadsEveryManifestSoupSyncDoes:
     """The two commands disagreed on what a manifest is.

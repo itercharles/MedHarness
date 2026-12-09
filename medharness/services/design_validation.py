@@ -614,14 +614,16 @@ def check_near_duplicates(dhf_path: Path, changed_items: dict[str, list[str]]) -
     from medharness.services.impact import NEAR_DUPLICATE_RATIO, closest_same_type
 
     try:
-        items = open_store(dhf_path).list_items()
+        store = open_store(dhf_path)
+        items = store.list_items()
     except Exception:
         return []
+    change_types = {dt.code for dt in store.config.doc_types if dt.role == "change_request"}
     by_id = {it["id"]: it for it in items}
     created = set(changed_items.get("created", []))
     warnings = []
     for uid in sorted(created):
-        if uid not in by_id or by_id[uid].get("type") == "CR":
+        if uid not in by_id or by_id[uid].get("type") in change_types:
             continue
         closest = closest_same_type(by_id[uid], items, created)
         if closest and closest[1] >= NEAR_DUPLICATE_RATIO:

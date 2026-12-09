@@ -13,7 +13,7 @@ An override **replaces** the default it names, never merges into it. Start from 
 | A setting, such as which links are required | Write that key in `DHF/config/global.yaml`. Your value is the whole value |
 | The fields or lifecycle of an item type | Add `DHF/config/doc_types/srs.yaml` with `code: SRS` |
 | An item type of your own | Add a file there with a new `code` |
-| An item type you do not use | List it in `omit_doc_types` in `global.yaml` |
+| An item type you do not use | List it in `omit_doc_types` in `global.yaml`; its entry in `document_specifications` goes with it |
 | A specification template | Add a file of the same name in `DHF/documents/specs/` |
 
 An overridden type stops following the package's changes to it, so override only what you change.

@@ -140,7 +140,7 @@ class ProjectConfig(BaseModel):
         its top-level keys replaces the default key. A file in ``doc_types/``
         replaces the default doc type with the same ``code``, or adds a type;
         ``omit_doc_types`` in ``global.yaml`` drops defaults the project does
-        not use.
+        not use, along with their ``document_specifications``.
         """
         from dhfkit.paths import DEFAULT_CONFIG_DIR
 
@@ -158,6 +158,9 @@ class ProjectConfig(BaseModel):
                     data = _read_mapping(f)
                     by_code[data.get("code") or f.stem.upper()] = data
         doc_types = [data for code, data in by_code.items() if code not in omitted]
+        if isinstance(global_data.get("document_specifications"), dict):
+            global_data["document_specifications"] = {
+                code: spec for code, spec in global_data["document_specifications"].items() if code not in omitted}
 
         try:
             return cls(**global_data, doc_types=doc_types)
