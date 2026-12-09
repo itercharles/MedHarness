@@ -66,7 +66,7 @@ def compute_diff(
     try:
         base = _branch_point(repo_root, since_ref)
         result = subprocess.run(
-            ["git", *_PLAIN_PATHS, "diff", base, "--", *paths],
+            ["git", *_PLAIN_PATHS, "diff", "--relative", base, "--", *paths],
             capture_output=True,
             text=True,
             cwd=str(repo_root),
