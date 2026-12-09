@@ -52,8 +52,11 @@ def _parse_accepted_vulns(item: dict, soup_id: str) -> tuple[dict[str, str], lis
 _VULN_DETAIL_BUDGET = 25
 
 
-def osv_querybatch(queries: list[dict]) -> list[dict]:
-    """osv.dev's querybatch results, one per query. Raises OSError when unreachable."""
+# osv.dev refuses a querybatch of more than 1000 queries.
+_OSV_BATCH_LIMIT = 1000
+
+
+def _post_querybatch(queries: list[dict]) -> list[dict]:
     req = urllib.request.Request(
         "https://api.osv.dev/v1/querybatch",
         data=json.dumps({"queries": queries}).encode(),
@@ -64,6 +67,27 @@ def osv_querybatch(queries: list[dict]) -> list[dict]:
             return json.loads(resp.read()).get("results", [])
     except (ValueError, http.client.HTTPException) as exc:
         raise OSError(f"no readable answer from osv.dev: {exc}") from exc
+
+
+def osv_querybatch(queries: list[dict]) -> list[dict]:
+    """osv.dev's querybatch results, one per query, every page of each collected.
+
+    Sent in batches of at most 1000. A result carrying ``next_page_token`` has more
+    vulnerabilities: its query is asked again with that ``page_token`` until none
+    comes back. Raises OSError when unreachable.
+    """
+    results: list[dict] = [{"vulns": []} for _ in queries]
+    pending = list(enumerate(queries))
+    while pending:
+        next_pages = []
+        for start in range(0, len(pending), _OSV_BATCH_LIMIT):
+            chunk = pending[start:start + _OSV_BATCH_LIMIT]
+            for (index, query), answer in zip(chunk, _post_querybatch([q for _, q in chunk])):
+                results[index]["vulns"] += answer.get("vulns") or []
+                if answer.get("next_page_token"):
+                    next_pages.append((index, {**query, "page_token": answer["next_page_token"]}))
+        pending = next_pages
+    return results
 
 
 def osv_vuln(vuln_id: str) -> dict:
