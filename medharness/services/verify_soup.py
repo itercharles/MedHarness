@@ -64,9 +64,13 @@ def _post_querybatch(queries: list[dict]) -> list[dict]:
     )
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
-            return json.loads(resp.read()).get("results", [])
+            results = json.loads(resp.read()).get("results", [])
     except (ValueError, http.client.HTTPException) as exc:
         raise OSError(f"no readable answer from osv.dev: {exc}") from exc
+    if not isinstance(results, list) or len(results) != len(queries):
+        raise OSError(f"no readable answer from osv.dev: {len(queries)} queries, "
+                      f"{len(results) if isinstance(results, list) else 'no list of'} results")
+    return results
 
 
 def osv_querybatch(queries: list[dict]) -> list[dict]:

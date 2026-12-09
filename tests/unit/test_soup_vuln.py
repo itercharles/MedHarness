@@ -492,6 +492,24 @@ class TestVerifySoupCLI:
         assert tolerated.exit_code == 0, tolerated.output
 
     @pytest.mark.dhf_links("SRS-052")
+    @pytest.mark.dhf_testing("T1", "T2")
+    def test_an_answer_missing_results_is_an_outage_not_clean(self, tmp_path: Path) -> None:
+        dhf = _make_dhf(tmp_path)
+        _write_soup(dhf, "SOUP-001", "requests", "2.6.0", ecosystem="PyPI")
+        _write_soup(dhf, "SOUP-002", "flask", "2.0.0", ecosystem="PyPI")
+        short = {"results": [{"vulns": []}]}
+        with patch("urllib.request.urlopen", side_effect=lambda *a, **k: _answer(short)):
+            failed = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+            tolerated = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup", "--on-unreachable", "warn"])
+        assert failed.exit_code == 1, failed.output
+        errors = json.loads(failed.stdout.splitlines()[0])["errors"]
+        assert errors[0].startswith("osv: osv.dev unreachable: no readable answer from osv.dev: 2 queries, 1 results")
+        assert tolerated.exit_code == 0, tolerated.output
+        answer = json.loads(tolerated.stdout.splitlines()[0])
+        assert "No unresolved vulnerabilities" not in answer["summary"]
+        assert any("osv.dev unreachable" in w for w in answer["warnings"])
+
+    @pytest.mark.dhf_links("SRS-052")
     @pytest.mark.dhf_testing("T2")
     def test_on_unreachable_warn_exits_zero(self, tmp_path: Path) -> None:
         import urllib.error
