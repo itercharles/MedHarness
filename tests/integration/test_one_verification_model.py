@@ -80,6 +80,8 @@ def test_a_failing_test_fails_a_requirement_verified_by_inspection(dhf: Path, tm
     assert answer["passed"] is False
     assert answer["errors"] == ["SRS-001: verified by Inspection, but its linked test 'test_srs' fails"]
     assert "test_srs" in result.stderr
+    assert not any(w.startswith("SRS-001:") for w in answer["warnings"]), answer["warnings"]
+    assert any(w.startswith("SYS-001: verified by Analysis — no test evidence") for w in answer["warnings"])
 
 
 @pytest.mark.dhf_links("SRS-027")

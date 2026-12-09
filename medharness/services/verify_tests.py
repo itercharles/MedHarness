@@ -143,11 +143,13 @@ def ci_test_coverage_gate(
 
     # A requirement needing no test still must not have one that fails: the failure says it is not met.
     req_prefixes = tuple(adapter.config.get_doc_type(rt).prefix for rt in adapter.config.requirement_types())
+    failing = [(it, test) for it in judged if it["id"].startswith(req_prefixes) and not _needs_a_test(it)
+               for test in evidence if test.status == "FAIL" and it["id"] in test.links]
     failing_findings = [{
         "error": f"{it['id']}: verified by {', '.join(_methods(it))}, but its linked test {test.name!r} fails",
         "fix": f"Fix {test.name!r}, or remove its link to {it['id']} if it does not verify it.",
-    } for it in judged if it["id"].startswith(req_prefixes) and not _needs_a_test(it)
-        for test in evidence if test.status == "FAIL" and it["id"] in test.links]
+    } for it, test in failing]
+    failed_ids = {it["id"] for it, _ in failing}
 
     findings = list(closing) + failing_findings
     errors = [f["error"] for f in closing + failing_findings] + [
@@ -173,7 +175,7 @@ def ci_test_coverage_gate(
     warnings += [
         f"{gap['id']}: verified by {', '.join(gap.get('methods', []))} — no test evidence, "
         f"so no check here covers it"
-        for gap in methods["manual_review_required"]
+        for gap in methods["manual_review_required"] if gap["id"] not in failed_ids
     ]
     if not junit_paths and scope is None:
         warnings.append(

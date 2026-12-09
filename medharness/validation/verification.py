@@ -130,9 +130,13 @@ def inspection_is_not_counted_as_covered(root: Path) -> None:
 def failing_test_fails_an_inspected_requirement(root: Path) -> None:
     edit(root, "SRS-001", verification_method=["Inspection"])
     edit(root, "SYS-001", verification_method=["Analysis"])
-    _fails(_tests(root, ("test_crs", "CRS-001", "passed"), ("test_sys", "SYS-001", "passed"),
-                  ("test_srs", "SRS-001", "failed")),
-           "SRS-001: verified by Inspection, but its linked test 'test_srs' fails")
+    answer = _tests(root, ("test_crs", "CRS-001", "passed"), ("test_sys", "SYS-001", "passed"),
+                    ("test_srs", "SRS-001", "failed"))
+    _fails(answer, "SRS-001: verified by Inspection, but its linked test 'test_srs' fails")
+    warnings = answer[1]["warnings"]
+    check(not any(w.startswith("SRS-001:") for w in warnings), f"SRS-001 is also a warning: {warnings}")
+    check(answer[1]["errors"] == ["SRS-001: verified by Inspection, but its linked test 'test_srs' fails"],
+          f"the passing Analysis requirement adds an error: {answer[1]['errors']}")
 
 
 def failing_test_fails_an_inspected_item_the_cr_changed(root: Path) -> None:
