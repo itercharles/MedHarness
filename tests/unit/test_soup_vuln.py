@@ -398,6 +398,8 @@ class TestVerifySoupCLI:
         assert payload["errors"] == [f"SOUP-001: requests@2.6.0 has {_VULN['id']} — "
                                      f"https://osv.dev/vulnerability/{_VULN['id']}"]
 
+    @pytest.mark.dhf_links("SRS-052")
+    @pytest.mark.dhf_testing("T1", "T2")
     def test_a_rate_limit_is_an_outage_not_a_refusal(self, tmp_path: Path) -> None:
         import urllib.error
 
@@ -415,6 +417,8 @@ class TestVerifySoupCLI:
         assert errors[0].startswith("osv: osv.dev unreachable: ") and not any("refused" in e for e in errors)
         assert tolerated.exit_code == 0, tolerated.output
 
+    @pytest.mark.dhf_links("SRS-052")
+    @pytest.mark.dhf_testing("T1", "T2")
     def test_an_unreadable_answer_from_osv_is_an_outage(self, tmp_path: Path) -> None:
         dhf = _make_dhf(tmp_path)
         _write_soup(dhf, "SOUP-001", "requests", "2.28.0", ecosystem="PyPI")
