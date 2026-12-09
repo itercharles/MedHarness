@@ -191,9 +191,10 @@ def write_release_files(dhf_path: Path, version: str, store, specs: list[dict], 
     items = store.list_items()
     manifest = build_manifest(dhf_path, version, documented(items, store.config) + plan_records(store), specs, out_dir,
                               plans)
+    change_types = {dt.code for dt in store.config.doc_types if dt.role == "change_request"}
     crs: dict[str, list[str]] = defaultdict(list)
     for item in sorted(items, key=lambda i: i["id"]):
-        if item["type"] == "CR" and item["id"] in cr_ids:
+        if item["type"] in change_types and item["id"] in cr_ids:
             for uid in item.get("affected_items") or []:
                 crs[uid].append(item["id"])
     changes = changes_markdown(manifest, previous_manifest(dhf_path, version), crs)

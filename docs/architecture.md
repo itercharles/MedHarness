@@ -113,7 +113,8 @@ approval log beside the items. Everything else — the other `item` commands,
 DHF reads: the 13 doc types, the lifecycle, the traceability rules, the
 specification templates. `ProjectConfig.load` merges them with the project's own
 config — each `global.yaml` key replaces the default key, a `doc_types/` file
-replaces the default type of its `code`, `omit_doc_types` drops one — and the
+replaces the default type of its `code`, `omit_doc_types` drops one with its
+specification — and the
 document generator looks for a template in the project, then the package.
 
 So a project holds only what it changes, and a new version's defaults reach it

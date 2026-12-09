@@ -102,10 +102,11 @@ def _require_cr(dhf: Path, cr_id: str, command: str, *, needs_plan: bool = False
         item = store.get_item(cr_id)
         if item is None:
             raise ValueError(f"CR '{cr_id}' not found.")
-        if missing := missing_cr_fields(store.config):
+        cr_type, missing = missing_cr_fields(store.config)
+        if missing:
             raise ValueError(
-                f"The CR type does not declare {', '.join(missing)}, which `{command}` records or reads. "
-                f"Add them to config/doc_types/cr.yaml, as the shipped cr.yaml declares them."
+                f"The {cr_type} type does not declare {', '.join(missing)}, which `{command}` records or reads. "
+                f"Add them to it in config/doc_types/, as the shipped cr.yaml declares them."
             )
         if needs_plan and not str(item.get("implementation_notes") or "").strip():
             raise ValueError(

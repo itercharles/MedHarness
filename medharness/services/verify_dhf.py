@@ -18,13 +18,13 @@ CR_PLAN_FIELDS = (
 )
 
 
-def missing_cr_fields(config) -> list[str]:
-    """The `CR_PLAN_FIELDS` the project's CR type does not declare; none when it has no CR type."""
+def missing_cr_fields(config) -> tuple[str, list[str]]:
+    """The code of the project's CR type and the `CR_PLAN_FIELDS` it does not declare; none when it has no CR type."""
     doc_type = next((dt for dt in config.doc_types if dt.role == "change_request"), None)
     if doc_type is None:
-        return []
+        return "", []
     declared = {p.get("name") for p in doc_type.properties or [] if isinstance(p, dict)}
-    return [name for name in CR_PLAN_FIELDS if name not in declared]
+    return doc_type.code, [name for name in CR_PLAN_FIELDS if name not in declared]
 
 
 def ci_structural_gate(
@@ -46,7 +46,7 @@ def ci_structural_gate(
         "verification_gaps": [],
     }
 
-    results["cr_fields_missing"] = missing_cr_fields(adapter.config)
+    results["cr_type"], results["cr_fields_missing"] = missing_cr_fields(adapter.config)
     results["unknown_keys"] = [
         {"file": file, "key": key} for file, key in adapter.unknown_config_keys()
     ]
@@ -343,9 +343,9 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
             "correct its spelling or remove it; configuration.md lists every key.")
     if results.get("cr_fields_missing"):
         add("cr-fields", "error", "config.cr_fields",
-            f"config: CR does not declare {', '.join(results['cr_fields_missing'])}, which `build plan` records and "
-            f"`build code` and the gates read",
-            "add them to the CR type in config/doc_types/cr.yaml, as the shipped cr.yaml declares them.")
+            f"config: {results['cr_type']} does not declare {', '.join(results['cr_fields_missing'])}, which "
+            f"`build plan` records and `build code` and the gates read",
+            f"add them to the {results['cr_type']} type in config/doc_types/, as the shipped cr.yaml declares them.")
     # A check that could not run is an error, not silence: reporting zero gaps
     # because the items would not load is the same output as a clean DHF.
     for key in ("verification_gaps_error", "traceability_error"):
