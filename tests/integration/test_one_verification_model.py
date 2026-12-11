@@ -147,6 +147,19 @@ def test_the_closure_gate_reads_name_tags_too(dhf: Path, tmp_path: Path) -> None
     assert result.exit_code == 0, result.stdout
 
 
+@pytest.mark.dhf_links("SRS-006")
+@pytest.mark.dhf_testing("T8")
+def test_a_name_tag_may_list_several_ids_and_points(dhf: Path, tmp_path: Path) -> None:
+    for name in ("SYS-001.yaml", "SRS-001.yaml"):
+        _set(dhf, name, testing="T1: one.\nT2: two.")
+    _set(dhf, "CR-001.yaml", status="develop", implementation_notes="Implement the change.",
+         affected_risk_items=[], affected_items=["SYS-001", "SRS-001"])
+    junit = _junit(tmp_path, ("test_it @links:SYS-001,SRS-001 @testing:T1,T2", None, False))
+    result = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "tests", "--cr", "CR-001", "--junit", str(junit)])
+    answer = json.loads(result.stdout.splitlines()[0])
+    assert result.exit_code == 0 and answer["passed"] is True, answer["errors"]
+
+
 @pytest.mark.dhf_links("SRS-028")
 @pytest.mark.dhf_testing("T1", "T2")
 def test_a_link_to_an_id_the_dhf_does_not_have_warns_and_fails_under_strict(dhf: Path, tmp_path: Path) -> None:

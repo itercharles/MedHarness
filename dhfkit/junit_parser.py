@@ -1,7 +1,7 @@
 """JUnit XML reader: which tests exist, whether they passed, and what they claim to verify.
 
 A test claims an item with the ``medharness.links`` property (comma-separated IDs) or an
-``@links:SRS-011`` tag in its name, and a numbered test point with ``medharness.testing``
+``@links:SRS-011`` tag in its name (``@links:SYS-004,SRS-011`` for several), and a numbered test point with ``medharness.testing``
 or ``@testing:T1``. The pytest plugin (``dhfkit.pytest_plugin``) writes the properties from
 markers; other frameworks put the tags in the test name.
 """
@@ -18,9 +18,14 @@ from typing import Iterable, List
 JUNIT_LINKS = "medharness.links"
 JUNIT_TESTING = "medharness.testing"
 
-# @links:SRS-011 and @testing:T1 embedded in a test name (JS and other non-pytest frameworks).
-LINKS_TAG_RE = re.compile(r"@links:([\w-]+)")
-TESTING_TAG_RE = re.compile(r"@testing:(T\d+)")
+# @links:SRS-011 and @testing:T1 embedded in a test name (JS and other non-pytest frameworks);
+# a tag may list several, comma-separated, as the properties do.
+LINKS_TAG_RE = re.compile(r"@links:([\w-]+(?:,[\w-]+)*)")
+TESTING_TAG_RE = re.compile(r"@testing:(T\d+(?:,T\d+)*)")
+
+
+def _tagged(pattern: re.Pattern, name: str) -> list[str]:
+    return [value for tag in pattern.findall(name) for value in tag.split(",")]
 
 
 def _parse_properties(testcase: ET.Element) -> dict:
@@ -73,8 +78,8 @@ def read_test_evidence(paths: Iterable[Path]) -> List[TestEvidence]:
                 status = "PASS"
             evidence.append(TestEvidence(
                 name=name, suite=testcase.get("classname", ""), status=status,
-                links=list(dict.fromkeys(links + LINKS_TAG_RE.findall(name))),
-                testing_points=list(dict.fromkeys(points + TESTING_TAG_RE.findall(name))),
+                links=list(dict.fromkeys(links + _tagged(LINKS_TAG_RE, name))),
+                testing_points=list(dict.fromkeys(points + _tagged(TESTING_TAG_RE, name))),
             ))
     return evidence
 
