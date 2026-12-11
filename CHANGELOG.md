@@ -9,6 +9,15 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.12] — 2026-12-11
+
+### Fixed
+- A failing `verify` check's `summary`, the last line it prints, now starts with
+  `Failed:`. `verify tests --cr` failed on a requirement with no
+  `verification_method` while its summary still said "2/2 requirement(s) it changed are
+  covered by passing tests.", and a log cut to that line read as a pass (ContourLab
+  CR-058). `passed` and the exit code were already right. SRS-005 T5.
+
 ## [0.99.11] — 2026-12-11
 
 ### Fixed

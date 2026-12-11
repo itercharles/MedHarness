@@ -248,6 +248,13 @@ def a_failing_test_outweighs_a_passing_one(root: Path) -> None:
     _refused(root, "SRS-001", junit_paths=(_results(root, ("test_ok", "SRS-001", "passed"), ("test_bad", "SRS-001", "failed")),))
 
 
+def a_failure_never_reads_as_a_pass(root: Path) -> None:
+    _without(root, "SYS-001", "verification_method")
+    edit(root, "CR-001", affected_items=["SYS-001", "SRS-001"])
+    answer = _refused(root, "SYS-001", junit_paths=(_results(root, ("test_srs", "SRS-001", "passed")),))
+    check(answer["summary"].startswith("Failed:"), f"the summary reads as a pass: {answer['summary']!r}")
+
+
 # --- SRS-006: a verified CR passes, blamed for nothing else --------------------------------------
 
 def verified_items_close(root: Path) -> None:
@@ -329,6 +336,8 @@ CASES = [
     Case("the_only_linked_test_failed", "SRS-005", ("T3",), verified_starter, the_only_linked_test_failed, tools=()),
     Case("a_failing_test_outweighs_a_passing_one", "SRS-005", ("T4",), verified_starter,
          a_failing_test_outweighs_a_passing_one, tools=()),
+    Case("a_failure_never_reads_as_a_pass", "SRS-005", ("T5",), verified_starter,
+         a_failure_never_reads_as_a_pass, tools=()),
     Case("verified_items_close", "SRS-006", ("T1",), verified_starter, verified_items_close, tools=()),
     Case("nothing_affected_closes", "SRS-006", ("T2",), verified_starter, nothing_affected_closes, tools=()),
     Case("inspection_and_risk_items_need_no_test", "SRS-006", ("T3",), verified_starter,

@@ -77,7 +77,7 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
 {
   "gate": "verify tests",
   "passed": false,
-  "summary": "1/3 requirement(s) covered by passing tests.",
+  "summary": "Failed: 1/3 requirement(s) covered by passing tests.",
   "errors": ["coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"],
   "warnings": ["SRS-001: no verification_method declared — pass --strict to block on this"]
 }
@@ -88,12 +88,12 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
 |---|---|---|
 | `gate` | string | The command that produced this, e.g. `verify tests` |
 | `passed` | boolean | Whether the check is satisfied. Always agrees with the exit code |
-| `summary` | string | One line, never empty |
+| `summary` | string | One line, never empty; starts with `Failed:` when `passed` is false |
 | `errors` | list of strings | What made the check fail. Empty when `passed` is true |
 | `warnings` | list of strings | What the check noticed without failing |
 <!-- END GENERATED: envelope -->
 
-`errors` and `warnings` are strings already phrased for a reader, and they are the whole of what the check found: a caller that prints them produces a usable report without knowing which check it ran. `summary` says how many things were checked. A check that lacks what it needs (no JUnit, no approvers list, an unreadable diff) fails. One that has it but finds nothing in scope passes with a warning saying nothing was checked, so `passed: true` never means the check looked at nothing unannounced. A check that fails always populates `errors`.
+`errors` and `warnings` are strings already phrased for a reader, and they are the whole of what the check found: a caller that prints them produces a usable report without knowing which check it ran. `summary` says how many things were checked, and starts with `Failed:` when the check fails, so a log cut to its last line cannot read as a pass. A check that lacks what it needs (no JUnit, no approvers list, an unreadable diff) fails. One that has it but finds nothing in scope passes with a warning saying nothing was checked, so `passed: true` never means the check looked at nothing unannounced. A check that fails always populates `errors`.
 
 Every error and warning, of every command, reads `<subject>: <sentence>`. The subject before the first colon is stable and is what to fix or what was checked: an item ID (`SRS-001`), a file path (`src/dose.py`, `DHF/config/approvers.yaml`), `release` and its version (`release 1.0.0`), or one of `approvals`, `branch`, `build code`, `build plan`, `chains`, `check`, `code`, `config`, `coverage`, `dhf`, `diff`, `git`, `github`, `items`, `junit`, `links`, `osv`, `pr`, `review`, `schema`, `scope`, `session`, `soup`, `step`, `validation`; the sentence after it is prose and may change.
 

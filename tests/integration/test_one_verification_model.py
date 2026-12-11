@@ -160,6 +160,24 @@ def test_a_name_tag_may_list_several_ids_and_points(dhf: Path, tmp_path: Path) -
     assert result.exit_code == 0 and answer["passed"] is True, answer["errors"]
 
 
+@pytest.mark.dhf_links("SRS-005")
+@pytest.mark.dhf_testing("T5")
+def test_a_failing_closure_says_so_on_its_last_line(dhf: Path, tmp_path: Path) -> None:
+    """A log cut to its last line showed '2/2 ... covered by passing tests' on a failing run."""
+    path = next((dhf / "items").rglob("SYS-001.yaml"))
+    data = yaml.safe_load(path.read_text())
+    data.pop("verification_method")
+    path.write_text(yaml.safe_dump(data))
+    _set(dhf, "CR-001.yaml", status="develop", implementation_notes="Implement the change.",
+         affected_risk_items=[], affected_items=["SYS-001", "SRS-001"])
+    junit = _junit(tmp_path, ("test_srs", "SRS-001", False))
+    result = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "tests", "--cr", "CR-001", "--junit", str(junit)])
+    answer = json.loads(result.stdout.splitlines()[0])
+    assert result.exit_code == 1 and any("SYS-001" in e for e in answer["errors"]), answer["errors"]
+    assert answer["summary"].startswith("Failed: ")
+    assert result.stderr.strip().splitlines()[-1] == answer["summary"]
+
+
 @pytest.mark.dhf_links("SRS-028")
 @pytest.mark.dhf_testing("T1", "T2")
 def test_a_link_to_an_id_the_dhf_does_not_have_warns_and_fails_under_strict(dhf: Path, tmp_path: Path) -> None:
