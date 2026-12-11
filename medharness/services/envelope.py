@@ -55,6 +55,9 @@ def gate_result(
     stderr lines from in the same process. It is not serialised: no caller of the
     command has ever read it, and a shape nobody reads is one that drifts.
     """
+    if not passed and not summary.startswith(("FAIL", "Failed")):
+        # The summary is often the one line a log keeps; a failure must not read as a pass.
+        summary = f"Failed: {summary}"
     return {
         "gate": gate,
         "passed": passed,

@@ -10,13 +10,12 @@ verification_criteria: The exit code is 1, `passed` is false and `errors` says t
   item has no passing test linked, or that no JUnit results were given. A test linked
   by a `medharness.links` property or by an `@links:` tag in its name counts; a failing
   test does not.
-testing: 'T1: The JUnit results hold no test linked to the item: fails.
-
+testing: |-
+  T1: The JUnit results hold no test linked to the item: fails.
   T2: No JUnit results are given at all: fails, rather than being left unchecked.
-
   T3: The only test linked to the item failed: fails.
-
-  T4: One failing test and one passing test are linked to the item: fails.'
+  T4: One failing test and one passing test are linked to the item: fails.
+  T5: When it fails, its summary, the last line it prints, starts with `Failed:` even if every changed requirement it counts is covered.
 verification_method:
 - Test
 type: SRS

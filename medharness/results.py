@@ -25,7 +25,7 @@ class GateResult(Shape):
 
     gate: str = Field(description="The command that produced this, e.g. `verify tests`")
     passed: bool = Field(description="Whether the check is satisfied. Always agrees with the exit code")
-    summary: str = Field(description="One line, never empty")
+    summary: str = Field(description="One line, never empty; starts with `Failed:` when `passed` is false")
     errors: list[str] = Field(description="What made the check fail. Empty when `passed` is true")
     warnings: list[str] = Field(description="What the check noticed without failing")
 
