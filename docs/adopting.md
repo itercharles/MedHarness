@@ -72,7 +72,7 @@ def test_password_length_validation(): ...
 test("rejects short password @links:SRS-012 @testing:T1", () => { ... });
 ```
 
-Under pytest with `--junit-xml` the markers become JUnit properties; other runners carry the tags in the test name. `medharness --dhf DHF verify tests --junit test-results` fails when a requirement, or a declared test point, has no covering test.
+Under pytest with `--junit-xml` the markers become JUnit properties; other runners carry the tags in the test name; a tag may list several IDs or points, comma-separated (`@links:SYS-004,SRS-012 @testing:T1,T2`). `medharness --dhf DHF verify tests --junit test-results` fails when a requirement, or a declared test point, has no covering test.
 
 ## What to adopt, in what order
 

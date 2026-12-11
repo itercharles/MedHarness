@@ -9,6 +9,15 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [0.99.11] — 2026-12-11
+
+### Fixed
+- A test-name tag that lists several IDs or test points, comma-separated as the
+  `medharness.links` and `medharness.testing` properties are
+  (`@links:SYS-004,SRS-012 @testing:T1,T2`), now counts for each. Everything after the
+  first comma was dropped without a word, leaving the rest uncovered (found on ContourLab
+  CR-054). SRS-006 T8.
+
 ## [0.99.10] — 2026-12-09
 
 ### Fixed

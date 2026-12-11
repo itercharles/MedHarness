@@ -6,23 +6,15 @@ content: '`verify tests --cr` shall pass when every item the CR lists is verifie
   else, so that a sound closure is not blocked and an unrelated gap is not charged
   to it.'
 verification_criteria: The exit code is 0 and `passed` is true when every affected item is verified; an item the CR does not list, or one that needs no test and has no failing linked test, adds no error.
-testing: 'T1: Affected items that declare Test and have a passing linked test: passes.
-
-  T2: A CR that records `affected_items: []` passes, warning that no test result was
-  checked.
-
-  T3: An affected item verified by Inspection, and an affected risk item, need no
-  passing test.
-
-  T4: An item the CR does not list, and which has no verification method, does not
-  fail it.
-
+testing: |-
+  T1: Affected items that declare Test and have a passing linked test: passes.
+  T2: A CR that records `affected_items: []` passes, warning that no test result was checked.
+  T3: An affected item verified by Inspection, and an affected risk item, need no passing test.
+  T4: An item the CR does not list, and which has no verification method, does not fail it.
   T5: A changed SOUP item is not asked for a verification method.
-
   T6: On the command line the exit code is 0 and the summary names the CR.
-
-  T7: A passing test that carries its link as an `@links:` tag in its name counts
-  as evidence.'
+  T7: A passing test that carries its link as an `@links:` tag in its name counts as evidence.
+  T8: A name tag that lists several IDs or test points, comma-separated (`@links:SYS-001,SRS-001 @testing:T1,T2`), counts for each.
 verification_method:
 - Test
 type: SRS

@@ -288,6 +288,13 @@ def a_name_tag_counts_as_evidence(root: Path) -> None:
     _closes(root, _results(root, ("test_it @links:SRS-001", None, "passed")))
 
 
+def a_name_tag_may_list_several(root: Path) -> None:
+    for uid in ("SYS-001", "SRS-001"):
+        edit(root, uid, testing="T1: one.\nT2: two.")
+    edit(root, "CR-001", affected_items=["SYS-001", "SRS-001"])
+    _closes(root, _results(root, ("test_it @links:SYS-001,SRS-001 @testing:T1,T2", None, "passed")))
+
+
 def scaffolded_with_a_record(root: Path) -> None:
     scaffolded(root, "Completion")
     edit(root, "CR-001", status="develop")
@@ -331,4 +338,5 @@ CASES = [
          a_changed_soup_item_needs_no_method, tools=()),
     Case("closing_on_the_command_line", "SRS-006", ("T6",), verified_starter, closing_on_the_command_line, tools=()),
     Case("a_name_tag_counts_as_evidence", "SRS-006", ("T7",), verified_starter, a_name_tag_counts_as_evidence, tools=()),
+    Case("a_name_tag_may_list_several", "SRS-006", ("T8",), verified_starter, a_name_tag_may_list_several, tools=()),
 ]
