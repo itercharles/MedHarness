@@ -81,20 +81,27 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
     return gate_result(GATE, not errors, summary, errors=errors, warnings=warnings)
 
 
-def unsigned(dhf_path: Path, version: str) -> list[str] | None:
-    """Why release *version* may not be issued yet, or None when the project does not sign releases."""
+def unsigned(dhf_path: Path, release: dict, to_state: str) -> list[str] | None:
+    """Why *release* may not move to *to_state* yet, or None when the project does not sign releases.
+
+    While its type never reaches `released`, no move is allowed: the state that issues it is unknown.
+    """
     standing = read_standing(dhf_path)
     if standing is None:
         return None
-    errors, stale, _, _ = _release(standing, dhf_path, version)
+    if unreachable := _unreachable_release(standing.store.config, release["type"]):
+        return unreachable
+    if to_state != RELEASED:
+        return []
+    errors, stale, _, _ = _release(standing, dhf_path, str(release.get("version")))
     return errors + stale
 
 
-def _unreachable_release(config: ProjectConfig) -> list[str]:
+def _unreachable_release(config: ProjectConfig, code: str | None = None) -> list[str]:
     """A release type whose lifecycle never reaches `released` would issue releases no signature gate sees."""
     found = []
     for dt in config.doc_types:
-        if dt.role != "release":
+        if dt.role != "release" or code not in (None, dt.code):
             continue
         if RELEASED not in (config.valid_states(dt.code) or set()):
             found.append(f"{dt.code}: its lifecycle never reaches `{RELEASED}`, the state whose transition needs the "

@@ -415,7 +415,7 @@ def unsigned_release_is_not_released(root: Path) -> None:
     rel = _rel(project)
     result = project.run("item", "transition", rel, "released")
     check(result.exit_code == 1 and result.stdout == "", f"exited {result.exit_code}: {result.stdout[:200]}")
-    check(f"{rel} not released: release 1.0.0 is not signed." in result.stderr, f"stderr: {result.stderr[-600:]}")
+    check(f"{rel} not moved to released: release 1.0.0 is not signed." in result.stderr, f"stderr: {result.stderr[-600:]}")
     check("the CRS document has no signature" in result.stderr and "quality-lead: Quinn" in result.stderr,
           f"the missing signatures are not named: {result.stderr[-600:]}")
     check("the SRS document" not in result.stderr, f"Lead's signature is not counted: {result.stderr[-600:]}")
@@ -470,6 +470,24 @@ def rel_lifecycle_without_released_fails(root: Path) -> None:
     _fails(answer)
     check(any(e.startswith("REL: its lifecycle never reaches `released`") for e in answer["errors"]),
           f"errors: {answer['errors']}")
+
+
+def rel_of_a_lifecycle_without_released_does_not_move(root: Path) -> None:
+    project = project_in(root)
+    rel_type = yaml.safe_load((DEFAULT_CONFIG_DIR / "doc_types" / "rel.yaml").read_text(encoding="utf-8"))
+    rel_type["lifecycle"]["transitions"][-1]["to_state"] = "issued"
+    (project.dhf / "config" / "doc_types").mkdir(exist_ok=True)
+    (project.dhf / "config" / "doc_types" / "rel.yaml").write_text(yaml.safe_dump(rel_type), encoding="utf-8")
+    lifecycle = yaml.safe_load((DEFAULT_CONFIG_DIR / "global.yaml").read_text(encoding="utf-8"))["global_lifecycle"]
+    lifecycle["states"].append({"id": "issued", "label": "Issued", "action_label": "Issue", "is_stable": True})
+    global_yaml = project.dhf / "config" / "global.yaml"
+    global_yaml.write_text(global_yaml.read_text(encoding="utf-8") + yaml.safe_dump({"global_lifecycle": lifecycle}),
+                           encoding="utf-8")
+    rel = _rel(project)
+    result = project.run("item", "transition", rel, "issued")
+    check(result.exit_code == 1 and result.stdout == "", f"exited {result.exit_code}: {result.stdout[:200]}")
+    check("REL: its lifecycle never reaches `released`" in result.stderr, f"stderr: {result.stderr[-600:]}")
+    check(_rel_status(project) == "approved", f"the REL is {_rel_status(project)!r}")
 
 
 # --- SRS-081: the plans are pinned by the manifest and signed with the release --------------------
@@ -555,6 +573,8 @@ CASES = [
          without_approvers_a_rel_is_released, TOOLS),
     Case("rel_lifecycle_without_released_fails", "SRS-080", ("T6",), approvers_on_main,
          rel_lifecycle_without_released_fails, TOOLS),
+    Case("rel_of_a_lifecycle_without_released_does_not_move", "SRS-080", ("T7",), approved,
+         rel_of_a_lifecycle_without_released_does_not_move, TOOLS),
     Case("plans_are_pinned_and_signed", "SRS-081", ("T1",), with_a_plan, plans_are_pinned_and_signed, TOOLS),
     Case("plan_edited_after_the_manifest_fails", "SRS-081", ("T2",), with_a_plan, plan_edited_after_the_manifest_fails, TOOLS),
 ]
