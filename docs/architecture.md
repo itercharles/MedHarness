@@ -112,7 +112,8 @@ approval log beside the items. Everything else — the other `item` commands,
 `dhfkit/templates/config/` and `dhfkit/templates/specs/` are the defaults every
 DHF reads: the 13 doc types, the lifecycle, the traceability rules, the
 specification templates. `ProjectConfig.load` merges them with the project's own
-config — each `global.yaml` key replaces the default key, a `doc_types/` file
+config — each `global.yaml` key replaces the default key (`document_specifications`
+is merged per type code), a `doc_types/` file
 replaces the default type of its `code`, `omit_doc_types` drops one with its
 specification — and the
 document generator looks for a template in the project, then the package.

@@ -6,13 +6,13 @@ What you can change in `DHF/config/`, and what each change reaches.
 
 MedHarness ships defaults: 13 item types (CRS, UC, SYS, SYSARCH, MODULE, SRS, SWDD, RISK, RCM, SOUP, CR, DEF, REL), the links that are required, and the specification templates. Your project overrides any of them by adding a file under `DHF/config/` or `DHF/documents/specs/`. Where you have a file it is used instead; where you have none, the default applies, so upgrading `medharness` upgrades everything you have not overridden.
 
-An override **replaces** the default it names, never merges into it. Start from a copy of the default (in [`dhfkit/templates`](../dhfkit/templates)) and edit.
+An override **replaces** the default it names, never merges into it. The one exception is `document_specifications`, which is merged per type code. Start from a copy of the default (in [`dhfkit/templates`](../dhfkit/templates)) and edit.
 
 | To change | Do this |
 |---|---|
 | A setting, such as which links are required | Write that key in `DHF/config/global.yaml`. Your value is the whole value |
 | The fields or lifecycle of an item type | Add `DHF/config/doc_types/srs.yaml` with `code: SRS` |
-| An item type of your own | Add a file there with a new `code` |
+| An item type of your own | Add a file there with a new `code`, and its specification under its code in `document_specifications` |
 | An item type you do not use | List it in `omit_doc_types` in `global.yaml`; its entry in `document_specifications` goes with it |
 | A specification template | Add a file of the same name in `DHF/documents/specs/` |
 
