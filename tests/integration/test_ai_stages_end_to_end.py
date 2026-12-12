@@ -154,6 +154,19 @@ class TestBuildPlan:
         assert cr["affected_items"] and all(not i.startswith("CR-") for i in cr["affected_items"])
         assert [c["stage"] for c in _calls(project)] == ["design", "design_review"]
 
+    def test_a_review_still_needing_revision_after_the_last_round_says_where_to_record_the_fixes(
+        self, project: Path, tmp_path: Path,
+    ) -> None:
+        reviews = [{"run": [f"mkdir -p docs/reviews && printf '# Design Review\\n\\n**Verdict:** Needs Revision\\n"
+                            f"- [ ] SRS-001: round {n}\\n' > docs/reviews/CR-001-Design-Review.md"]} for n in (1, 2, 3)]
+        _plan(tmp_path, design=[{"run": DESIGN}] + [{"run": []}] * 4, design_review=reviews)
+
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+
+        assert len(report["design_review"]["cycles"]) == 3
+        warning = next(w for w in report["warnings"] if "not approved" in w)
+        assert "`## Author's resolution` at the end of docs/reviews/CR-001-Design-Review.md" in warning, warning
+
     def test_run_from_outside_the_repository_the_agent_works_in_it(
         self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     ) -> None:

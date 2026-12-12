@@ -238,7 +238,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
             "fix": "Revert them. A design run writes the DHF and its review only; code is `build code`'s. "
                    "Nothing was pushed.",
         })
-    if warning := _review_not_approved("design", design_review_verdict):
+    if warning := _review_not_approved("design", design_review_verdict, f"docs/reviews/{cr_id}-Design-Review.md"):
         run.warnings.append(warning)
     run.leave_uncommitted()
 
