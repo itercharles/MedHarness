@@ -258,6 +258,8 @@ def register(main):
             accepted_vulns:
               - id: GHSA-xxxx-yyyy-zzzz
                 rationale: "Affected API is not reachable from our code paths."
+              - ids: [CVE-2026-0001, CVE-2026-0002]
+                rationale: "Kernel headers only; the product never runs this kernel."
 
         Newly published vulnerabilities still block, because acceptance is per-ID.
 

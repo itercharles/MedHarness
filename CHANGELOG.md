@@ -33,6 +33,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- An `accepted_vulns` entry may accept several vulnerability IDs under one rationale
+  (`ids: [...]`). Each ID is still named, so a newly published vulnerability keeps
+  blocking; a package with 190 assessed IDs needed 190 entries (ContourLab CR-044,
+  #546). SRS-051 T7.
 - `item delete ID` removes an item that no other item links to and no release holds,
   and refuses the rest, naming what links to it or the release that holds it. A
   committed item's ID is never reused. A project changing its DHF only through

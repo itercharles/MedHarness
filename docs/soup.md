@@ -70,6 +70,14 @@ accepted_vulns:
 
 Both keys are required; without a `rationale` the vulnerability keeps blocking. A new vulnerability in the same package still fails, because acceptance is per ID. Accepted ones stay visible in the output.
 
+Many vulnerabilities assessed for the same reason, such as the kernel headers of a container base image, share one entry and one rationale:
+
+```yaml
+accepted_vulns:
+  - ids: [CVE-2026-0001, CVE-2026-0002, CVE-2026-0003]
+    rationale: "Kernel headers only; the product never runs this kernel."
+```
+
 **No network.** `verify soup` calls `api.osv.dev` and fails if it cannot. If scanning happens elsewhere, `--on-unreachable warn` lets it pass and records the outage in the answer.
 
 ## 3. Release it: the SBOM
