@@ -335,11 +335,13 @@ class ItemStore:
             listed_in=self._listed_in,
         )
 
-    def _listed_in(self, type_code: str, field: str, uid: str) -> bool:
-        """Whether any item of *type_code* names *uid* in *field* (a release listing a CR)."""
+    def _listed_in(self, criterion: dict, uid: str) -> bool:
+        """Whether any item of the criterion's `role` or `type` names *uid* in its `field` (a release listing a CR)."""
+        role = criterion.get("role")
+        codes = [dt.code for dt in self._config.doc_types if dt.role == role] if role else [criterion.get("type")]
         return any(
-            uid in (item.get(field) or [])
-            for item in self.list_items(type_code)
+            uid in (item.get(criterion.get("field")) or [])
+            for code in codes for item in self.list_items(code)
         )
 
     def validate_schema(self) -> dict:

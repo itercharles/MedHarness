@@ -149,7 +149,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `directory` | string or null | Storage directory name |
 | `role` | string or null | Semantic role: a type whose role ends in `_requirement` is a requirement |
 | `properties` | list of object or null | Project-specific field schema |
-| `lifecycle` | object or null | `transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes `type`. Without a lifecycle the type follows `global_lifecycle` |
+| `lifecycle` | object or null | `transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle` |
 | `has_verification` | boolean | Whether items of this type carry a verification status |
 
 #### `doc_types/*.yaml`, each of `properties`
@@ -181,7 +181,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `field_present` | The field is set, possibly to an empty list |
 | `field_not_empty` | The field is set and not empty |
 | `field_written` | The field is prose: not a placeholder, at least three words |
-| `not_listed_in` | No item of the criterion's `type` lists this item in `field` |
+| `not_listed_in` | No item of the criterion's `role` (or `type`) lists this item in `field` |
 
 #### `soup-sources.yaml`, each entry of `sources`
 

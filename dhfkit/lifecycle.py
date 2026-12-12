@@ -46,9 +46,9 @@ def is_stable(config: ProjectConfig, status: str) -> bool:
         return False
 
 
-#: ``listed_in(type_code, field, uid)``: whether any item of that type lists *uid* in *field*.
-#: Only the store can answer it; a criterion that needs it is blocking without one.
-ListedIn = Callable[[str, str, str], bool]
+#: ``listed_in(criterion, uid)``: whether any item of the criterion's `role` or `type` lists *uid*
+#: in its `field`. Only the store can answer it; a criterion that needs it is blocking without one.
+ListedIn = Callable[[Dict[str, Any], str], bool]
 
 
 #: The fewest words a `field_written` text may have: it stops an empty answer ("x", "done"), no more.
@@ -66,7 +66,7 @@ CHECK_TYPES = {
     "field_present": "The field is set, possibly to an empty list",
     "field_not_empty": "The field is set and not empty",
     "field_written": "The field is prose: not a placeholder, at least three words",
-    "not_listed_in": "No item of the criterion's `type` lists this item in `field`",
+    "not_listed_in": "No item of the criterion's `role` (or `type`) lists this item in `field`",
 }
 
 
@@ -94,7 +94,7 @@ def _validate_criteria(
                 blocking.append(criterion["id"])
         elif check_type == "not_listed_in":
             # The item may not be named by another: a CR in a release is part of what shipped.
-            if listed_in is None or listed_in(criterion["type"], field, item["id"]):
+            if listed_in is None or listed_in(criterion, item["id"]):
                 blocking.append(criterion["id"])
         elif check_type == "field_present":
             # Present but possibly empty: "assessed, nothing affected" is a

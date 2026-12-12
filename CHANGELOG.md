@@ -9,6 +9,18 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- A `not_listed_in` criterion may name the listing items by `role` instead of by
+  `type` code, and the default `cr.yaml` now keeps a released CR closed with
+  `role: release`. A project whose release type has another code could reopen a
+  CR that one of its releases lists (#554).
+
+### Changed
+- `dhfkit`'s tests no longer import `medharness`, and the package-boundary guard
+  covers them (#554).
+
 ## [0.99.12] — 2026-12-11
 
 ### Fixed
