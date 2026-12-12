@@ -9,6 +9,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- The `large_edit` warning of `build plan` and `verify impact` no longer judges records
+  that grow by design: change requests, SOUP items and releases. A SOUP item that
+  accepted 18 vulnerabilities warned that it "gained 56 lines" and might have taken on a
+  second behaviour (ContourLab CR-055, #545).
+
 ## [0.99.12] — 2026-12-11
 
 ### Fixed
