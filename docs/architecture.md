@@ -160,7 +160,7 @@ using, which reads them from `--prompt` (local). There is one copy of the steps.
 
 **`build plan`**
 
-1. Triage: duplicate, out of scope or architecture conflict. A rejection is
+1. Triage: duplicate, out of scope, architecture conflict, or not a product change (a setting, deployment or secret to fix outside the CR process). A rejection is
    written to `triage_result` on the CR and the run stops; an accepted change
    records nothing for triage.
 2. Characterise the change: the behaviour delta, its category, the ambiguities

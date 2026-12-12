@@ -37,6 +37,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- `build plan`'s triage rejects a CR that is not a product change: a setting,
+  deployment, secret, data or usage problem, which the notes name with where to fix
+  it. For an error report the design checks configuration and deployment wiring
+  (secret and variable names) before planning code, and keeps `impact_analysis` short
+  when no DHF item changes (ContourLab CR-063, #539).
 - When the design review still says Needs Revision after its last round, the author
   records what was fixed after it under `## Author's resolution` at the end of the
   review file. `build plan` ignores that section when it reads the verdict, and its
