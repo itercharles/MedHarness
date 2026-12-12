@@ -13,4 +13,3 @@ testing: 'T1: A committed record that is modified fails.
   T3: A committed record that is deleted fails.'
 verification_method:
 - Test
-type: SRS

@@ -112,6 +112,28 @@ def test_a_cr_a_release_lists_cannot_be_reopened(dhf: Path) -> None:
     assert _status(dhf) == "completed"
 
 
+@pytest.mark.dhf_links("SRS-061")
+@pytest.mark.dhf_testing("T4")
+def test_a_release_type_of_another_code_also_keeps_it_closed(dhf: Path) -> None:
+    """The default `cr.yaml` names the release by role, so a project's own release type counts."""
+    templates = Path(__file__).resolve().parents[2] / "dhfkit" / "templates" / "config" / "doc_types"
+    ship = (templates / "rel.yaml").read_text().replace("code: REL", "code: SHIP").replace("prefix: REL-", "prefix: SHIP-")
+    (dhf / "config" / "doc_types").mkdir(exist_ok=True)
+    (dhf / "config" / "doc_types" / "ship.yaml").write_text(ship.replace("directory: 08_rel", "directory: 08_ship"))
+    glob = dhf / "config" / "global.yaml"
+    glob.write_text(glob.read_text().replace("omit_doc_types: []", "omit_doc_types: [REL]"))
+    for rel in (dhf / "items").rglob("REL-*.yaml"):
+        rel.unlink()
+    created = _run(dhf, "item", "create", "--type", "SHIP", "--data", json.dumps(
+        {"title": "r", "version": "1.0.0", "included_items": ["CR-001"], "release_notes": "n"}))
+    assert created.exit_code == 0, created.stderr
+
+    result = _run(dhf, "item", "transition", "CR-001", "develop")
+
+    assert result.exit_code == 1 and "Not part of a release (included_items)" in result.stderr, result.stderr
+    assert _status(dhf) == "completed"
+
+
 @pytest.mark.dhf_links("SRS-044")
 @pytest.mark.dhf_testing("T4")
 def test_a_reopened_cr_is_left_out_of_a_release_until_it_is_completed_again(dhf: Path, tmp_path: Path) -> None:

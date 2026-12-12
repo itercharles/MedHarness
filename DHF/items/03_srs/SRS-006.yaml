@@ -17,4 +17,3 @@ testing: |-
   T8: A name tag that lists several IDs or test points, comma-separated (`@links:SYS-001,SRS-001 @testing:T1,T2`), counts for each.
 verification_method:
 - Test
-type: SRS

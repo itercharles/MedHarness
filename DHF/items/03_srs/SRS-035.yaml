@@ -18,4 +18,3 @@ testing: 'T1: An undeclared field fails, naming the item and the field.
   shows no traceback.'
 verification_method:
 - Test
-type: SRS

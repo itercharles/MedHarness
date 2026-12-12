@@ -19,4 +19,3 @@ testing: 'T1: After each role has signed its documents, and the release role the
   T5: A change to the approvers list approved by someone on the earlier list passes.'
 verification_method:
 - Test
-type: SRS

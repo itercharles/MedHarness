@@ -23,4 +23,3 @@ testing: 'T1: A signed release gets a sheet naming every document, signer, recor
 risk: medium
 verification_method:
 - Test
-type: SRS

@@ -64,3 +64,14 @@ def test_a_broken_item_is_a_message_not_a_traceback(dhf: Path) -> None:
 
     assert "Traceback" not in (result.stderr or "")
     assert "RISK-001" in result.stderr and "typo_field" in result.stderr
+
+
+def test_two_files_with_one_id_fail(dhf: Path) -> None:
+    """Each file is schema-valid on its own; only the pair makes every reference to the ID ambiguous."""
+    source = next((dhf / "items").rglob("SRS-001.yaml"))
+    (source.parent / "SRS-001-copy.yaml").write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+    result, answer = _verify(dhf)
+
+    assert result.exit_code == 1 and answer["passed"] is False
+    assert any("Duplicate item ID 'SRS-001'" in e for e in answer["errors"]), answer["errors"]

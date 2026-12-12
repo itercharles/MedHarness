@@ -18,4 +18,3 @@ testing: 'T1: A branch that changes several listed items, created and updated, d
   no finding about affected_items or about code from `verify impact`.'
 verification_method:
 - Test
-type: SRS

@@ -29,4 +29,3 @@ testing: 'T1: An installed wheel is checked against its release record: its file
 verification_method:
 - Test
 risk: medium
-type: SRS

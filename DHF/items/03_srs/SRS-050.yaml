@@ -18,4 +18,3 @@ testing: 'T1: A manifest that cannot be read or parsed is an error naming it.
   T3: SOUP items and manifest packages both appear in the BOM.'
 verification_method:
 - Test
-type: SRS

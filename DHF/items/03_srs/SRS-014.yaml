@@ -13,4 +13,3 @@ testing: 'T1: A CR ID the DHF does not hold: fails with an error that begins wit
   T2: A `--since-ref` that cannot be reached: fails with a `diff:` error.'
 verification_method:
 - Test
-type: SRS

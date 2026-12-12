@@ -24,4 +24,3 @@ testing: 'T1: A release with no signatures fails, naming each document with its 
   changes it; the documents that did not change stay signed.'
 verification_method:
 - Test
-type: SRS

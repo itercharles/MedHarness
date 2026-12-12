@@ -16,4 +16,3 @@ testing: 'T1: With --strict, a requirement with no verification_method fails, na
   T3: With no JUnit evidence, the missing method is still reported.'
 verification_method:
 - Test
-type: SRS

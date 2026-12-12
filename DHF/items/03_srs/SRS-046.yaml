@@ -16,4 +16,3 @@ testing: 'T1: A requirement the JUnit does not cover fails the release with the
   T3: A release with no --junit is refused as a usage error naming the option.'
 verification_method:
 - Test
-type: SRS

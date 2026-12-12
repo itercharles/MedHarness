@@ -126,7 +126,7 @@ lifecycle:
     - id: not_released
       name: Not part of a release
       check_type: not_listed_in
-      type: REL
+      role: release
       field: included_items
       required: true
   - from_states:

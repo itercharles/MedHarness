@@ -17,4 +17,3 @@ testing: 'T1: An item the branch updates that the CR does not list fails, naming
   stopped.'
 verification_method:
 - Test
-type: SRS

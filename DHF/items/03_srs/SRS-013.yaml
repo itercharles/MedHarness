@@ -28,4 +28,3 @@ testing: 'T1: A CR with no `impact_analysis`: fails, naming it.
   T6: Seeded: the honest change with every reason TODO is stopped by `verify impact`.'
 verification_method:
 - Test
-type: SRS

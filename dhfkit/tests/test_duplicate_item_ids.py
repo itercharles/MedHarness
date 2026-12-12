@@ -13,22 +13,18 @@ reads as a rendering glitch, not as a second item.
 
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 from dhfkit.store import open_store
 from dhfkit.item_store import ItemStore
-from medharness.scaffold import replace_placeholders, scaffold_dhf
+from dhfkit.tests.fixtures import default_dhf
 
 
 @pytest.fixture
 def dhf(tmp_path: Path) -> Path:
-    scaffold_dhf(tmp_path)
-    replace_placeholders(tmp_path, "Duplicates")
+    default_dhf(tmp_path, "Duplicates")
     return tmp_path / "DHF"
 
 
@@ -47,18 +43,6 @@ class TestDuplicatesAreReported:
         assert "Duplicate item ID 'SRS-001'" in " ".join(result["errors"])
         assert "SRS-001.yaml" in " ".join(result["errors"])
         assert "SRS-001-copy.yaml" in " ".join(result["errors"])
-
-    def test_verify_dhf_fails(self, dhf: Path) -> None:
-        """The gate is where CI finds out."""
-        _duplicate(dhf, "SRS-001", "SRS-001-copy.yaml")
-        proc = subprocess.run(
-            [sys.executable, "-m", "medharness", "--dhf", str(dhf), "verify", "dhf"],
-            capture_output=True, text=True,
-        )
-        assert proc.returncode == 1
-        payload = json.loads(proc.stdout.splitlines()[0])
-        assert payload["passed"] is False
-        assert any("Duplicate item ID" in e for e in payload["errors"])
 
     def test_a_differing_copy_is_reported_too(self, dhf: Path) -> None:
         """The dangerous case: two items with one ID and different content."""

@@ -23,4 +23,3 @@ testing: 'T1: A dangling link fails without --strict, naming the source, the fie
   T5: A link in a field that accepts any type is not a finding.'
 verification_method:
 - Test
-type: SRS

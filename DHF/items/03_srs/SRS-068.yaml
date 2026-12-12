@@ -20,4 +20,3 @@ testing: 'T1: Packages with no SOUP item get one each.
 risk: medium
 verification_method:
 - Test
-type: SRS

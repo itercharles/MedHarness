@@ -17,4 +17,3 @@ testing: 'T1: A coverage gap warns and exits 0 without --strict.
   T4: The passed field of the answer matches the exit code in both modes.'
 verification_method:
 - Test
-type: SRS

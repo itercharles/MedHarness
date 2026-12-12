@@ -22,4 +22,3 @@ testing: 'T1: An update with an unknown field exits 1 with the reason and no std
 risk: medium
 verification_method:
 - Test
-type: SRS
