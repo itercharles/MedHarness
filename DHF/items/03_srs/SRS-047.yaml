@@ -36,4 +36,3 @@ testing: 'T1: A passing release with --write records a draft REL and writes the 
   T7: A rerun of a release whose REL has moved past draft is refused and records nothing.'
 verification_method:
 - Test
-type: SRS

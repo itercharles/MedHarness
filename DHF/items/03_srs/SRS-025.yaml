@@ -20,4 +20,3 @@ testing: 'T1: A requirement with some declared points covered and one not fails,
   requirement.'
 verification_method:
 - Test
-type: SRS

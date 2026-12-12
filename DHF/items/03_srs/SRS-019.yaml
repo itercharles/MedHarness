@@ -18,4 +18,3 @@ testing: 'T1: A record edited after signing fails its signature and stops counti
   stays unsigned.'
 verification_method:
 - Test
-type: SRS

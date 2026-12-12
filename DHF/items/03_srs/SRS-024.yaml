@@ -21,4 +21,3 @@ testing: 'T1: A requirement with no linked test fails, naming its type and the r
   T5: No JUnit evidence given: the gate fails and says to pass --junit.'
 verification_method:
 - Test
-type: SRS

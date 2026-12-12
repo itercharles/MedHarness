@@ -14,4 +14,3 @@ testing: 'T1: A project without an approvers list fails, saying approvals are no
 risk: medium
 verification_method:
 - Test
-type: SRS

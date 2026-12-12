@@ -20,4 +20,3 @@ testing: 'T1: A changed file reaches the design item and the requirement of its 
   impact`.'
 verification_method:
 - Test
-type: SRS

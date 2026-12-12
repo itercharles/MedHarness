@@ -17,4 +17,3 @@ testing: 'T1: A SYS with no origin fails, naming it and the rule.
   T4: A project that drops the rules is not asked for the links.'
 verification_method:
 - Test
-type: SRS

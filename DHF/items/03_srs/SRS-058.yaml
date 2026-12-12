@@ -18,4 +18,3 @@ testing: 'T1: An update setting a CR''s status to another state of its type is r
 risk: medium
 verification_method:
 - Test
-type: SRS

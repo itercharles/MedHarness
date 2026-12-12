@@ -18,4 +18,3 @@ testing: 'T1: A rejected CR on a branch that changes items: fails with a `triage
   impact`.'
 verification_method:
 - Test
-type: SRS

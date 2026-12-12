@@ -15,4 +15,3 @@ testing: 'T1: Every document role has signed and the release role has not: fails
   finding.'
 verification_method:
 - Test
-type: SRS

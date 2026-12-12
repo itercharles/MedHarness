@@ -18,4 +18,3 @@ testing: 'T1: A project with an approvers list and no signatures passes, countin
 risk: medium
 verification_method:
 - Test
-type: SRS

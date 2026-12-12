@@ -14,4 +14,3 @@ testing: 'T1: No changed file under the path fails with a `code:` finding.
   T3: Without --code-path the code is not checked.'
 verification_method:
 - Test
-type: SRS

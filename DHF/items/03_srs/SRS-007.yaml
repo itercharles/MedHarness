@@ -21,4 +21,3 @@ testing: 'T1: A changed SYS leaves its SRS, SYSARCH and RCM dependents unsettled
   T4: The seeded omission of a dependent left unreviewed is stopped by `verify impact`.'
 verification_method:
 - Test
-type: SRS

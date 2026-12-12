@@ -18,4 +18,3 @@ testing: |-
   T5: When it fails, its summary, the last line it prints, starts with `Failed:` even if every changed requirement it counts is covered.
 verification_method:
 - Test
-type: SRS

@@ -19,4 +19,3 @@ testing: 'T1: Without --strict, a link to an unknown ID is a warning naming the 
   T4: With --strict, the same claim fails the gate.'
 verification_method:
 - Test
-type: SRS

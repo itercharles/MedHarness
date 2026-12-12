@@ -15,4 +15,3 @@ testing: 'T1: A status that is no state of the type fails, naming the item, the 
   T3: A type without a lifecycle takes the global states and no others.'
 verification_method:
 - Test
-type: SRS

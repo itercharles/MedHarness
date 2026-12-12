@@ -15,4 +15,3 @@ testing: 'T1: A changed SRS whose parent SYS is untouched and unreviewed: fails,
   T2: The seeded omission of a parent left unreviewed is stopped by `verify impact`.'
 verification_method:
 - Test
-type: SRS
