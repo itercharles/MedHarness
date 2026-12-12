@@ -37,6 +37,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- `build release` runs the scan of `verify soup`: a known vulnerability no SOUP item
+  accepts refuses the release, and `evidence-summary.json` records the scan beside the
+  other checks, so the evaluation of known vulnerabilities at release is in the release
+  record, not only in CI logs. An unreachable osv.dev is recorded, not fatal (audit
+  A-08, #551). SRS-085. The test suite no longer reaches osv.dev.
 - `item delete ID` removes an item that no other item links to and no release holds,
   and refuses the rest, naming what links to it or the release that holds it. A
   committed item's ID is never reused. A project changing its DHF only through

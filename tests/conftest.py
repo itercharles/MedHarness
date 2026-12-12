@@ -39,3 +39,19 @@ def populated_dhf(tmp_path):
     root = create_test_dhf(tmp_path)
     populate_test_dhf_direct(root)
     return root
+
+
+@pytest.fixture(autouse=True)
+def _osv_is_unreachable(monkeypatch):
+    """No test reaches osv.dev; one that needs an answer patches `urlopen` with its own."""
+    import urllib.error
+    import urllib.request
+
+    real = urllib.request.urlopen
+
+    def offline(req, *args, **kwargs):
+        if "osv.dev" in str(getattr(req, "full_url", req)):
+            raise urllib.error.URLError("osv.dev is not reached from the test suite")
+        return real(req, *args, **kwargs)
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)

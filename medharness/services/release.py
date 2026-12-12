@@ -729,12 +729,15 @@ def build_release(
     "the DHF is sound" is how two gates came to disagree before.
     """
     from medharness.services.verify_dhf import ci_structural_gate
+    from medharness.services.verify_soup import soup_gate
     from medharness.services.verify_tests import ci_test_coverage_gate
 
     gate = ci_structural_gate(dhf, strict=True)
     # Every requirement, not only those the included CRs touched: a release with no CR in it
     # would otherwise ship on no test evidence at all.
     tests = ci_test_coverage_gate(dhf, list(junit_paths), strict=True)
+    # The known vulnerabilities as they stand at release, in the evidence; an unreachable osv.dev is recorded, not fatal.
+    soup = soup_gate(dhf, on_unreachable="warn", dependency_files=list(dependency_files))
     tree_clean, tree_errors, tree_warnings = _provenance_findings(dhf, out_dir, list(junit_paths), write)
     existing = _recorded(dhf, version)
     if write:
@@ -742,13 +745,14 @@ def build_release(
     baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir, tree_clean)
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
     unclaimed_errors, unclaimed_warnings = unfinished_changes(dhf, version, baseline["cr_ids"])
-    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + unclaimed_errors + tree_errors
-    warnings = (gate["warnings"] + tests["warnings"] + list(baseline.get("warnings", [])) + closure_warnings
-                + unclaimed_warnings + tree_warnings)
+    errors = (gate["errors"] + tests["errors"] + soup["errors"] + baseline["errors"] + closure_errors
+              + unclaimed_errors + tree_errors)
+    warnings = (gate["warnings"] + tests["warnings"] + soup["warnings"] + list(baseline.get("warnings", []))
+                + closure_warnings + unclaimed_warnings + tree_warnings)
     # Last, so its manifest hashes the baseline's files as well as its own.
     manifest = build_evidence_bundle(
         dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,
-        checks={"verify dhf": gate, "verify tests": tests}, errors=list(errors), warnings=list(warnings),
+        checks={"verify dhf": gate, "verify tests": tests, "verify soup": soup}, errors=list(errors), warnings=list(warnings),
     )
     rel_id: Optional[str] = None
     if write and not errors:
