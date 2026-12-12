@@ -33,6 +33,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- `build plan`'s triage rejects a CR that is not a product change: a setting,
+  deployment, secret, data or usage problem, which the notes name with where to fix
+  it. For an error report the design checks configuration and deployment wiring
+  (secret and variable names) before planning code, and keeps `impact_analysis` short
+  when no DHF item changes (ContourLab CR-063, #539).
 - `item delete ID` removes an item that no other item links to and no release holds,
   and refuses the rest, naming what links to it or the release that holds it. A
   committed item's ID is never reused. A project changing its DHF only through
