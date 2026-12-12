@@ -44,3 +44,21 @@ def test_the_cr_specification_summarises_the_statuses_the_crs_have(store) -> Non
     md = _render(store, "CR")
     assert "- **NEW**: 1 change request(s)" in md
     assert "| Status | Draft |" in md
+
+
+def test_a_specification_for_a_type_of_its_own_keeps_the_defaults(tmp_path: Path) -> None:
+    """`document_specifications` is merged per type: naming one did not used to keep the other twelve."""
+    scaffold_dhf(tmp_path)
+    replace_placeholders(tmp_path, "Specs")
+    config = tmp_path / "DHF" / "config"
+    (config / "doc_types").mkdir(exist_ok=True)
+    (config / "doc_types" / "haz.yaml").write_text(
+        "code: HAZ\nname: Hazard\nprefix: HAZ-\ndirectory: 05_haz\nproperties:\n- id\n"
+        "- name: title\n  format: short_text\n  label: Title\n")
+    (config / "global.yaml").write_text((config / "global.yaml").read_text() +
+        "document_specifications:\n  HAZ:\n    source: requirements_specification.md.j2\n    doc_type_name: Hazard\n")
+
+    store = open_store(tmp_path / "DHF")
+
+    assert {"HAZ", "SRS", "CR"} <= set(store.get_available_doc_types())
+    assert "Hazard" in _render(store, "HAZ")

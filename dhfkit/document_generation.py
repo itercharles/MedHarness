@@ -1,10 +1,36 @@
 """Document generation engine for DHF."""
 
 import html
+import re
 from pathlib import Path
 from datetime import datetime
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 import markdown
+
+
+#: Code, left as written: a fence, or an inline span of matching backticks.
+_CODE = re.compile(r"^(`{3,}).*?^\1|(`+).+?\2", re.S | re.M)
+#: The markup the specification templates write themselves, and an autolink.
+_TEMPLATE_TAG = re.compile(r"</?(?:div|span|br)\b[^<>]*>|<https?://[^<>\s]+>")
+
+
+def escape_stray_html(markdown_content: str) -> str:
+    """Escape every ``<`` outside code that does not open the templates' own markup.
+
+    Item text is plain text: `<min>` in a requirement would otherwise vanish as an unknown tag.
+    """
+    def outside_code(text: str) -> str:
+        out, at = [], 0
+        for tag in _TEMPLATE_TAG.finditer(text):
+            out += [text[at:tag.start()].replace("<", "&lt;"), tag.group()]
+            at = tag.end()
+        return "".join(out) + text[at:].replace("<", "&lt;")
+
+    out, at = [], 0
+    for code in _CODE.finditer(markdown_content):
+        out += [outside_code(markdown_content[at:code.start()]), code.group()]
+        at = code.end()
+    return "".join(out) + outside_code(markdown_content[at:])
 
 
 def load_weasyprint():
@@ -129,7 +155,7 @@ class DocumentGenerator:
     def _build_html(self, markdown_content: str, version: str | None = None) -> str:
         """Render markdown to a self-contained HTML document with inline CSS."""
         html_content = markdown.markdown(
-            markdown_content,
+            escape_stray_html(markdown_content),
             extensions=['tables', 'fenced_code', 'toc', 'md_in_html']
         )
 

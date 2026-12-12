@@ -211,6 +211,14 @@
         }
       }
     },
+    "item delete": {
+      "arguments": {
+        "item_id": {
+          "required": true
+        }
+      },
+      "options": {}
+    },
     "item get": {
       "arguments": {
         "item_id": {

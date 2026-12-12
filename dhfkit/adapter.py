@@ -41,6 +41,9 @@ class DHFAdapter(Protocol):
     def save(self, item: Item) -> None:
         """Create the item, or replace the one with the same `uid`."""
 
+    def delete(self, uid: str) -> None:
+        """Remove the item's record. Its ID stays used."""
+
     def used_ids(self) -> set[str]:
         """Every ID ever allocated, deleted items included.
 
