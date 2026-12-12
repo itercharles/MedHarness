@@ -66,6 +66,7 @@ approval_roles:
   SOUP: [software-lead]
   RISK: [risk-manager]
   RCM: [risk-manager]
+  CR: [quality-lead]
 # The role that signs the release as a whole.
 release_role: quality-lead
 # Changed files that need no owning MODULE once modules declare `paths`: a directory

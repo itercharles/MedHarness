@@ -52,7 +52,8 @@ def test_the_quality_lead_signs_the_manifest_file_as_the_release(project: Projec
 
     manifest = project.dhf / "releases" / "1.0.0" / "manifest.yaml"
     assert created["roles"] == ["quality-lead"]
-    assert created["documents"] == [{"id": "release", "hash": "sha256:" + hashlib.sha256(manifest.read_bytes()).hexdigest()}]
+    assert [d["id"] for d in created["documents"]] == ["CR", "release"]
+    assert created["documents"][-1]["hash"] == "sha256:" + hashlib.sha256(manifest.read_bytes()).hexdigest()
 
 
 @pytest.mark.dhf_links("SRS-016")
@@ -77,7 +78,7 @@ def test_the_release_fails_naming_each_missing_role_until_all_have_signed(projec
     project.sign("Quinn")
     after = project.verify("--release", "1.0.0")
     assert after["passed"] is True, after["errors"]
-    assert after["summary"] == "release 1.0.0: 11 of 11 signature(s) in place"
+    assert after["summary"] == "release 1.0.0: 12 of 12 signature(s) in place"
 
 
 @pytest.mark.dhf_links("SRS-017")
@@ -89,8 +90,8 @@ def test_the_release_needs_the_release_roles_signature_even_when_every_document_
     answer = project.verify("--release", "1.0.0")
 
     assert answer["passed"] is False
-    assert len(answer["errors"]) == 1 and answer["errors"][0].startswith("release 1.0.0: the release has no signature")
-    assert "quality-lead: Quinn" in answer["errors"][0]
+    assert any(e.startswith("release 1.0.0: the release has no signature") for e in answer["errors"])
+    assert all("quality-lead: Quinn" in e for e in answer["errors"]), answer["errors"]
 
 
 @pytest.mark.dhf_links("SRS-017")
@@ -116,7 +117,7 @@ def test_every_role_signing_its_documents_and_the_release_passes(project: Projec
     answer = project.verify("--release", "1.0.0")
 
     assert answer["passed"] is True, answer["errors"]
-    assert answer["summary"] == "release 1.0.0: 11 of 11 signature(s) in place"
+    assert answer["summary"] == "release 1.0.0: 12 of 12 signature(s) in place"
 
 
 @pytest.mark.dhf_links("SRS-064")
@@ -212,7 +213,7 @@ def test_the_release_role_is_shown_how_each_document_stands(project: Project) ->
 
     assert "- SRS: signed by Lead" in result.stderr
     assert "- CRS: not signed yet (product-manager)" in result.stderr
-    assert "- CR: needs no signature" in result.stderr
+    assert "Quinn signs, as quality-lead:\n  CR\n" in result.stderr
 
 
 @pytest.mark.dhf_links("SRS-016")
