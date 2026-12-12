@@ -62,9 +62,12 @@ per item type, and each is signed by the role that owns that type, set in `globa
 | SYS, SYSARCH | System architect |
 | SRS, SWDD, MODULE, SOUP | Software lead |
 | RISK, RCM | Risk manager |
+| CR, the change requests the release closes | Quality lead |
 | The release as a whole | Quality lead |
 
-A type with no role needs no signature, for example CR, DEF or REL.
+A type with no role needs no signature, for example DEF or REL. The CR specification has
+had the quality lead's since the v0.5.0 mock audit asked who accepted the closure of a
+release's change requests (A-21); a project that wants another role names it under `CR`.
 
 ### What is signed: a release manifest, not the rendered file
 
