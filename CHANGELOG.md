@@ -12,6 +12,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- When a project signs releases and its release type's lifecycle names no state
+  `released`, `item transition` refuses every move of a REL, as `verify approval`
+  already failed the branch. A REL could be moved into the renamed state unsigned (#549).
+  SRS-080 T7.
 - The `large_edit` warning of `build plan` and `verify impact` no longer judges records
   that grow by design: change requests, SOUP items and releases. A SOUP item that
   accepted 18 vulnerabilities warned that it "gained 56 lines" and might have taken on a
@@ -38,6 +42,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   it. For an error report the design checks configuration and deployment wiring
   (secret and variable names) before planning code, and keeps `impact_analysis` short
   when no DHF item changes (ContourLab CR-063, #539).
+- When the design review still says Needs Revision after its last round, the author
+  records what was fixed after it under `## Author's resolution` at the end of the
+  review file. `build plan` ignores that section when it reads the verdict, and its
+  `review_not_approved` warning says where to write it (ContourLab CR-053, #543).
 - `item delete ID` removes an item that no other item links to and no release holds,
   and refuses the rest, naming what links to it or the release that holds it. A
   committed item's ID is never reused. A project changing its DHF only through

@@ -9,5 +9,7 @@ agent that did not write it: start a fresh subagent and have it run and follow
 
 It writes `docs/reviews/{{cr_id}}-Design-Review.md`. When the verdict is Needs Revision,
 fix each issue it lists with `medharness item update`, run the checks again, and start a
-new subagent for the review, at most twice more. Then stop and show the design and the
-review. An agent that cannot start a subagent runs the review itself and says so.
+new subagent for the review, at most twice more. If the last review still says Needs
+Revision and you fix what it lists, record that under `## Author's resolution` at the end of
+the review file, one line per issue; never edit the reviewer's verdict or issues. Then stop
+and show the design and the review. An agent that cannot start a subagent runs the review itself and says so.

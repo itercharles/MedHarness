@@ -136,7 +136,9 @@ wheel and requires every default to be in it.
 ```
 
 `build plan` writes its design reviews to `docs/reviews/`, creating it on first
-use. Specifications, traceability and the SBOM are rendered by `build release`
+use. The review runs at most three rounds; when the last still says Needs Revision, the
+author records what was fixed after it under `## Author's resolution` at the end of the
+file, and the verdict above it stays as the reviewer wrote it. Specifications, traceability and the SBOM are rendered by `build release`
 into its `--out-dir`, never into the DHF.
 Placeholders: `{{project_name}}` (from the directory name) and
 `{{medharness_version}}`.
