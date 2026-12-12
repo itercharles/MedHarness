@@ -21,6 +21,13 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   `role: release`. A project whose release type has another code could reopen a
   CR that one of its releases lists (#554).
 
+### Added
+- `item delete ID` removes an item that no other item links to and no release holds,
+  and refuses the rest, naming what links to it or the release that holds it. A
+  committed item's ID is never reused. A project changing its DHF only through
+  `medharness` had to `git rm` an item folded into another (ContourLab CR-054, #544).
+  SRS-084.
+
 ### Changed
 - `dhfkit`'s tests no longer import `medharness`, and the package-boundary guard
   covers them (#554).

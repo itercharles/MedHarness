@@ -49,7 +49,7 @@ def _has_every_term(item: dict, terms: list[str]) -> bool:
 def register(main):
     @main.group("item")
     def item() -> None:
-        """Read and write DHF items: list, get, create, update, transition."""
+        """Read and write DHF items: list, get, create, update, delete, transition."""
 
     @item.command("get")
     @click.argument("item_id")
@@ -135,6 +135,35 @@ def register(main):
             raise click.ClickException(f"Item '{item_id}' not found.")
         click.echo(json.dumps(result, default=str))
         click.echo(f"✓ Updated {item_id}.", err=True)
+
+
+    @item.command("delete")
+    @click.argument("item_id")
+    @click.pass_context
+    def item_delete(ctx: click.Context, item_id: str) -> None:
+        """Delete an item no other item links to and no release holds. Outputs the deleted item as JSON.
+
+        Once the item was committed, its ID is never given to another.
+        """
+        from dhfkit.exceptions import ValidationError
+        from medharness.services.approval import ApprovalError
+        from medharness.services.release_manifest import releases_holding
+
+        adapter = open_store(ctx.obj["dhf"])
+        existing = adapter.get_item(item_id)
+        if existing is None:
+            raise click.ClickException(f"Item '{item_id}' not found.")
+        release_types = {dt.code for dt in adapter.config.doc_types if dt.role == "release"}
+        try:
+            held = releases_holding(Path(ctx.obj["dhf"]), existing, release_types)
+            if held:
+                raise click.ClickException(
+                    f"{item_id} not deleted: release {', '.join(held)} holds it. A released item is changed by a new CR.")
+            result = adapter.delete_item(item_id)
+        except (ApprovalError, ValidationError) as e:
+            raise click.ClickException(str(e)) from e
+        click.echo(json.dumps(result, default=str))
+        click.echo(f"✓ Deleted {item_id}.", err=True)
 
 
     @item.command("transitions")

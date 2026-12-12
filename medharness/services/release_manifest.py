@@ -163,6 +163,20 @@ def previous_manifest(dhf_path: Path, version: str) -> dict | None:
     return manifest
 
 
+def releases_holding(dhf_path: Path, item: dict, release_types: set[str]) -> list[str]:
+    """The versions whose manifest lists *item*, or whose release record it is."""
+    held = []
+    for path in sorted((Path(dhf_path) / RELEASES_DIR).glob(f"*/{MANIFEST}")):
+        version = path.parent.name
+        manifest, problem = load_manifest(dhf_path, version)
+        if problem:
+            raise ApprovalError(problem)
+        listed = {i["id"] for entry in manifest["documents"].values() for i in entry["items"]}
+        if item["id"] in listed or (item.get("type") in release_types and str(item.get("version")) == version):
+            held.append(version)
+    return held
+
+
 def changes_markdown(manifest: dict, previous: dict | None, crs: dict[str, list[str]]) -> str:
     """Per document the items added, modified and removed since *previous*, each with the CRs that list it."""
     since = f"release {previous['version']}" if previous else "nothing: this is the first release, so every item is added"
