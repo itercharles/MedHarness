@@ -649,11 +649,13 @@ def check_large_edits(repo_root: Path, since_ref: str, dhf_path: Path) -> list[d
     """
     from medharness.services import git
 
-    store = open_store(dhf_path)
-    records = {dt.code for dt in store.config.doc_types if dt.role in _GROWING_RECORD_ROLES}
-    type_of = {it["id"]: it.get("type") for it in store.list_items()}
     try:
         updated = git.collect_path_changes(repo_root, since_ref, f"{dhf_path.resolve().name}/items/")["updated"]
+        if not updated:
+            return []
+        store = open_store(dhf_path)
+        records = {dt.code for dt in store.config.doc_types if dt.role in _GROWING_RECORD_ROLES}
+        type_of = {it["id"]: it.get("type") for it in store.list_items()}
         updated = [path for path in updated if type_of.get(Path(path).stem) not in records]
         added = git.added_line_counts(repo_root, since_ref, *updated) if updated else {}
     except git.DiffUnavailable:
