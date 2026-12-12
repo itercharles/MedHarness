@@ -35,7 +35,7 @@ def test_an_unsigned_release_cannot_be_released(tmp_path: Path) -> None:
     result = project.run("item", "transition", rel, "released")
 
     assert result.exit_code == 1 and result.stdout == ""
-    assert f"{rel} not released: release 1.0.0 is not signed." in result.stderr
+    assert f"{rel} not moved to released: release 1.0.0 is not signed." in result.stderr
     assert "the CRS document has no signature" in result.stderr and "quality-lead: Quinn" in result.stderr
     assert "the SRS document" not in result.stderr
     assert _status(project, rel) == "approved"
@@ -107,3 +107,24 @@ def test_a_rel_lifecycle_that_never_reaches_released_fails_verify(tmp_path: Path
 
     assert answer["passed"] is False
     assert any(e.startswith("REL: its lifecycle never reaches `released`") for e in answer["errors"]), answer["errors"]
+
+
+@pytest.mark.dhf_links("SRS-080")
+@pytest.mark.dhf_testing("T7")
+def test_a_rel_whose_lifecycle_never_reaches_released_does_not_move(tmp_path: Path) -> None:
+    project, rel = _released(tmp_path)
+    rel_type = yaml.safe_load((DEFAULT_CONFIG_DIR / "doc_types" / "rel.yaml").read_text())
+    rel_type["lifecycle"]["transitions"][-1]["to_state"] = "issued"
+    (project.dhf / "config" / "doc_types").mkdir(exist_ok=True)
+    (project.dhf / "config" / "doc_types" / "rel.yaml").write_text(yaml.safe_dump(rel_type))
+    lifecycle = yaml.safe_load((DEFAULT_CONFIG_DIR / "global.yaml").read_text())["global_lifecycle"]
+    lifecycle["states"].append({"id": "issued", "label": "Issued", "action_label": "Issue", "is_stable": True})
+    global_yaml = project.dhf / "config" / "global.yaml"
+    global_yaml.write_text(global_yaml.read_text() + yaml.safe_dump({"global_lifecycle": lifecycle}))
+
+    result = project.run("item", "transition", rel, "issued")
+
+    assert result.exit_code == 1 and result.stdout == "", result.stdout
+    assert f"{rel} not moved to issued" in result.stderr
+    assert "REL: its lifecycle never reaches `released`" in result.stderr, result.stderr
+    assert _status(project, rel) == "approved"

@@ -12,6 +12,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- When a project signs releases and its release type's lifecycle names no state
+  `released`, `item transition` refuses every move of a REL, as `verify approval`
+  already failed the branch. A REL could be moved into the renamed state unsigned (#549).
+  SRS-080 T7.
 - The `large_edit` warning of `build plan` and `verify impact` no longer judges records
   that grow by design: change requests, SOUP items and releases. A SOUP item that
   accepted 18 vulnerabilities warned that it "gained 56 lines" and might have taken on a
