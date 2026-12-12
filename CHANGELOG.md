@@ -20,6 +20,17 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   `type` code, and the default `cr.yaml` now keeps a released CR closed with
   `role: release`. A project whose release type has another code could reopen a
   CR that one of its releases lists (#554).
+- Item text in an HTML or PDF specification reads as written: a `<` outside code that
+  does not open the templates' own markup is escaped. `<min>` in a requirement vanished
+  as an unknown tag, and `<script>` ran in the reader's browser (#554).
+- `document_specifications` in `global.yaml` is merged per type code. Naming the
+  specification of a project's own type replaced the key and dropped the twelve
+  default specifications (#554).
+- The plan and code prompts and `build release` find the module, requirements, risks
+  and released CRs through the link fields each type declares, not by the default
+  field names. A project that renamed `module`, `implements`, `mitigates` or
+  `included_items` lost them silently; a renamed `included_items` let a released CR
+  be collected into the next release (#554).
 
 ### Changed
 - `dhfkit`'s tests no longer import `medharness`, and the package-boundary guard
