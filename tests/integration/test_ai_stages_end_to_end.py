@@ -437,6 +437,13 @@ class TestBuildPlanImpactAnalysis:
         report = self._plan_and_run(tmp_path, [self._cr(implementation_notes=notes)])
         assert [w for w in report["warnings"] if "gained" in w and "lines" in w] == []
 
+    def test_a_soup_item_accepting_many_vulnerabilities_is_not(self, project: Path, tmp_path: Path) -> None:
+        accepted = [{"id": f"CVE-2026-{n:04d}", "rationale": "Not reachable from our code.\nThe affected parser is never called."}
+                    for n in range(20)]
+        update = f"{MH} item update SOUP-001 --data " + _json({"accepted_vulns": accepted})
+        report = self._plan_and_run(tmp_path, [update, self._cr()])
+        assert [w for w in report["warnings"] if "gained" in w and "lines" in w] == []
+
     def _copy_of(self, uid: str, item_type: str, **extra) -> str:
         item = json.loads(_run("item", "get", uid).stdout)
         copy = {k: item[k] for k in ("title", "content", "category", "satisfies", "verification_method",
