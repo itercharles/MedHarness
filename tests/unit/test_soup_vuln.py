@@ -556,3 +556,41 @@ def test_the_old_name_of_on_unreachable_is_refused(tmp_path: Path) -> None:
     result = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup", "--offline-mode", "warn"])
     assert result.exit_code == 2 and result.stdout == ""
     assert "No such option" in result.stderr and "--offline-mode" in result.stderr
+
+
+@pytest.mark.dhf_links("SRS-051")
+@pytest.mark.dhf_testing("T7")
+def test_one_entry_accepts_several_ids_under_one_rationale(tmp_path: Path) -> None:
+    dhf = _make_dhf(tmp_path)
+    soup_dir = dhf / "items" / "09_soup"
+    soup_dir.mkdir(parents=True, exist_ok=True)
+    (soup_dir / "SOUP-001.yaml").write_text(
+        "id: SOUP-001\ntitle: linux-libc-dev\nname: linux-libc-dev\nversion: '6.1.0'\necosystem: Debian\n"
+        "accepted_vulns:\n- ids: [CVE-2026-0001, CVE-2026-0002]\n"
+        "  rationale: Kernel headers only; the product never runs this kernel.\n")
+    found = {"results": [{"vulns": [{"id": f"CVE-2026-000{n}", "modified": "2026-01-01T00:00:00Z"} for n in (1, 2, 3)]}]}
+    with patch("urllib.request.urlopen", side_effect=lambda req, timeout=None: _answer(found if hasattr(req, "data") and req.data else {})):
+        r = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "soup"])
+
+    payload = json.loads(r.stdout.splitlines()[0])
+    assert r.exit_code == 1 and payload["passed"] is False
+    assert [e.split(" — ")[0] for e in payload["errors"]] == ["SOUP-001: linux-libc-dev@6.1.0 has CVE-2026-0003"]
+    accepted = [w for w in payload["warnings"] if "Kernel headers only" in w]
+    assert len(accepted) == 2 and all("CVE-2026-0003" not in w for w in accepted), payload["warnings"]
+
+
+@pytest.mark.dhf_links("SRS-051")
+@pytest.mark.dhf_testing("T4")
+@pytest.mark.parametrize("ids", ["[]", "GHSA-x84v-xcm2-53pg", "[GHSA-x84v-xcm2-53pg, '']"])
+def test_an_ids_entry_that_names_no_list_of_ids_accepts_nothing(tmp_path: Path, ids: str) -> None:
+    dhf = _make_dhf(tmp_path)
+    soup_dir = dhf / "items" / "09_soup"
+    soup_dir.mkdir(parents=True, exist_ok=True)
+    (soup_dir / "SOUP-001.yaml").write_text(
+        "id: SOUP-001\ntitle: requests\nname: requests\nversion: '2.6.0'\necosystem: PyPI\n"
+        f"accepted_vulns:\n- ids: {ids}\n  rationale: Assessed, not exploitable.\n")
+
+    result = soup_gate(dhf, query=_found(_VULN), lookup=lambda v: {})
+
+    assert result["passed"] is False and result["details"]["accepted"] == []
+    assert result["details"]["acceptance_problems"], result["details"]

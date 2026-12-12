@@ -14,6 +14,7 @@ testing: |-
   T4: An acceptance without a rationale, or written as a bare string, still blocks and is reported.
   T5: When the vulnerability's detail cannot be read, the finding still names its osv.dev URL.
   T6: A vulnerability osv.dev returns only on a later page of a result fails.
+  T7: One entry may accept several IDs under one rationale (`ids`); a vulnerability it does not list still blocks.
 risk: medium
 verification_method:
 - Test

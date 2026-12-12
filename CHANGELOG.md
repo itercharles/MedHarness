@@ -37,6 +37,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- An `accepted_vulns` entry may accept several vulnerability IDs under one rationale
+  (`ids: [...]`). Each ID is still named, so a newly published vulnerability keeps
+  blocking; a package with 190 assessed IDs needed 190 entries (ContourLab CR-044,
+  #546). SRS-051 T7.
 - `build plan`'s triage rejects a CR that is not a product change: a setting,
   deployment, secret, data or usage problem, which the notes name with where to fix
   it. For an error report the design checks configuration and deployment wiring
