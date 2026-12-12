@@ -22,13 +22,12 @@ import yaml
 
 from dhfkit.store import open_store
 from dhfkit.item_store import ItemStore
-from medharness.scaffold import replace_placeholders, scaffold_dhf
+from dhfkit.tests.fixtures import default_dhf
 
 
 @pytest.fixture
 def dhf(tmp_path: Path) -> Path:
-    scaffold_dhf(tmp_path)
-    replace_placeholders(tmp_path, "Atomic")
+    default_dhf(tmp_path, "Atomic")
     return tmp_path / "DHF"
 
 
@@ -86,8 +85,7 @@ class TestDhfkitDoesNotCommit:
     """
 
     def _repo(self, tmp_path: Path) -> Path:
-        scaffold_dhf(tmp_path)
-        replace_placeholders(tmp_path, "Labels")
+        default_dhf(tmp_path, "Labels")
         for args in (["init", "-q"], ["add", "-A"],
                      ["-c", "user.email=t@e", "-c", "user.name=t",
                       "commit", "-qm", "scaffold"]):

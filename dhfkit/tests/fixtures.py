@@ -21,6 +21,15 @@ def bare_dhf(dhf: Path, project_name: str = "My Project") -> Path:
         (dhf / "items" / (doc_type.directory or doc_type.code.lower())).mkdir(parents=True, exist_ok=True)
     return dhf
 
+def default_dhf(project_root: Path, project_name: str) -> Path:
+    """A DHF on the package defaults with the sample items, as `medharness init` writes it."""
+    import shutil
+
+    dhf = bare_dhf(project_root / "DHF", project_name)
+    shutil.copytree(Path(__file__).resolve().parents[1] / "templates" / "items", dhf / "items", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
+    return dhf
+
 
 def create_test_dhf(project_root: Path) -> Path:
     """
