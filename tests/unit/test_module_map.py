@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 import pytest
 
+from dhfkit.models.config import ProjectConfig
 from medharness.services.context import build_module_map
 
 
-class _FakeDocType:
-    def __init__(self, code: str, role: str):
-        self.code = code
-        self.role = role
-
-
-class _FakeConfig:
-    def __init__(self, has_module: bool = True, has_swdd: bool = True):
-        self.doc_types = ([_FakeDocType("MODULE", "software_module")] if has_module else []) + (
-            [_FakeDocType("SWDD", "design_detail")] if has_swdd else [])
+def _FakeConfig(has_module: bool = True, has_swdd: bool = True) -> ProjectConfig:
+    """The default config, without MODULE or SWDD when asked."""
+    omitted = [code for code, keep in (("MODULE", has_module), ("SWDD", has_swdd)) if not keep]
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "global.yaml").write_text(f"project_name: P\nomit_doc_types: {omitted}\n")
+        return ProjectConfig.load(Path(tmp))
 
 
 def _items(*specs) -> list[dict]:

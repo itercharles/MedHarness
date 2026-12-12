@@ -426,8 +426,8 @@ def _auto_collect_crs(dhf: Path, version: Optional[str] = None) -> list[str]:
     for item in store.list_items():
         item_type = item.get("type")
         if item_type in releases and str(item.get("version")) != version:
-            for cr_id in item.get("included_items") or []:
-                released_crs.add(cr_id)
+            for field in store.config.links_to(item_type, changes):
+                released_crs.update(item.get(field) or [])
         elif item_type in changes:
             state = item.get("status") or ""
             if state == RELEASABLE_STATE:

@@ -234,6 +234,11 @@ class ProjectConfig(BaseModel):
                 links[str(prop["name"])] = list(prop["target_types"]) if prop.get("target_types") else None
         return links
 
+    def links_to(self, code: str, targets: "set[str] | list[str]") -> list[str]:
+        """The link fields of doc type *code* that point at one of the *targets* type codes."""
+        return [field for field, allowed in self.link_properties(code).items()
+                if allowed and set(allowed) & set(targets)]
+
     def get_doc_type(self, code: str) -> Optional[DocTypeConfig]:
         """Get document type configuration by code."""
         for dt in self.doc_types:
