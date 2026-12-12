@@ -33,6 +33,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- When the design review still says Needs Revision after its last round, the author
+  records what was fixed after it under `## Author's resolution` at the end of the
+  review file. `build plan` ignores that section when it reads the verdict, and its
+  `review_not_approved` warning says where to write it (ContourLab CR-053, #543).
 - `item delete ID` removes an item that no other item links to and no release holds,
   and refuses the rest, naming what links to it or the release that holds it. A
   committed item's ID is never reused. A project changing its DHF only through
