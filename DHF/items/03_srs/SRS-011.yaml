@@ -15,4 +15,3 @@ testing: 'T1: A changed file that no module''s `paths` matches: fails.
   `verify impact`.'
 verification_method:
 - Test
-type: SRS

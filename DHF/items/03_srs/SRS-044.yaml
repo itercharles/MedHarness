@@ -24,4 +24,3 @@ testing: 'T1: A CR in design, develop, cancelled or rejected state fails the rel
   already in a REL, or reopened, is not.'
 verification_method:
 - Test
-type: SRS

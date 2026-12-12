@@ -20,4 +20,3 @@ testing: 'T1: Items created one after another get consecutive IDs.
 risk: medium
 verification_method:
 - Test
-type: SRS

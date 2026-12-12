@@ -17,4 +17,3 @@ testing: |
   T9: `verify tests --cr` for a CR still in design fails, naming its state and the `item transition` to develop that fixes it; the same CR in develop or completed is not refused for its state.
 verification_method:
 - Test
-type: SRS

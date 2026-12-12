@@ -14,4 +14,3 @@ testing: 'T1: A dangling link fails the release, with the DHF: finding, and --wr
   T3: A coverage gap in the chain fails the release (the gate runs strict).'
 verification_method:
 - Test
-type: SRS

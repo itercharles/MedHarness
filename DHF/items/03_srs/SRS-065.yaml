@@ -9,4 +9,3 @@ testing: 'T1: A --since-ref that does not exist fails, naming it.'
 risk: medium
 verification_method:
 - Test
-type: SRS

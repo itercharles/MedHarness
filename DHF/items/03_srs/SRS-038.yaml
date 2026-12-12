@@ -11,4 +11,3 @@ testing: 'T1: A link that reverses an existing chain fails, naming the items on 
   T2: A DHF with no cycle is not reported as having one.'
 verification_method:
 - Test
-type: SRS

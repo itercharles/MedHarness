@@ -23,4 +23,3 @@ testing: 'T1: A failing case fails the validation and names its point; the other
 verification_method:
 - Test
 risk: medium
-type: SRS

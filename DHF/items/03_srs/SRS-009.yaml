@@ -14,4 +14,3 @@ testing: 'T1: A changed SYS controlled by an RCM that mitigates a RISK, with `af
   T2: The seeded omission of a risk control left out is stopped by `verify impact`.'
 verification_method:
 - Test
-type: SRS

@@ -24,7 +24,7 @@ import pytest
 import yaml
 
 from dhfkit.store import open_store
-from medharness.scaffold import replace_placeholders, scaffold_dhf
+from dhfkit.tests.fixtures import default_dhf
 
 
 @pytest.fixture
@@ -32,8 +32,7 @@ def aged(tmp_path: Path) -> Path:
     """A DHF whose own lifecycle override predates the states its doc types use."""
     from dhfkit.paths import DEFAULT_CONFIG_DIR
 
-    scaffold_dhf(tmp_path)
-    replace_placeholders(tmp_path, "Aged")
+    default_dhf(tmp_path, "Aged")
     dhf = tmp_path / "DHF"
     config = dhf / "config" / "global.yaml"
     data = yaml.safe_load(config.read_text())

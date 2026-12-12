@@ -18,4 +18,3 @@ testing: 'T1: An unreachable ref is reported as a `diff:` error, whether the CR 
   T3: A store that keeps no item files in Git is refused with the reason.'
 verification_method:
 - Test
-type: SRS

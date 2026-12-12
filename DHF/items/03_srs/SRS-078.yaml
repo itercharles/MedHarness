@@ -32,4 +32,3 @@ testing: 'T1: --write on a modified tracked file, and on an untracked DHF file: 
   it points at, none when it is, one when the tag cannot be read.'
 verification_method:
 - Test
-type: SRS

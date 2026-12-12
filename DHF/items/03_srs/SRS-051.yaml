@@ -17,4 +17,3 @@ testing: |-
 risk: medium
 verification_method:
 - Test
-type: SRS

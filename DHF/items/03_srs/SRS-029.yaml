@@ -15,4 +15,3 @@ testing: 'T1: Every requirement has a passing linked test: passes, reporting all
   the same as one that carries them as properties.'
 verification_method:
 - Test
-type: SRS

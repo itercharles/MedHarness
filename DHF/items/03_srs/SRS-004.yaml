@@ -17,4 +17,3 @@ testing: 'T1: An affected SRS with no `verification_method` fails.
   lists it.'
 verification_method:
 - Test
-type: SRS

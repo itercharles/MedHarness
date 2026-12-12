@@ -16,4 +16,3 @@ testing: 'T1: A release with no manifest: fails, saying so.
   are not configured.'
 verification_method:
 - Test
-type: SRS

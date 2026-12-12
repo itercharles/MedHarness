@@ -18,4 +18,3 @@ testing: 'T1: An item edited after the manifest is reported as drift, even when 
   T4: An approvers list edited after the manifest is reported.'
 verification_method:
 - Test
-type: SRS

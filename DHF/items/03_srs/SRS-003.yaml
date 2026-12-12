@@ -11,4 +11,3 @@ testing: |-
   T3: `verify tests --cr` given an item that is not a change request fails, saying so.
 verification_method:
 - Test
-type: SRS

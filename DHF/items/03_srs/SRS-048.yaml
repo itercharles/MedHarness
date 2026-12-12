@@ -37,4 +37,3 @@ testing: 'T1: A failing release exits 1 with no REL item and nothing under DHF/r
   by a row of that index.'
 verification_method:
 - Test
-type: SRS

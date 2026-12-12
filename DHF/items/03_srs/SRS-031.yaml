@@ -16,4 +16,3 @@ testing: 'T1: A listed item the branch leaves alone fails, naming it.
   T3: A CR that lists nothing, on a branch that changes no DHF item, fails.'
 verification_method:
 - Test
-type: SRS
