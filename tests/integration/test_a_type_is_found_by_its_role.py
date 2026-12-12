@@ -218,3 +218,47 @@ def test_a_new_change_of_another_code_is_not_a_possible_duplicate(tmp_path: Path
 
     warnings = json.loads(result.stdout.splitlines()[0])["warnings"]
     assert not [w for w in warnings if "reads like" in w], warnings
+
+
+def _rename_field(root: Path, doc_type: str, uid: str, old: str, new: str) -> Path:
+    """A project whose *doc_type* calls its link field *new*; *uid* is rewritten to match."""
+    scaffold_dhf(root)
+    replace_placeholders(root, "Renamed")
+    dhf = root / "DHF"
+    (dhf / "config" / "doc_types").mkdir(exist_ok=True)
+    text = (DEFAULTS / f"{doc_type}.yaml").read_text().replace(f"- name: {old}\n", f"- name: {new}\n")
+    (dhf / "config" / "doc_types" / f"{doc_type}.yaml").write_text(text)
+    path = next((dhf / "items").rglob(f"{uid}.yaml"))
+    data = yaml.safe_load(path.read_text())
+    data[new] = data.pop(old, [])
+    path.write_text(yaml.safe_dump(data))
+    return dhf
+
+
+def test_the_code_prompt_maps_modules_through_a_renamed_field(tmp_path: Path) -> None:
+    dhf = _rename_field(tmp_path, "swdd", "SWDD-001", "module", "component")
+    _edit(dhf, "CR-001", implementation_notes="Implement the change.")
+
+    result = CliRunner().invoke(main, ["--dhf", str(dhf), "build", "code", "--cr", "CR-001", "--prompt"])
+
+    assert result.exit_code == 0, result.output
+    assert "**MODULE-001**" in result.stdout and "- SWDD-001:" in result.stdout
+
+
+def test_the_plan_prompt_shows_risk_controls_through_a_renamed_field(tmp_path: Path) -> None:
+    dhf = _rename_field(tmp_path, "rcm", "RCM-001", "mitigates", "controls")
+
+    result = CliRunner().invoke(main, ["--dhf", str(dhf), "build", "plan", "--cr", "CR-001", "--prompt"])
+
+    assert result.exit_code == 0, result.output
+    assert "**RISK-001**" in result.stdout and "↳ RCM-001" in result.stdout
+
+
+def test_a_change_a_release_lists_through_a_renamed_field_is_not_collected_again(tmp_path: Path) -> None:
+    from medharness.services.release import _auto_collect_crs
+
+    dhf = _rename_field(tmp_path, "rel", "REL-001", "included_items", "ships")
+    _edit(dhf, "REL-001", ships=["CR-001"], version="0.9.0")
+    _edit(dhf, "CR-001", status="completed")
+
+    assert "CR-001" not in _auto_collect_crs(dhf, "1.0.0")

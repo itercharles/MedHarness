@@ -30,8 +30,9 @@ _GLOBAL_YAML = """\
 # the 13 item types, their lifecycle, and which links are required.
 #   https://github.com/itercharles/MedHarness/tree/v{{medharness_version}}/dhfkit/templates/config
 #
-# To change a default, set its key here — it replaces the default key — or put
-# a doc type file in doc_types/, which replaces the default type of that code.
+# To change a default, set its key here — it replaces the default key, except
+# document_specifications, which is merged per type — or put a doc type file in
+# doc_types/, which replaces the default type of that code.
 
 project_name: "{{project_name}}"
 

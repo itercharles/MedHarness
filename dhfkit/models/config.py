@@ -137,7 +137,8 @@ class ProjectConfig(BaseModel):
         """The shipped defaults, overridden by the project's own config.
 
         ``global.yaml`` is required: it is what makes a directory a DHF. Each of
-        its top-level keys replaces the default key. A file in ``doc_types/``
+        its top-level keys replaces the default key, except ``document_specifications``,
+        which is merged per type code. A file in ``doc_types/``
         replaces the default doc type with the same ``code``, or adds a type;
         ``omit_doc_types`` in ``global.yaml`` drops defaults the project does
         not use, along with their ``document_specifications``.
@@ -147,8 +148,11 @@ class ProjectConfig(BaseModel):
         global_path = config_dir / "global.yaml"
         if not global_path.exists():
             raise FileNotFoundError(f"global.yaml not found at {global_path}")
-        global_data = {**_read_mapping(DEFAULT_CONFIG_DIR / "global.yaml"),
-                       **_read_mapping(global_path)}
+        defaults, own = _read_mapping(DEFAULT_CONFIG_DIR / "global.yaml"), _read_mapping(global_path)
+        global_data = {**defaults, **own}
+        if isinstance(own.get("document_specifications"), dict):
+            global_data["document_specifications"] = {**defaults.get("document_specifications", {}),
+                                                      **own["document_specifications"]}
         omitted = set(global_data.pop("omit_doc_types", None) or [])
 
         by_code: dict = {}
@@ -229,6 +233,11 @@ class ProjectConfig(BaseModel):
             if isinstance(prop, dict) and prop.get("format") in _LINK_FORMATS and prop.get("name"):
                 links[str(prop["name"])] = list(prop["target_types"]) if prop.get("target_types") else None
         return links
+
+    def links_to(self, code: str, targets: "set[str] | list[str]") -> list[str]:
+        """The link fields of doc type *code* that point at one of the *targets* type codes."""
+        return [field for field, allowed in self.link_properties(code).items()
+                if allowed and set(allowed) & set(targets)]
 
     def get_doc_type(self, code: str) -> Optional[DocTypeConfig]:
         """Get document type configuration by code."""
