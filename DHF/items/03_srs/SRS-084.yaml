@@ -1,0 +1,18 @@
+id: SRS-084
+title: item delete removes only an item nothing links to and no release holds
+content: |-
+  `item delete` shall remove an item only when no other item links to it and no release manifest lists it or records it as that release, and shall otherwise exit 1 naming the items that link to it or the releases that hold it and change nothing, so that deleting an item never leaves a dangling link or rewrites what a release shipped; the ID of a deleted item that was committed is never given to another item.
+verification_criteria: Deleting an item that nothing links to and no release holds exits 0, prints the item as it was and removes its file; deleting one that another item links to exits 1 naming that item and leaves the file; deleting an item a release manifest lists, or the release record of a version with a manifest, exits 1 naming the version and leaves the file; an unreadable manifest exits 1 naming it and deletes nothing; an unknown ID exits 1; after a committed item is deleted, the next item created of its type gets a new ID.
+testing: |-
+  T1: An item nothing links to and no release holds is deleted.
+
+  T2: An item another item links to is refused, naming the linking item.
+
+  T3: An item a release holds, or its release record, is refused, naming the release.
+
+  T4: An unreadable release manifest refuses the delete.
+
+  T5: A committed item's ID is not reused after it is deleted.
+risk: medium
+verification_method:
+- Test
