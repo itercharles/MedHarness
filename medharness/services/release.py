@@ -302,6 +302,16 @@ def _tool_version() -> str:
         return "unknown"
 
 
+def _ci_run() -> str | None:
+    """The GitHub Actions run building this, as a link; None outside one."""
+    env = os.environ
+    if env.get("GITHUB_ACTIONS") != "true" or not env.get("GITHUB_RUN_ID"):
+        return None
+    attempt = env.get("GITHUB_RUN_ATTEMPT")
+    return (f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{env.get('GITHUB_REPOSITORY', '')}/actions/runs/"
+            f"{env['GITHUB_RUN_ID']}" + (f"/attempts/{attempt}" if attempt else ""))
+
+
 def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
     written = {p.name + ("/" if p.is_dir() else "") for p in out_dir.iterdir() if not p.name.startswith(".")}
     top = sorted(written | {"evidence-manifest.json"})
@@ -311,6 +321,7 @@ def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
         f"# Release {provenance['version']}: evidence bundle\n\n"
         f"- Release: {provenance['version']}\n"
         f"- Commit: {provenance['commit_sha'] or 'none (not built in a git repository)'}\n"
+        f"- CI run: {provenance['ci_run'] or 'none (not built in GitHub Actions)'}\n"
         f"- Verdict: {verdict}\n"
         f"- MedHarness: {tool_version}\n"
         f"- Generated: {provenance['generated_at']}\n\n"
@@ -366,6 +377,7 @@ def build_evidence_bundle(
         "commit_sha": git.head(dhf_path.resolve().parent) or "",
         "dhf_root": dhf_path.name,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "ci_run": _ci_run(),
         "passed": not errors,
     }
     (out_dir / "evidence-summary.json").write_text(

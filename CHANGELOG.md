@@ -37,6 +37,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- The release manifest records `evidence_hash`, the hash of the bundle's
+  `evidence-manifest.json`, so the release role's signature covers the test results,
+  traceability, evidence summary, baseline and SBOMs, not only the specifications.
+  `build approvals` checks the bundle in `--out-dir` against it, refusing one that
+  differs, and the sheet shows it (audit A-06, #550). SRS-086 T1, SRS-087.
+- Built in GitHub Actions, the evidence bundle names the run (`ci_run` in
+  `evidence-summary.json` and `evidence-manifest.json`, and its README), tying the test
+  results to the run that produced them (audit A-19, #552). SRS-086 T2-T3.
 - `build release` runs the scan of `verify soup`: a known vulnerability no SOUP item
   accepts refuses the release, and `evidence-summary.json` records the scan beside the
   other checks, so the evaluation of known vulnerabilities at release is in the release

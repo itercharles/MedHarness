@@ -12,6 +12,8 @@
 | **Commit** | {% if commit %}`{{ commit }}`{% else %}none (not built in a git repository){% endif %} |
 | **Manifest hash** | `{{ manifest_hash }}` |
 | **DHF hash** | `{{ dhf_hash }}` |
+{% if evidence_hash %}| **Evidence hash** | `{{ evidence_hash }}` (of `evidence-manifest.json`, which hashes every file of the bundle) |
+{% endif %}
 | **Approvers list hash** | {% if approvers_hash %}`{{ approvers_hash }}`{% else %}none{% endif %} |
 
 ---
