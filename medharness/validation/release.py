@@ -395,6 +395,43 @@ def manifest_without_approvers(root: Path) -> None:
     check(manifest["approvers_hash"] is None, f"approvers_hash is {manifest['approvers_hash']!r} without an approvers list")
 
 
+# --- SRS-086: the evidence under the signatures, and the run that built it -----------------------
+
+_ACTIONS = {"GITHUB_ACTIONS": "true", "GITHUB_SERVER_URL": "https://github.example", "GITHUB_REPOSITORY": "acme/device",
+            "GITHUB_RUN_ID": "4242", "GITHUB_RUN_ATTEMPT": "2"}
+_NO_ACTIONS = {name: None for name in _ACTIONS}
+
+
+def manifest_hashes_the_evidence(root: Path) -> None:
+    _released(root, "--write", env=_NO_ACTIONS)
+    manifest = yaml.safe_load((root / "DHF" / "releases" / "1.0.0" / "manifest.yaml").read_text(encoding="utf-8"))
+    evidence = (root / "out" / "1.0.0" / "evidence-manifest.json").read_bytes()
+    want = "sha256:" + hashlib.sha256(evidence).hexdigest()
+    check(manifest.get("evidence_hash") == want, f"evidence_hash is {manifest.get('evidence_hash')!r}, not {want!r}")
+
+
+def _ci_runs(root: Path) -> tuple[object, object, str]:
+    out = root / "out" / "1.0.0"
+    summary = json.loads((out / "evidence-summary.json").read_text(encoding="utf-8"))
+    manifest = json.loads((out / "evidence-manifest.json").read_text(encoding="utf-8"))
+    return summary.get("ci_run"), manifest.get("ci_run"), (out / "README.md").read_text(encoding="utf-8")
+
+
+def bundle_names_the_ci_run(root: Path) -> None:
+    _released(root, env=_ACTIONS)
+    url = "https://github.example/acme/device/actions/runs/4242/attempts/2"
+    summary, manifest, readme = _ci_runs(root)
+    check(summary == manifest == url, f"ci_run is {summary!r} and {manifest!r}, not {url!r}")
+    check(f"- CI run: {url}" in readme, "the README does not name the run")
+
+
+def bundle_outside_actions_names_no_run(root: Path) -> None:
+    _released(root, env=_NO_ACTIONS)
+    summary, manifest, readme = _ci_runs(root)
+    check(summary is None and manifest is None, f"ci_run is {summary!r} and {manifest!r} outside GitHub Actions")
+    check("- CI run: none (not built in GitHub Actions)" in readme, "the README does not say no run built it")
+
+
 # --- SRS-050: the software BOM -------------------------------------------------------------------
 
 def unreadable_manifest_is_named(root: Path) -> None:
@@ -578,6 +615,10 @@ CASES = [
          manifest_hashes_everything_but_releases, tools=()),
     Case("manifest_names_the_commit", "SRS-049", ("T3",), releasable, manifest_names_the_commit, tools=("git",)),
     Case("manifest_without_approvers", "SRS-049", ("T2",), releasable, manifest_without_approvers, tools=()),
+    Case("manifest_hashes_the_evidence", "SRS-086", ("T1",), releasable, manifest_hashes_the_evidence, tools=()),
+    Case("bundle_names_the_ci_run", "SRS-086", ("T2",), releasable, bundle_names_the_ci_run, tools=()),
+    Case("bundle_outside_actions_names_no_run", "SRS-086", ("T3",), releasable, bundle_outside_actions_names_no_run,
+         tools=()),
     Case("unreadable_manifest_is_named", "SRS-050", ("T1",), releasable, unreadable_manifest_is_named, tools=()),
     Case("malformed_package_json_is_a_parse_failure", "SRS-050", ("T2",), releasable,
          malformed_package_json_is_a_parse_failure, tools=()),

@@ -25,6 +25,7 @@ RELEASES_DIR = "releases"
 PLAN = "PLAN"
 MANIFEST = "manifest.yaml"
 CHANGES = "changes.md"
+EVIDENCE_MANIFEST = "evidence-manifest.json"
 _VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z._+-]*")
 
 
@@ -87,12 +88,15 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
             {"id": uid, "hash": hash_, "file": files[uid].relative_to(out_dir).as_posix(), "file_hash": content_hash(files[uid])}
             for uid, hash_ in plans], "hash": digest(plans)}
     approvers = approvers_path(dhf_path)
+    evidence = out_dir / EVIDENCE_MANIFEST
     return {
         "version": version,
         # The commit the evidence was built from; `--write` refuses a tree that differs from it.
         "commit": git.head(dhf_path.resolve().parent),
         "dhf_hash": digest(hashes.items()),
         "approvers_hash": content_hash(approvers) if approvers.is_file() else None,
+        # The bundle's own manifest hashes every file in it, so signing this signs the evidence too.
+        "evidence_hash": content_hash(evidence) if evidence.is_file() else None,
         "documents": documents,
     }
 

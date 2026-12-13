@@ -293,7 +293,8 @@ def register(main):
     @click.option("--release", "version", required=True, metavar="VERSION",
                   callback=_check_version, help="The release whose approval sheet to write.")
     @click.option("--out-dir", required=True, type=click.Path(file_okay=False, path_type=Path),
-                  help="Where to write approval-sheet.html (or .pdf).")
+                  help="Where to write approval-sheet.html (or .pdf): the folder of the release's evidence, "
+                       "which is checked against the hash the release signs.")
     @click.option("--doc-format", type=click.Choice(["html", "pdf"]), default="html",
                   show_default=True, help="Format of the sheet. PDF needs medharness[docs] plus cairo/pango.")
     @click.option("--since-ref", default=None, metavar="REF",
@@ -309,6 +310,10 @@ def register(main):
         manifest and approvers list hashes, and for each document its hashes and every
         signature over it: signer, roles, time, statement, key and record. A signature made
         without proven presence is marked. The records under DHF/approvals stay the evidence.
+
+        When --out-dir holds the release's evidence, its `evidence-manifest.json` and every
+        file it lists must match the evidence hash the manifest records, or nothing is
+        written; without it the sheet is written with a warning that the bundle was not checked.
         """
         from medharness.services.approval_sheet import build_sheet  # noqa: PLC0415
 

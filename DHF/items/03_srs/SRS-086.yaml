@@ -1,0 +1,15 @@
+id: SRS-086
+title: build release records the hash of its evidence bundle in the manifest, and the CI run that built it
+content: |-
+  `build release --write` shall record in the manifest the hash of the bundle's `evidence-manifest.json`, which hashes every file of the bundle, so that the signatures over the manifest cover the verification evidence: test results, traceability, the evidence summary, the baseline and the SBOMs. The bundle shall name the GitHub Actions run that built it when built in one, and no run otherwise, so that its test results are tied to the run that produced them.
+verification_criteria: |-
+  `evidence_hash` in the manifest equals the hash of the bundle's `evidence-manifest.json`; built with GITHUB_ACTIONS=true and a run id, `evidence-summary.json` and `evidence-manifest.json` give the run's URL as `ci_run` and the bundle's README names it; built outside Actions, `ci_run` is null and the README says the bundle was not built in GitHub Actions.
+testing: |-
+  T1: The manifest's evidence_hash is the hash of the bundle's evidence-manifest.json.
+
+  T2: Built in a GitHub Actions run, the bundle names the run's URL.
+
+  T3: Built outside GitHub Actions, the bundle names no run.
+risk: high
+verification_method:
+- Test

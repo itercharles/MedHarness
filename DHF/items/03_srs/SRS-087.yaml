@@ -1,0 +1,15 @@
+id: SRS-087
+title: build approvals refuses an evidence bundle that is not the one the release signs
+content: When the release manifest records an evidence hash, `build approvals` shall check the `evidence-manifest.json` in --out-dir against it, and every file that manifest lists against its hash, and shall exit 1 and write no sheet when either differs, naming the files, so that no approval sheet is rendered beside evidence other than what was signed. With no `evidence-manifest.json` in --out-dir it shall write the sheet and warn that the bundle was not checked. The sheet shall show the evidence hash.
+verification_criteria: A bundle file changed after signing, or a bundle from another run of `build release`, exits 1 with an error on the bundle's `evidence-manifest.json` and no sheet; a folder without the bundle gets the sheet and a warning that the bundle was not checked; the sheet names the evidence hash.
+testing: |-
+  T1: A file of the bundle changed after signing is named, and no sheet is written.
+
+  T2: The bundle of another run of build release is refused, and no sheet is written.
+
+  T3: Rendered into a folder without the bundle, the sheet is written with a warning that the bundle was not checked.
+
+  T4: The sheet shows the evidence hash.
+risk: medium
+verification_method:
+- Test

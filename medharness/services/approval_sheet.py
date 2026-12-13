@@ -6,6 +6,8 @@ The records under `DHF/approvals/` stay the only evidence; the sheet presents th
 
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -13,7 +15,7 @@ from dhfkit.approvers import approvers_path
 
 from medharness.services import git
 from medharness.services.approval import RELEASE_ID, Approval, Standing, content_hash, read_standing
-from medharness.services.release_manifest import PLAN, load_manifest, manifest_path, roles_for
+from medharness.services.release_manifest import EVIDENCE_MANIFEST, PLAN, load_manifest, manifest_path, roles_for
 from medharness.services.verify_approval import approval_gate, covering
 
 SHEET = "approval-sheet"
@@ -63,6 +65,31 @@ def _trust_root(dhf_path: Path) -> dict | None:
     return {"commit": added[0][:12], "date": added[1]} if added else None
 
 
+def _evidence_findings(manifest: dict, out_dir: Path) -> tuple[list[str], list[str]]:
+    """The bundle in *out_dir* against the evidence hash the release's signatures cover."""
+    signed = manifest.get("evidence_hash")
+    if not signed:
+        return [], []
+    path = out_dir / EVIDENCE_MANIFEST
+    shown = f"{out_dir.name}/{EVIDENCE_MANIFEST}"
+    if not path.is_file():
+        return [], [f"{shown}: not found, so the bundle was not checked against the hash the release signs. "
+                    "Render the sheet into the folder of the release's evidence."]
+    if content_hash(path) != signed:
+        return [f"{shown}: not the one the release signs ({signed}): the bundle is of another run of `build release`."], []
+    try:
+        listed = json.loads(path.read_text(encoding="utf-8"))["files"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        return [f"{shown}: cannot be read: {exc}"], []
+    changed = [f["path"] for f in listed
+               if not (out_dir / f["path"]).is_file()
+               or hashlib.sha256((out_dir / f["path"]).read_bytes()).hexdigest() != f["sha256"]]
+    if changed:
+        return [f"{shown}: {len(changed)} file(s) it lists are missing or differ from what the release signs: "
+                f"{', '.join(changed)}"], []
+    return [], []
+
+
 def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str = "html",
                 since_ref: str | None = None) -> dict:
     """Write the sheet of release *version* when `verify approval --release` passes; otherwise write nothing."""
@@ -73,11 +100,16 @@ def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str 
 
     standing = read_standing(dhf_path)
     manifest, _ = load_manifest(dhf_path, version)
+    evidence_errors, evidence_warnings = _evidence_findings(manifest, out_dir)
+    report["warnings"] = report["warnings"] + evidence_warnings
+    if evidence_errors:
+        return {**report, "errors": evidence_errors}
     documents = _documents(standing, dhf_path, version, manifest)
     context = {
         "version": version, "project_name": standing.store.config.project_name,
         "generated": datetime.now().isoformat()[:10], "manifest_hash": content_hash(manifest_path(dhf_path, version)),
         "commit": manifest.get("commit"), "dhf_hash": manifest["dhf_hash"], "approvers_hash": manifest.get("approvers_hash"),
+        "evidence_hash": manifest.get("evidence_hash"),
         "documents": documents, "approvers": _approvers(standing),
         "trust_root": _trust_root(dhf_path),
     }

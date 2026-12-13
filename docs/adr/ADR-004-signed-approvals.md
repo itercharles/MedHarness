@@ -77,6 +77,7 @@ release's change requests (A-21); a project that wants another role names it und
 version: 1.4.0
 commit: <the commit the release was built from>
 dhf_hash: sha256:<over every item's content hash, sorted by id>
+evidence_hash: sha256:<bytes of the bundle's evidence-manifest.json>
 documents:
   SRS:
     file: specifications/SRS.html
@@ -92,6 +93,13 @@ because rendering is not byte-stable (fonts, timestamps). Signing a document the
 means "this specification consists of these versions of these items". The rendered
 file's hash is recorded alongside, so the PDF or HTML an auditor reads traces to the
 signed entry.
+
+`evidence_hash` is the hash of the evidence bundle's `evidence-manifest.json`, which hashes
+every file `build release` wrote: test results, traceability, the evidence summary, the
+baseline and the SBOMs. The release role signs the manifest file, so that signature covers
+the verification evidence as well as the specifications (mock audit A-06). `build approvals`
+checks the bundle in its `--out-dir` against it. The approval sheet itself cannot be inside
+what is signed, since it is rendered from the signatures; it is checked, not hashed.
 
 `build release` also writes `DHF/releases/<version>/changes.md`, which lists for each
 document what changed since the previous release's manifest: items added, modified and
