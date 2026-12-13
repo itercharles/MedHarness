@@ -62,6 +62,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   SRS-084.
 
 ### Changed
+- `item approve --release` shows a signer signing a document again only the items that
+  changed since their own last signature, read from the manifest they signed in the
+  branch's history; with that manifest in no commit it shows the whole change report
+  as before (#548).
 - The CR specification is signed by the quality lead by default (`approval_roles: CR:
   [quality-lead]`), so a release records who accepted the closure of its change
   requests (audit A-21, #553). A project that signs releases needs one more signature.

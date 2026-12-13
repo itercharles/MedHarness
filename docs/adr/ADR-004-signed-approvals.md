@@ -96,7 +96,9 @@ signed entry.
 `build release` also writes `DHF/releases/<version>/changes.md`, which lists for each
 document what changed since the previous release's manifest: items added, modified and
 removed, with the CRs that changed them. **The signer reviews the changes and signs the
-whole document.** Nobody rereads a full specification at each release.
+whole document.** Nobody rereads a full specification at each release. A signer signing a
+document again after a late fix is shown the items that changed since their own last
+signature, read from the manifest they signed in the branch's history.
 
 ### How a signature is recorded: a signed log
 
