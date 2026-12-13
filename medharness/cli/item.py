@@ -236,7 +236,8 @@ def register(main):
         """Sign a release's documents, or the approvers list.
 
         With --release, shows the changes to each document the key's roles own (from the release's
-        `changes.md`), asks, then writes one record into the approval log
+        `changes.md`; to a signer signing a document again, the items changed since their last
+        signature, read from the committed manifest they signed), asks, then writes one record into the approval log
         (`DHF/approvals/release-VERSION/<ULID>.yaml`) and signs it with the key, so one touch signs
         everything the signer owns. Documents this signer already signed at the same content are
         skipped; with none left it records nothing and says so. Outputs the record and its path as

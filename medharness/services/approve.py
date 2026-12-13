@@ -16,7 +16,7 @@ from medharness.services.approval import (
     APPROVERS_ID, NAMESPACE, RELEASE_ID, UNSCOPED, ApprovalError, Standing, approvals_dir, check_signature,
     content_hash, fingerprint, new_ulid, read_standing, release_folder, ssh_keygen,
 )
-from medharness.services.release_manifest import changes_for, load_manifest, manifest_path, roles_for
+from medharness.services.release_manifest import CHANGES, changes_for, load_manifest, manifest_path, roles_for
 
 
 @dataclass
@@ -95,7 +95,41 @@ def describe(dhf_path: Path, plan: Plan, doc_id: str) -> str:
         return "the approvers list as it is now"
     if doc_id == RELEASE_ID:
         return _release_state(dhf_path, plan)
-    return changes_for(dhf_path, plan.release, doc_id) or "no change report for this document"
+    return (_since_signed(dhf_path, plan, doc_id)
+            or changes_for(dhf_path, plan.release, doc_id) or "no change report for this document")
+
+
+def _since_signed(dhf_path: Path, plan: Plan, doc_id: str) -> str | None:
+    """The items of *doc_id* that changed since this signer last signed it in this release; None when they never
+    did, or when the content they signed is in no commit of this branch."""
+    earlier = [a for a in plan.standing.approvals
+               if a.release == plan.release and a.approver.name == plan.approver.name and doc_id in a.hashes]
+    if not earlier:
+        return None
+    last = max(earlier, key=lambda a: a.signed_at)
+    path = manifest_path(dhf_path, plan.release)
+    then = None
+    for text in git.committed_versions(path.parent, path.name):
+        with contextlib.suppress(yaml.YAMLError, KeyError, TypeError, AttributeError):
+            entry = yaml.safe_load(text)["documents"][doc_id]
+            if entry["hash"] == last.hashes[doc_id]:
+                then = {i["id"]: i["hash"] for i in entry["items"]}
+                break
+    if then is None:
+        return None
+    manifest, _ = load_manifest(dhf_path, plan.release)
+    now = {i["id"]: i["hash"] for i in manifest["documents"][doc_id]["items"]}
+    groups = [("Added", sorted(now.keys() - then.keys())),
+              ("Changed", sorted(u for u in now.keys() & then.keys() if now[u] != then[u])),
+              ("Removed", sorted(then.keys() - now.keys()))]
+    store = plan.standing.store
+    lines = [f"Changed since you signed it at {last.signed_at}:"]
+    for heading, uids in groups:
+        if uids:
+            lines += ["", f"{heading} ({len(uids)})", ""]
+            lines += [f"- {u} {(store.get_item(u) or {}).get('title', '')}".rstrip() for u in uids]
+    lines += ["", f"The whole report since the previous release is in {path.with_name(CHANGES).as_posix()}."]
+    return "\n".join(lines)
 
 
 def _release_state(dhf_path: Path, plan: Plan) -> str:

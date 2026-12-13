@@ -206,6 +206,40 @@ def test_a_signer_is_shown_the_changes_to_each_document_and_may_decline(project:
     assert not (project.dhf / "approvals").exists()
 
 
+def _decline(project: Project, who: str) -> str:
+    result = project.run("item", "approve", "--key", str(project.keys[who]), "--release", "1.0.0", input="n\n")
+    assert result.exit_code == 1
+    return result.stderr
+
+
+def test_a_re_signer_is_shown_only_what_changed_since_they_signed(project: Project) -> None:
+    project.sign("Lead")
+    project.edit("SRS-001", content="A late fix.")
+    project.release("1.0.0")
+
+    shown = _decline(project, "Lead")
+
+    assert "SRS\n    Changed since you signed it at " in shown
+    assert "Changed (1)" in shown and "- SRS-001 " in shown
+    assert "Added (1)" not in shown
+    assert "changes.md" in shown
+
+
+def test_a_re_signer_whose_signed_content_no_commit_holds_sees_the_whole_report(project: Project) -> None:
+    project.sign("Lead")
+    manifest = project.dhf / "releases" / "1.0.0" / "manifest.yaml"
+    data = yaml.safe_load(manifest.read_text())
+    data["documents"]["SRS"]["hash"] = "sha256:" + "0" * 64
+    manifest.write_text(yaml.safe_dump(data))
+    project.edit("SRS-001", content="A late fix.")
+    project.release("1.0.0")
+
+    shown = _decline(project, "Lead")
+
+    assert "Changed since you signed it" not in shown
+    assert "SRS-001 (CR-001)" in shown and "Added (1)" in shown
+
+
 def test_the_release_role_is_shown_how_each_document_stands(project: Project) -> None:
     project.sign("Lead")
 
