@@ -82,6 +82,8 @@ accepted_vulns:
 
 ## 3. Release it: the SBOM
 
-`build release` writes `sbom.cdx.json` (CycloneDX 1.6) with the specifications and evidence, from the same register. Each component's `bom-ref` is its SOUP id, so a finding leads back to the item that justifies it. A package in your dependency files but not in the register is still listed, so the release does not understate what ships.
+`build release` runs the same scan: a vulnerability no SOUP item accepts refuses the release, and the result goes into `evidence-summary.json`. When osv.dev cannot be reached the release is still made and says the scan was not.
+
+It writes `sbom.cdx.json` (CycloneDX 1.6) with the specifications and evidence, from the same register. Each component's `bom-ref` is its SOUP id, so a finding leads back to the item that justifies it. A package in your dependency files but not in the register is still listed, so the release does not understate what ships.
 
 A component with a version range, or an ecosystem with no package-URL type, is listed without a `purl`, and the release names the reason on a `WARN [release]` line. Fix it by pinning the version in the register.

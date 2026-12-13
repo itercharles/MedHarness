@@ -15,7 +15,7 @@ Every software change leaves its design-control record in the same review as the
 | `plans/` | Plans kept in the DHF | The activity each plan describes |
 | `traceability/` | Traceability reports, one per configured chain (for example requirement to test, risk to control) | Traceability of risk control measures; verification |
 | `test-results/` | The test results the release was judged on | Verification |
-| `evidence-summary.json` | The verdict, passed or refused, with every error and warning and the result of each check | Verification |
+| `evidence-summary.json` | The verdict, passed or refused, with every error and warning and the result of each check: the DHF, the tests, and the SOUP vulnerability scan | Verification; management of SOUP |
 | `RELEASE-REFUSED.txt` | Present only when the release was refused: every error | Verification |
 | `release-baseline.json` | Release baseline: included change requests, commit, tool version, release notes, and the known anomalies, each with the reason it ships open | Change control; configuration management; problem resolution |
 | `software-bom.json` | Software bill of materials: the SOUP register and the dependency files' packages | Management of SOUP; configuration management |
@@ -24,7 +24,7 @@ Every software change leaves its design-control record in the same review as the
 | `approval-sheet.*` | Signed approval sheet, added by `build approvals`: each document, its hashes, every signature over it | Change control; configuration management |
 <!-- END GENERATED: records -->
 
-A release is refused when an included change is not completed and verified, or when an open defect has no rationale. A refused release still writes its evidence so you can read why.
+A release is refused when an included change is not completed and verified, when an open defect has no rationale, or when a SOUP item has a known vulnerability it does not accept. A refused release still writes its evidence so you can read why.
 
 ## What it does not do, and what stays with you
 

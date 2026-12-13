@@ -37,6 +37,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- `build release` runs the scan of `verify soup`: a known vulnerability no SOUP item
+  accepts refuses the release, and `evidence-summary.json` records the scan beside the
+  other checks, so the evaluation of known vulnerabilities at release is in the release
+  record, not only in CI logs. An unreachable osv.dev is recorded, not fatal (audit
+  A-08, #551). SRS-085. The test suite no longer reaches osv.dev.
 - An `accepted_vulns` entry may accept several vulnerability IDs under one rationale
   (`ids: [...]`). Each ID is still named, so a newly published vulnerability keeps
   blocking; a package with 190 assessed IDs needed 190 entries (ContourLab CR-044,

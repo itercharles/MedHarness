@@ -249,7 +249,9 @@ def register(main):
 
         Checks the DHF — coverage gaps fail here — that every requirement is verified
         by the JUnit given, as `verify tests --strict` judges it, and that every included
-        CR is completed and every open defect assessed. Writes to --out-dir the release
+        CR is completed and every open defect assessed, and runs the scan of `verify soup`:
+        an unaccepted known vulnerability fails; an unreachable osv.dev is recorded, not
+        fatal. Writes to --out-dir the release
         baseline, the software BOM, a CycloneDX SBOM, the specifications,
         traceability, test evidence, and a manifest hashing every file.
 
