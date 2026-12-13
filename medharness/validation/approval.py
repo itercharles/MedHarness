@@ -159,8 +159,8 @@ def release_role_has_not_signed(root: Path) -> None:
         _sign(project, who)
     answer = project.verify("--release", "1.0.0")
     _fails(answer)
-    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("release 1.0.0: the release has no signature")
-          and "quality-lead: Quinn" in answer["errors"][0], f"errors: {answer['errors']}")
+    check(any(e.startswith("release 1.0.0: the release has no signature") for e in answer["errors"])
+          and all("quality-lead: Quinn" in e for e in answer["errors"]), f"errors: {answer['errors']}")
 
 
 def manifest_rebuilt_after_the_release_role_signed(root: Path) -> None:
@@ -359,7 +359,7 @@ def every_role_signed(root: Path) -> None:
         _sign(project, who)
     answer = project.verify("--release", "1.0.0")
     _passes(answer)
-    check(answer["summary"] == "release 1.0.0: 11 of 11 signature(s) in place", f"summary: {answer['summary']!r}")
+    check(answer["summary"] == "release 1.0.0: 12 of 12 signature(s) in place", f"summary: {answer['summary']!r}")
 
 
 def one_person_holding_every_role(root: Path) -> None:

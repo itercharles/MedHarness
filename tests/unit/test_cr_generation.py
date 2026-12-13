@@ -82,6 +82,12 @@ class TestParseReviewData:
         assert len(result["issues"]) == 1
 
 
+    def test_the_authors_resolution_is_not_the_reviewers_verdict(self):
+        text = ("**Verdict:** Needs Revision\n- [ ] SRS-001: says it twice\n\n"
+                "## Author's resolution\n**Verdict:** Approved\n- [ ] SRS-001: fixed after round 3")
+        assert _parse_review_data(text) == {"verdict": "needs_revision", "issues": ["SRS-001: says it twice"]}
+
+
 # ── _read_design_review_data ──────────────────────────────────────────────────
 
 

@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
+from dhfkit.paths import DEFAULT_CONFIG_DIR
 from fixtures.approvals import build_project
 from medharness.validation.signing import Project
 
@@ -106,6 +108,10 @@ def test_a_signature_without_proven_presence_is_marked_on_the_sheet(project: Pro
 @pytest.mark.dhf_links("SRS-067")
 @pytest.mark.dhf_testing("T3")
 def test_a_document_nobody_owns_needs_no_signature_and_shows_none(project: Project) -> None:
+    roles = yaml.safe_load((DEFAULT_CONFIG_DIR / "global.yaml").read_text())["approval_roles"]
+    del roles["CR"]
+    global_yaml = project.dhf / "config" / "global.yaml"
+    global_yaml.write_text(global_yaml.read_text() + yaml.safe_dump({"approval_roles": roles}))
     _sign_all(project)
 
     _sheet(project)

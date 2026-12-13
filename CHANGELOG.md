@@ -42,6 +42,19 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   other checks, so the evaluation of known vulnerabilities at release is in the release
   record, not only in CI logs. An unreachable osv.dev is recorded, not fatal (audit
   A-08, #551). SRS-085. The test suite no longer reaches osv.dev.
+- An `accepted_vulns` entry may accept several vulnerability IDs under one rationale
+  (`ids: [...]`). Each ID is still named, so a newly published vulnerability keeps
+  blocking; a package with 190 assessed IDs needed 190 entries (ContourLab CR-044,
+  #546). SRS-051 T7.
+- `build plan`'s triage rejects a CR that is not a product change: a setting,
+  deployment, secret, data or usage problem, which the notes name with where to fix
+  it. For an error report the design checks configuration and deployment wiring
+  (secret and variable names) before planning code, and keeps `impact_analysis` short
+  when no DHF item changes (ContourLab CR-063, #539).
+- When the design review still says Needs Revision after its last round, the author
+  records what was fixed after it under `## Author's resolution` at the end of the
+  review file. `build plan` ignores that section when it reads the verdict, and its
+  `review_not_approved` warning says where to write it (ContourLab CR-053, #543).
 - `item delete ID` removes an item that no other item links to and no release holds,
   and refuses the rest, naming what links to it or the release that holds it. A
   committed item's ID is never reused. A project changing its DHF only through
@@ -49,6 +62,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   SRS-084.
 
 ### Changed
+- The CR specification is signed by the quality lead by default (`approval_roles: CR:
+  [quality-lead]`), so a release records who accepted the closure of its change
+  requests (audit A-21, #553). A project that signs releases needs one more signature.
 - `dhfkit`'s tests no longer import `medharness`, and the package-boundary guard
   covers them (#554).
 

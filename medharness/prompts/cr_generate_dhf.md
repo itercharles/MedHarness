@@ -43,12 +43,22 @@ Before judging the CR, write down what it asks for:
    it as a change to existing behaviour and anchor on what already exists.
 2. **Out-of-scope** — Is this outside the product's stated direction?
 3. **Architecture-conflict** — Does this contradict an existing ADR or SYSARCH item?
+4. **Not a product change** — Would fixing it leave every requirement, design item and
+   line of the product's code as it is: a setting, a deployment, a secret, data or how
+   the product is used? For a report of an error, check that wiring before planning
+   code: the environment variables and secret names the code reads against those the
+   deploy and CI workflows set. You may not see which secrets the host holds; name a
+   mismatch as the suspect cause rather than planning code around it.
 
-**To reject** (duplicate, out-of-scope or architecture-conflict), record the reason
-and stop. Generate no items; reply with a brief explanation:
+**To reject** (duplicate, out-of-scope, architecture-conflict or not a product change),
+record the reason and stop. Generate no items; reply with a brief explanation:
 
     medharness --dhf {{dhf}} item update {{cr_id}} \
       --data '{"triage_result": {"verdict": "rejected", "notes": "<reason for rejection>"}}'
+
+For not a product change, the notes name the suspected cause and where it is fixed,
+outside the change process: "not a product change: the deploy workflow reads
+`API_TOKEN`, the repository holds `DHF_API_TOKEN`; fix the workflow's secret name."
 
 Otherwise continue to Step 3, writing nothing for the triage.
 
@@ -181,6 +191,10 @@ impact_analysis:
       reason: "<why>"
       items: []           # IDs this dimension touches
 ```
+
+Size it to the change. When no DHF item changes, keep it to a few lines: the anchors,
+one reason per `unchanged` entry, and the dimensions, each in a clause; do not argue at
+length that nothing changes.
 
 The check after your work also requires: each parent of a created or updated
 requirement is in `affected_items` or `reviewed_items`; each
