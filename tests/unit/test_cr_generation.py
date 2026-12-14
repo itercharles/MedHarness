@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from dhfkit.tests.fixtures import bare_dhf
 from medharness.services.cr_generation import generate_code, generate_dhf
 from medharness.services.llm import _resolve_stage_llm, _run_claude, _run_openai_compatible
 from medharness.services.pr_feedback import _auto_post_pr_feedback, _get_pr_feedback
@@ -569,8 +570,7 @@ class TestGenerateCode:
         monkeypatch.setattr("medharness.services.cr_generation.put_session", lambda pr, sid: None)
 
     def test_returns_dict_with_required_keys(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.git.collect_path_changes", return_value={"created": [], "updated": [], "deleted": []}):
             mock_claude.return_value = (0, "", "")
@@ -583,8 +583,7 @@ class TestGenerateCode:
         assert set(result["artifacts"]["files_changed"]) == {"created", "updated", "deleted"}
 
     def test_happy_path_runs_develop_then_review(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude:
             mock_claude.return_value = (0, "", "")
             result = generate_code("CR-021", dhf)
@@ -597,8 +596,7 @@ class TestGenerateCode:
 
 
     def test_files_changed_populated_from_git(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         diff_output = (
             "A\tapps/client/src/foo.ts\n"
             "M\tapps/client/src/bar.tsx\n"
@@ -617,16 +615,14 @@ class TestGenerateCode:
 
     def test_an_unreadable_diff_is_unknown_not_empty(self, tmp_path):
         """No git here, so the diff cannot be read — which is not "no files changed"."""
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude", return_value=(0, "", "")):
             result = generate_code("CR-026", dhf)
         assert result["artifacts"]["files_changed"] is None
         assert any(w.startswith("diff: ") for w in result["warnings"]), result["warnings"]
 
     def test_develop_prompt_passed_to_claude(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude:
             mock_claude.return_value = (0, "", "")
             generate_code("CR-022", dhf)
@@ -635,8 +631,7 @@ class TestGenerateCode:
         assert "CLAUDE.md" in prompt
 
     def test_revision_mode_uses_pr_feedback(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.pr_feedback._get_pr_feedback") as mock_fb:
             mock_claude.return_value = (0, "", "")
@@ -651,8 +646,7 @@ class TestGenerateCode:
         assert "review feedback" in prompt.lower()
 
     def test_diff_injected_when_changes_exist(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         diff_output = "+console.log('new code')\n"
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.git.compute_diff",
@@ -665,8 +659,7 @@ class TestGenerateCode:
         assert diff_output in prompt
 
     def test_diff_not_injected_when_no_changes(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.git.compute_diff",
                     return_value=""):
@@ -676,8 +669,7 @@ class TestGenerateCode:
         assert "Existing Implementation" not in prompt
 
     def test_diff_not_injected_on_git_failure(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.git.compute_diff",
                     return_value=None):
@@ -687,8 +679,7 @@ class TestGenerateCode:
         assert "Existing Implementation" not in prompt
 
     def test_diff_truncated_when_too_large(self, tmp_path):
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         large_diff = "+" + "x" * (MAX_DIFF_CHARS + 1000)
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.git.compute_diff",
@@ -702,8 +693,7 @@ class TestGenerateCode:
 
     def test_first_revision_with_no_stored_marker_starts_fresh(self, tmp_path, monkeypatch):
         """First --pr rerun on a PR with no stored session must not pass --resume."""
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         # Simulate get_session returning "" (no marker comment yet — including the
         # fixed case where jq previously emitted "null" and we now return "")
         monkeypatch.setattr("medharness.services.cr_generation.get_session", lambda pr: "")
@@ -722,8 +712,6 @@ class TestGenerateCode:
         )
 
     def test_auto_posts_warnings_when_pr_number_given(self, tmp_path):
-        from dhfkit.tests.fixtures import bare_dhf
-
         dhf = bare_dhf(tmp_path / "DHF")
         posted_bodies: list[str] = []
         with patch("medharness.services.llm._run_claude", return_value=(0, "**Verdict:** Approved\n", "")), \
@@ -754,8 +742,7 @@ class TestGenerateCode:
     def test_code_review_loop_fixes_and_reruns_until_approved(self, tmp_path):
         # review_1 → needs_revision → fix_1 → review_2 → approved
         # Claude calls: develop + review_1 + fix_1 + review_2 = 4
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         data_sequence = iter([
             {"verdict": "needs_revision", "issues": ["src/foo.ts:12: missing null check"]},
             {"verdict": "approved", "issues": []},
@@ -782,8 +769,7 @@ class TestGenerateCode:
 
     def test_code_review_loop_stops_at_max_cycles(self, tmp_path):
         # verdict always needs_revision → loop runs _MAX_CODE_REVIEW_CYCLES times then stops
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("medharness.services.cr_generation._parse_review_data",
                    return_value={"verdict": "needs_revision", "issues": ["file.ts:1: problem"]}):
@@ -1291,8 +1277,7 @@ class TestDiagnosticsModelFields:
         monkeypatch.setenv("MEDHARNESS_CODE_REVIEW_MODEL", "openai:gpt-4o")
         monkeypatch.setenv("DEEPSEEK_API_KEY", "ds-1")
         monkeypatch.setenv("OPENAI_API_KEY", "sk-1")
-        dhf = tmp_path / "DHF"
-        dhf.mkdir()
+        dhf = bare_dhf(tmp_path / "DHF")
 
         from medharness.services.llm import LLMConfig
         configs_used: list[LLMConfig] = []

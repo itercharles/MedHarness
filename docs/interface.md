@@ -16,6 +16,9 @@ MedHarness does not scaffold a CI workflow — a pipeline carries your runner la
 - **The project is the DHF's parent folder.** Module `paths`, `--code-path`, `docs/reviews/` and the paths commands print are relative to it, and an agent `build plan` or `build code` starts runs in it. It may sit below the top of the Git repository (`repo/product/DHF`); changes outside it are not part of the project.
 - **Commands run locally, as well as in CI.** Nothing commits or pushes, with one exception: `build plan` and `build code` take `--pr N` in CI, which revises from that pull request's reviews and then commits and pushes to its branch. `build release` writes its artifacts to `--out-dir` and records the REL item in the DHF only with `--write`.
 - **`--prompt`** on `build plan` and `build code` prints Markdown, not JSON: the stage's steps and the CR's DHF context, for an agent that is already running. It starts no model and changes nothing.
+- **Unreadable DHF:** `build code` reports `tool_error` before starting the model, for both generation
+  and revision. Gaps in readable data can still produce preflight warnings. Run `medharness verify dhf`
+  to diagnose a read failure.
 
 ### Exit codes
 

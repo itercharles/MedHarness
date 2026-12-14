@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from dhfkit.exceptions import ValidationError
+from dhfkit.exceptions import DHFDataError, ValidationError
 from dhfkit.store import open_store
 from medharness.services.verify_dhf import ci_structural_gate
 
@@ -79,7 +79,7 @@ def cr_triage_rejection(dhf_path: Path, cr_id: str) -> str | None:
     return str(cr_item["triage_result"].get("notes") or "").strip() or "no reason was recorded"
 
 
-def _validate_schema_and_traceability(dhf_path: Path) -> list[dict]:
+def _validate_schema_and_traceability(dhf_path: Path, *, require_readable: bool = False) -> list[dict]:
     """What `verify dhf` would fail on or call a gap, as the fix pass needs it.
 
     The findings are `verify dhf`'s own (`structural_findings`), so what `build plan` calls
@@ -89,14 +89,21 @@ def _validate_schema_and_traceability(dhf_path: Path) -> list[dict]:
     try:
         gate = ci_structural_gate(dhf_path, strict=False)
     except (FileNotFoundError, ValidationError, ValueError, yaml.YAMLError) as exc:
+        if require_readable:
+            raise DHFDataError(str(exc)) from exc
         return [{
             "field": "schema",
             "issue": f"schema: the DHF could not be read: {exc}",
             "fix": f"Inspect {dhf_path}/items/ for malformed YAML and fix the offending file.",
         }]
+    findings = gate["details"]["findings"]
+    if require_readable:
+        unchecked = next((f for f in findings if f["kind"] == "unchecked"), None)
+        if unchecked is not None:
+            raise DHFDataError(unchecked["issue"])
     return [
         {"field": f["field"], "issue": f["issue"], "fix": f["fix"]}
-        for f in gate["details"]["findings"]
+        for f in findings
         if f["kind"] not in _ADVISORY_KINDS
     ]
 
@@ -160,14 +167,15 @@ def _validate_cascade_completeness(
     return errors
 
 
-def validate_dhf_structure(dhf_path: Path) -> list[dict]:
+def validate_dhf_structure(dhf_path: Path, *, require_readable: bool = False) -> list[dict]:
     """Run schema and traceability checks only — no item-level or reconciliation logic.
 
     Used as a pre-flight inside `build code` to surface structural DHF gaps
     before the LLM runs, without triggering false positives from reconciliation
-    checks that require a non-empty created_ids list.
+    checks that require a non-empty created_ids list. If require_readable is set,
+    failing to read the DHF raises rather than returning a gap for the model to fix.
     """
-    return _validate_schema_and_traceability(dhf_path)
+    return _validate_schema_and_traceability(dhf_path, require_readable=require_readable)
 
 
 def _check_cr_workflow_fields(dhf_path: Path, cr_id: str) -> list[dict]:
