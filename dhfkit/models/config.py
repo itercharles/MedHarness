@@ -5,7 +5,7 @@ from __future__ import annotations
 import typing
 from enum import Enum
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from pydantic import ValidationError as SchemaError
 from typing import List, Optional, Any
 
@@ -114,6 +114,12 @@ class RequiredTraceabilityRule(BaseModel):
     target_type: str = Field(..., description="Target document type code (e.g., 'SYS')")
     min_count: int = Field(1, description="Minimum required links")
     or_covered_by: Optional[str] = Field(None, description="Another type code: an item of that type linking to the source also satisfies this rule")
+
+    @model_validator(mode="after")
+    def _require_upstream_field(self) -> typing.Self:
+        if self.direction == "upstream" and (self.field is None or not self.field.strip()):
+            raise ValueError("field is required for upstream traceability rules")
+        return self
 
 
 class ProjectConfig(BaseModel):
