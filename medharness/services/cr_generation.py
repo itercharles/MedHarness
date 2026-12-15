@@ -209,6 +209,10 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
         )
 
         review_data = _read_design_review_data(run.repo_root, cr_id, before)
+        if review_data.get("several_verdicts"):
+            run.warn([{"code": "review_several_verdicts", "message":
+                       f"review: docs/reviews/{cr_id}-Design-Review.md holds {review_data['several_verdicts']} verdicts, "
+                       "so none was read. The reviewer writes the file afresh each round; earlier rounds stay in git."}])
         design_review_verdict = review_data["verdict"]
         design_review_log.append({"cycle": review_cycle, **review_data})
 

@@ -12,6 +12,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `build plan` reads no verdict from a design review file that holds more than one, and
+  warns that the reviewer writes the file afresh each round. It took the last verdict in
+  the file, so a review written newest round first read as Needs Revision once approved
+  (ContourLab CR-066, #571).
 - When a project signs releases and its release type's lifecycle names no state
   `released`, `item transition` refuses every move of a REL, as `verify approval`
   already failed the branch. A REL could be moved into the renamed state unsigned (#549).
