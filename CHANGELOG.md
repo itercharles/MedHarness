@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `build plan --review --prompt` prints the Neighbourhood section its review prompt names
+  even when the CR changes no other DHF item, saying there is nothing to judge; the
+  reviewer of a documentation-only CR had rebuilt it by hand (ContourLab CR-068, #574).
 - When a project signs releases and its release type's lifecycle names no state
   `released`, `item transition` refuses every move of a REL, as `verify approval`
   already failed the branch. A REL could be moved into the renamed state unsigned (#549).
