@@ -41,6 +41,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   be collected into the next release (#554).
 
 ### Added
+- `verify dhf` warns, never blocking, about each `follow_up` dimension of a completed CR
+  that no CR takes up. A CR takes one up by naming it on the same dimension
+  (`follows_up: [CR-064]`), and `verify impact` refuses a `follows_up` that names no such
+  follow-up. ContourLab's CR-064 handed its plans' intended use to a later change that
+  never came (#572). SRS-088.
 - The release manifest records `evidence_hash`, the hash of the bundle's
   `evidence-manifest.json`, so the release role's signature covers the test results,
   traceability, evidence summary, baseline and SBOMs, not only the specifications.
