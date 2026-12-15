@@ -111,6 +111,7 @@ def ci_structural_gate(
         results["invalid_statuses"] = _invalid_statuses(adapter)
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
         results["blind_spots"] = _blind_spots(adapter, dhf_path)
+        results["open_follow_ups"] = _open_follow_ups(adapter)
     except Exception as exc:  # noqa: BLE001
         # An unread DHF must fail, not read as one with no gaps.
         results["verification_gaps_error"] = (
@@ -154,6 +155,21 @@ def _completed_but_unmet(adapter, dhf_path: Path) -> list[dict]:
         if unmet:
             found.append({"id": cr_id, "unmet": unmet})
     return found
+
+
+def _open_follow_ups(adapter) -> list[dict]:
+    """Each dimension a completed CR left to another change that no CR's `follows_up` names."""
+    from medharness.services.design_validation import follow_ups
+    from medharness.services.verify_release import RELEASABLE_STATE
+
+    change_types = {dt.code for dt in adapter.config.doc_types if dt.role == "change_request"}
+    crs = [item for item in adapter.list_items() if item["type"] in change_types]
+    taken = {(uid, d.get("dimension")) for cr in crs
+             for d in ((cr.get("impact_analysis") or {}).get("dimensions") or []) if isinstance(d, dict)
+             for uid in (d.get("follows_up") or [])} if crs else set()
+    return [{"id": cr["id"], "dimension": name, "reason": reason}
+            for cr in sorted(crs, key=lambda c: c["id"]) if cr.get("status") == RELEASABLE_STATE
+            for name, reason in follow_ups(cr).items() if (cr["id"], name) not in taken]
 
 
 #: Records about a change, not part of the design; the impact graph leaves them out too.
@@ -334,6 +350,11 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
         add("placeholder", "error" if strict else "warning", f"{p['id']}.{p['fields'][0]}",
             f"{p['id']}: placeholder text in {', '.join(p['fields'])}",
             f"{update} {p['id']} --data '{json.dumps({f: '<the real text>' for f in p['fields']})}'")
+    # Work a finished change handed on: it stays in view until a CR takes it up, and never blocks.
+    for open_ in results.get("open_follow_ups", []):
+        add("follow-up", "warning", f"{open_['id']}.impact_analysis.{open_['dimension']}",
+            f"{open_['id']}: its {open_['dimension']} follow-up is taken up by no CR: {open_['reason']}",
+            f"the CR that takes it up lists {open_['id']} under `follows_up` on its {open_['dimension']} dimension.")
     # How far the checks reach, not a defect in a record: never blocks, even under --strict.
     for spot in results.get("blind_spots", []):
         add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])
