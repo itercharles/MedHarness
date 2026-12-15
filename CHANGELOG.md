@@ -12,6 +12,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
+  `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
+  file matched, so `verify impact` reported every item as created (#583). A DHF below
+  the top of its repository is now covered by a test.
 - `build plan --review --prompt` prints the Neighbourhood section its review prompt names
   even when the CR changes no other DHF item, saying there is nothing to judge; the
   reviewer of a documentation-only CR had rebuilt it by hand (ContourLab CR-068, #574).
