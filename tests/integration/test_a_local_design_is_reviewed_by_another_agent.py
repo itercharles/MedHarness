@@ -62,6 +62,21 @@ def test_the_review_prompt_names_what_the_design_changed(repo: Path) -> None:
     assert not (repo / "docs" / "reviews").exists()
 
 
+def test_a_design_that_changes_no_other_item_says_so_where_the_neighbourhood_goes(repo: Path) -> None:
+    _git(repo, "checkout", "-q", "--", ".")
+    path = repo / "DHF" / "items" / "07_cr" / "CR-001.yaml"
+    data = yaml.safe_load(path.read_text())
+    data["description"] = "Fix the release notes wording; no DHF item changes."
+    path.write_text(yaml.safe_dump(data))
+
+    r = _plan(repo, "--review", "--prompt", "--since-ref", "main")
+
+    assert r.exit_code == 0, r.output
+    section = r.stdout.split("## Neighbourhood of the Changed Items", 1)
+    assert len(section) == 2, "the prompt names a section it does not print"
+    assert section[1].lstrip().startswith("CR-001 creates or updates no DHF item besides itself")
+
+
 def test_the_design_prompt_ends_by_handing_the_design_to_a_reviewer(repo: Path) -> None:
     r = _plan(repo, "--prompt")
 

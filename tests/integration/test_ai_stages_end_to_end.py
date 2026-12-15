@@ -167,6 +167,19 @@ class TestBuildPlan:
         warning = next(w for w in report["warnings"] if "not approved" in w)
         assert "`## Author's resolution` at the end of docs/reviews/CR-001-Design-Review.md" in warning, warning
 
+    def test_a_review_file_holding_several_rounds_gives_no_verdict(self, project: Path, tmp_path: Path) -> None:
+        """Newest round first, as ContourLab's CR-066 review was: the last verdict in the file is the oldest."""
+        review = ("mkdir -p docs/reviews && printf '# Design Review\\n\\n## Round 2\\n\\n**Verdict:** Approved\\n\\n"
+                  "## Round 1\\n\\n**Verdict:** Needs Revision\\n- [ ] SRS-001: fixed in round 2\\n' "
+                  "> docs/reviews/CR-001-Design-Review.md")
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [review]}])
+
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+
+        assert report["design_review"]["cycles"] == [{"cycle": 1, "verdict": "unknown", "issues": []}]
+        assert any(w.startswith("review: docs/reviews/CR-001-Design-Review.md holds 2 verdicts, so none was read.")
+                   for w in report["warnings"]), report["warnings"]
+
     def test_run_from_outside_the_repository_the_agent_works_in_it(
         self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     ) -> None:

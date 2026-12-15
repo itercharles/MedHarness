@@ -35,7 +35,9 @@ def register(main):
 
         Never blocking, even under --strict: `[blind]` warnings, the parts of this project
         `verify impact` cannot see — code no MODULE's `paths` owns, a module no design item
-        links to, items linked to nothing, a type outside every chain, `impact_depth: 0`.
+        links to, items linked to nothing, a type outside every chain, `impact_depth: 0` — and
+        `[follow-up]` warnings, a completed CR's `follow_up` dimension that no CR lists under
+        `follows_up`.
         """
         effective_dhf = ctx.obj["dhf"]
         result = ci_structural_gate(dhf_path=effective_dhf,
