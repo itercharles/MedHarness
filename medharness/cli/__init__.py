@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import click
@@ -22,7 +23,22 @@ from medharness.cli.errors import DHFAwareGroup
 def main(ctx: click.Context, dhf: str) -> None:
     """MedHarness — a Design History File in the repository, and the checks and steps around it."""
     ctx.ensure_object(dict)
-    ctx.obj["dhf"] = Path(dhf)
+    ctx.obj["dhf"] = _as_stored(Path(dhf))
+
+
+def _as_stored(path: Path) -> Path:
+    """*path* in the case the filesystem stores it: a case-insensitive one opens `dhf` for `DHF`,
+    but git matches the stored case, so a pathspec built from `dhf` would see no tracked item."""
+    if not path.exists():
+        return path
+    fixed = Path(path.anchor)
+    for part in path.parts[1 if path.anchor else 0:]:
+        if part not in (".", ".."):
+            names = os.listdir(fixed or ".")
+            if part not in names:
+                part = next((n for n in names if n.lower() == part.lower()), part)
+        fixed /= part
+    return fixed
 
 
 # The verbs are defined here, not in the module that happens to register

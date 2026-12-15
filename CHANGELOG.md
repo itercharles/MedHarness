@@ -12,6 +12,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
+  `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
+  file matched, so `verify impact` reported every item as created (#583). A DHF below
+  the top of its repository is now covered by a test.
 - When a project signs releases and its release type's lifecycle names no state
   `released`, `item transition` refuses every move of a REL, as `verify approval`
   already failed the branch. A REL could be moved into the renamed state unsigned (#549).
