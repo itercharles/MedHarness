@@ -140,7 +140,9 @@ hazard, a new SOUP item, a new test point) and queue its neighbours too.
   or alerts, or the visibility of safety-relevant information? `not_required` when
   the interaction is the same.
 
-Use `follow_up` for a consequence that belongs in another change, and say which.
+Use `follow_up` for a consequence that belongs in another change, and say which. When this
+CR does work another CR handed on (`verify dhf` lists the open ones as `[follow-up]`), name
+that CR on the same dimension: `follows_up: [CR-064]`.
 
 ## Step 6: Write and validate
 
@@ -190,6 +192,7 @@ impact_analysis:
       verdict: <required|not_required|follow_up>
       reason: "<why>"
       items: []           # IDs this dimension touches
+      follows_up: []      # optional: CRs whose follow_up on this dimension this CR takes up
 ```
 
 Size it to the change. When no DHF item changes, keep it to a few lines: the anchors,
