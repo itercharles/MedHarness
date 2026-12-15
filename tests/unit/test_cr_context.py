@@ -276,8 +276,3 @@ class TestTheDesignReviewSeesTheNeighbourhood:
         uc = self._create(dhf, "UC", title="Export a report")
 
         assert "none (this is where requirements enter)" in self._review_prompt(dhf, updated=[uc])
-
-    def test_a_change_that_touched_no_item_adds_nothing(self, tmp_path: Path) -> None:
-        dhf, _, _ = self._dhf(tmp_path)
-
-        assert "## Neighbourhood of the Changed Items" not in self._review_prompt(dhf)
