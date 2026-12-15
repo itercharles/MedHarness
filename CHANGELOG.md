@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `build plan --review --prompt` prints the Neighbourhood section its review prompt names
+  even when the CR changes no other DHF item, saying there is nothing to judge; the
+  reviewer of a documentation-only CR had rebuilt it by hand (ContourLab CR-068, #574).
 - `build plan` reads no verdict from a design review file that holds more than one, and
   warns that the reviewer writes the file afresh each round. It took the last verdict in
   the file, so a review written newest round first read as Needs Revision once approved
