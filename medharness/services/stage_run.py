@@ -197,15 +197,19 @@ def _parse_review_data(text: str) -> dict:
     """Parse a review response into verdict and issue list.
 
     Returns {"verdict": "approved"|"needs_revision"|"unknown", "issues": [str, ...]}.
-    Issues are extracted from Markdown task-list lines starting with "- [ ]".
+    Issues are extracted from Markdown task-list lines starting with "- [ ]". A text with more
+    than one verdict is several reviews, so no verdict is read from it and ``several_verdicts``
+    says how many it holds.
     """
     verdict = "unknown"
     issues: list[str] = []
+    verdicts = 0
     for line in text.splitlines():
         stripped = line.strip()
         if stripped == RESOLUTION_HEADING:
             break
         if stripped.startswith("**Verdict:**"):
+            verdicts += 1
             # The words right after the label decide. "Not approved — needs revision" and the
             # unfilled template line "Approved | Needs Revision" both contain "approved".
             said = stripped[len("**Verdict:**"):].strip().lower()
@@ -217,6 +221,8 @@ def _parse_review_data(text: str) -> dict:
                 verdict = "approved"
         elif stripped.startswith("- [ ]"):
             issues.append(stripped[5:].strip())
+    if verdicts > 1:
+        return {"verdict": "unknown", "issues": [], "several_verdicts": verdicts}
     return {"verdict": verdict, "issues": issues}
 
 
