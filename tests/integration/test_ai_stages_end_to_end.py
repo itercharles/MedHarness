@@ -524,7 +524,8 @@ class TestBuildCode:
         report = _report(result)
         assert result.exit_code == 1 and report["outcome"] == "tool_error"
         assert report["steps"] == [{"name": "preflight_traceability", "outcome": "failed"}]
-        assert any("DHF" in error for error in report["errors"])
+        assert any("SRS-002.yaml" in error for error in report["errors"])
+        assert "SRS-002.yaml" in result.stderr
         assert "verify dhf" in result.stderr
 
     @pytest.mark.parametrize("revise", [False, True], ids=["generate", "revise"])
@@ -550,8 +551,10 @@ class TestBuildCode:
         result = _run("build", "code", "--cr", "CR-001", *args)
 
         assert _calls(project) == [], "the model ran after the preflight raised"
-        assert result.exit_code == 1
-        assert _report(result)["outcome"] == "tool_error"
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
+        assert any("fixture read denied" in error for error in report["errors"])
+        assert "fixture read denied" in result.stderr
         assert "verify dhf" in result.stderr
 
     def test_work_left_uncommitted_by_an_earlier_run_is_shown_as_existing(

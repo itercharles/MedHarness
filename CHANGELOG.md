@@ -12,6 +12,8 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `build code` stops before starting the model if the DHF preflight cannot read
+  the project, and reports the underlying read error (#579).
 - `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
   `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
   file matched, so `verify impact` reported every item as created (#583). A DHF below

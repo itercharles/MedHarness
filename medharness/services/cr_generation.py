@@ -325,7 +325,7 @@ def generate_code(
         run.critical_failed = True
         return _stopped(run, "develop", {"files_changed": None}, [{
             "field": "preflight_traceability",
-            "issue": f"dhf: the DHF could not be checked before starting the model ({type(exc).__name__}).",
+            "issue": f"dhf: the DHF could not be checked before starting the model: {exc}",
             "fix": f"Run `medharness --dhf {dhf_path} verify dhf` and correct the read error first.",
         }])
     feedback = _pr_feedback(pr_number, run.steps, run.warnings) if pr_number else None
