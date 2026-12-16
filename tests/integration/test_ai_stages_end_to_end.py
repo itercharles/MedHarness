@@ -501,6 +501,62 @@ class TestBuildPlanImpactAnalysis:
 
 
 class TestBuildCode:
+    def test_an_unreadable_dhf_stops_before_the_model(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from medharness.services import design_validation
+
+        _design_merged(project)
+        validate_dhf = design_validation.validate_dhf_structure
+
+        def change_after_cr_check(dhf: Path, **kwargs) -> list[dict]:
+            item = next((dhf / "items").rglob("SRS-002.yaml"))
+            item.write_text("id: SRS-002\ncontent: [unclosed\n", encoding="utf-8")
+            return validate_dhf(dhf, **kwargs)
+
+        monkeypatch.setattr(design_validation, "validate_dhf_structure", change_after_cr_check)
+        _plan(tmp_path, develop=[{"run": [_write("model-started.txt", "unexpected")]}])
+
+        result = _run("build", "code", "--cr", "CR-001")
+
+        assert _calls(project) == [], "the model ran against an unreadable DHF"
+        assert not (project / "model-started.txt").exists()
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
+        assert report["steps"] == [{"name": "preflight_traceability", "outcome": "failed"}]
+        assert any("SRS-002.yaml" in error for error in report["errors"])
+        assert "SRS-002.yaml" in result.stderr
+        assert "verify dhf" in result.stderr
+
+    @pytest.mark.parametrize("revise", [False, True], ids=["generate", "revise"])
+    def test_a_preflight_read_exception_stops_before_the_model(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request, revise: bool,
+    ) -> None:
+        _design_merged(project)
+        args = ()
+        if revise:
+            pr_state = request.getfixturevalue("pr")
+            pr_state(reviews=[{
+                "state": "CHANGES_REQUESTED", "author_association": "MEMBER",
+                "commit_id": _git(project, "rev-parse", "HEAD"),
+                "body": "Please improve the tests", "user": {"login": "reviewer"},
+            }])
+            args = ("--pr", "7")
+        _plan(tmp_path, develop=[{"run": [_write("model-started.txt", "unexpected")]}])
+
+        def unreadable(_path: Path, **_kwargs) -> list[dict]:
+            raise PermissionError("fixture read denied")
+
+        monkeypatch.setattr("medharness.services.design_validation.validate_dhf_structure", unreadable)
+        result = _run("build", "code", "--cr", "CR-001", *args)
+
+        assert _calls(project) == [], "the model ran after the preflight raised"
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
+        assert any("fixture read denied" in error for error in report["errors"])
+        assert "fixture read denied" in result.stderr
+        assert "verify dhf" in result.stderr
+
     def test_work_left_uncommitted_by_an_earlier_run_is_shown_as_existing(
         self, project: Path, tmp_path: Path,
     ) -> None:

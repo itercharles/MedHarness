@@ -52,6 +52,8 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   field names. A project that renamed `module`, `implements`, `mitigates` or
   `included_items` lost them silently; a renamed `included_items` let a released CR
   be collected into the next release (#554).
+- `build code` stops before starting the model if the DHF preflight cannot read
+  the project, and reports the underlying read error (#579).
 
 ### Added
 - `verify dhf` warns, never blocking, about each `follow_up` dimension of a completed CR
