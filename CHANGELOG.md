@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- A `doc_types` key in `global.yaml` is reported as a config error naming the file and
+  where item types belong (`config/doc_types/*.yaml`), not a raw `TypeError` traceback
+  (#576).
 - `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
   `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
   file matched, so `verify impact` reported every item as created (#583). A DHF below
