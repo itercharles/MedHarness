@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- A type whose own lifecycle has no transition from `null` is refused when the config
+  loads. Editing an item of it in a stable state wrote `status: null`, and the item had
+  no move left (#577).
 - A `doc_types` key in `global.yaml` is reported as a config error naming the file and
   where item types belong (`config/doc_types/*.yaml`), not a raw `TypeError` traceback
   (#576).

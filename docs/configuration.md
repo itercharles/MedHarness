@@ -151,7 +151,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `directory` | string or null | Storage directory name |
 | `role` | string or null | Semantic role: a type whose role ends in `_requirement` is a requirement |
 | `properties` | list of object or null | Project-specific field schema |
-| `lifecycle` | object or null | `transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle` |
+| `lifecycle` | object or null | `transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`; one starts `from_states: [null]`, the initial state; each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle` |
 | `has_verification` | boolean | Whether items of this type carry a verification status |
 
 #### `doc_types/*.yaml`, each of `properties`
