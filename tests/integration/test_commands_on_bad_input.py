@@ -112,6 +112,20 @@ class TestVerifyOnABrokenDhf:
         assert result.exit_code == 1
         assert any("SRS-001.yaml" in e for e in _envelope(result)["errors"])
 
+    def test_a_lifecycle_with_no_initial_state_is_a_config_error(self, project: Path) -> None:
+        from dhfkit.paths import DEFAULT_CONFIG_DIR
+
+        sys_type = yaml.safe_load((DEFAULT_CONFIG_DIR / "doc_types" / "sys.yaml").read_text())
+        sys_type["lifecycle"] = {"transitions": [{"from_states": ["draft"], "to_state": "approved"}]}
+        (project / "DHF" / "config" / "doc_types").mkdir(exist_ok=True)
+        (project / "DHF" / "config" / "doc_types" / "sys.yaml").write_text(yaml.safe_dump(sys_type))
+
+        for command in (["verify", "dhf"], ["item", "update", "SYS-001", "--data", '{"content": "edited"}']):
+            result = _run(project, *command)
+            assert result.exit_code == 1 and result.stdout == "", command
+            assert "the SYS lifecycle has no initial state" in result.stderr, result.stderr
+        assert "status: null" not in next((project / "DHF" / "items").rglob("SYS-001.yaml")).read_text()
+
     def test_a_missing_dhf_is_reported_not_crashed_on(self, tmp_path: Path) -> None:
         result = CliRunner().invoke(main, ["--dhf", str(tmp_path / "nowhere"), "verify", "dhf"])
         assert result.exit_code == 1 and result.stdout == ""

@@ -84,8 +84,18 @@ class DocTypeConfig(BaseModel):
     directory: Optional[str] = Field(None, description="Storage directory name")
     role: Optional[str] = Field(None, description="Semantic role: a type whose role ends in `_requirement` is a requirement")
     properties: Optional[List[Any]] = Field(None, description="Project-specific field schema")
-    lifecycle: Optional[dict] = Field(None, description="`transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle`")
+    lifecycle: Optional[dict] = Field(None, description="`transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`; one starts `from_states: [null]`, the initial state; each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle`")
     has_verification: bool = Field(False, description="Whether items of this type carry a verification status")
+
+    @model_validator(mode="after")
+    def _require_an_initial_state(self) -> typing.Self:
+        # A new item starts in it, and an item edited in a stable state returns to it.
+        transitions = (self.lifecycle or {}).get("transitions") or []
+        if transitions and not any(None in (t.get("from_states") or []) or "null" in (t.get("from_states") or [])
+                                   for t in transitions if isinstance(t, dict)):
+            raise ValueError(f"the {self.code} lifecycle has no initial state: add a transition with "
+                             "`from_states: [null]` to the state a new item starts in")
+        return self
 
 
 #: Keys `global.yaml` reads besides the fields of `ProjectConfig`.

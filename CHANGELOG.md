@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- A type whose own lifecycle has no transition from `null` is refused when the config
+  loads. Editing an item of it in a stable state wrote `status: null`, and the item had
+  no move left (#577).
 - `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
   `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
   file matched, so `verify impact` reported every item as created (#583). A DHF below
