@@ -155,6 +155,9 @@ class ProjectConfig(BaseModel):
         if not global_path.exists():
             raise FileNotFoundError(f"global.yaml not found at {global_path}")
         defaults, own = _read_mapping(DEFAULT_CONFIG_DIR / "global.yaml"), _read_mapping(global_path)
+        if "doc_types" in own:
+            raise DHFDataError(f"{global_path}: `doc_types` is not read from global.yaml; each item type is a "
+                               f"file of its own in {config_dir / 'doc_types'}/, such as srs.yaml.")
         global_data = {**defaults, **own}
         if isinstance(own.get("document_specifications"), dict):
             global_data["document_specifications"] = {**defaults.get("document_specifications", {}),

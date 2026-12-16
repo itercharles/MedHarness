@@ -12,8 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
-- `build code` stops before starting the model if the DHF preflight cannot read
-  the project, and reports the underlying read error (#579).
+- A `doc_types` key in `global.yaml` is reported as a config error naming the file and
+  where item types belong (`config/doc_types/*.yaml`), not a raw `TypeError` traceback
+  (#576).
 - `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
   `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
   file matched, so `verify impact` reported every item as created (#583). A DHF below
@@ -48,6 +49,8 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   field names. A project that renamed `module`, `implements`, `mitigates` or
   `included_items` lost them silently; a renamed `included_items` let a released CR
   be collected into the next release (#554).
+- `build code` stops before starting the model if the DHF preflight cannot read
+  the project, and reports the underlying read error (#579).
 
 ### Added
 - `verify dhf` warns, never blocking, about each `follow_up` dimension of a completed CR
