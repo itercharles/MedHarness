@@ -56,6 +56,8 @@ traceability_matrices:        # the chains coverage is checked along
   path: [SYS, HWR]
 ```
 
+An `upstream` rule must name a non-blank `field` on the source item. If it does not, MedHarness rejects the configuration before checking any items. A `downstream` rule may omit `field`.
+
 `required_traceability: []` turns every rule off. A rule may add `or_covered_by: <type>` as a second way to be satisfied; the default `SYS satisfies CRS` has `or_covered_by: RCM`.
 
 Everything reads this: `verify dhf`, `item create|update` (they refuse a link to a missing item or the wrong type), the release's traceability reports, and `build plan`. Only what is configured is checked.
