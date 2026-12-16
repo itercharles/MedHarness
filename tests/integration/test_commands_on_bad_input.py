@@ -112,6 +112,17 @@ class TestVerifyOnABrokenDhf:
         assert result.exit_code == 1
         assert any("SRS-001.yaml" in e for e in _envelope(result)["errors"])
 
+    def test_item_types_listed_in_global_yaml_are_a_config_error_not_a_crash(self, project: Path) -> None:
+        global_yaml = project / "DHF" / "config" / "global.yaml"
+        global_yaml.write_text(global_yaml.read_text() + "doc_types: []\n")
+
+        result = _run(project, "verify", "dhf")
+
+        assert result.exit_code == 1 and result.stdout == ""
+        assert result.exception is None or isinstance(result.exception, SystemExit), repr(result.exception)
+        assert "could not be read" in result.stderr and "`doc_types` is not read from global.yaml" in result.stderr
+        assert "Traceback" not in result.stderr
+
     def test_a_missing_dhf_is_reported_not_crashed_on(self, tmp_path: Path) -> None:
         result = CliRunner().invoke(main, ["--dhf", str(tmp_path / "nowhere"), "verify", "dhf"])
         assert result.exit_code == 1 and result.stdout == ""
