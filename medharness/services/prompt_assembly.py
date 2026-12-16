@@ -302,7 +302,9 @@ def _render_neighbourhoods(store, changed_items: dict[str, list[str]], cr_id: st
                              f"(similarity {closest[1]:.2f})\n")
         blocks.append("".join(lines))
     if not blocks:
-        return ""
+        # The review prompt names this section, so it is printed even when it is empty.
+        return ("## Neighbourhood of the Changed Items\n\n"
+                f"{cr_id} creates or updates no DHF item besides itself, so there is no neighbourhood to judge.\n")
     return ("## Neighbourhood of the Changed Items\n\n"
             "(What sits around each item this CR created or updated, so you can judge what it "
             "left out and what it overlaps.)\n\n" + "\n".join(blocks))

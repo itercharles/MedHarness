@@ -108,7 +108,8 @@ Write the review to `docs/reviews/{{cr_id}}-Design-Review.md`:
 
 If no issues are found, write `No issues found.` under Issues.
 
-Write the whole file afresh: an `## Author's resolution` section left from an earlier review
-answered that review, not this one.
+Write the whole file afresh, with one verdict: earlier rounds stay in git, and a file with
+more than one `**Verdict:**` line is not read at all. An `## Author's resolution` section left
+from an earlier review answered that review, not this one.
 
 Do not modify any DHF item files — this is a review pass only.

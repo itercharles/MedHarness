@@ -1,0 +1,14 @@
+id: SRS-088
+title: verify dhf keeps a follow-up in view until a CR takes it up
+content: |-
+  `verify dhf` shall warn, without ever blocking, for each dimension of a completed CR's `impact_analysis` whose verdict is `follow_up` and that no CR names under `follows_up` on the same dimension, naming the CR, the dimension and its reason, so that work a finished change handed on is not lost. `verify impact` shall refuse a CR whose dimension names under `follows_up` a CR that has no `follow_up` on that dimension, so that the warning cannot be silenced by a wrong or mistyped ID.
+verification_criteria: A completed CR with a `follow_up` dimension gives a `verify dhf` warning naming it, and `verify dhf` still exits 0; once another CR lists it under `follows_up` on that dimension the warning is gone; `verify impact` on a CR whose `follows_up` names a CR with no such follow-up exits 1 naming both.
+testing: |-
+  T1: A completed CR's follow-up that no CR takes up is named in a verify dhf warning, and verify dhf passes.
+
+  T2: A CR that lists it under follows_up on the same dimension clears the warning.
+
+  T3: verify impact refuses a follows_up that names a CR with no follow-up on that dimension.
+risk: high
+verification_method:
+- Test

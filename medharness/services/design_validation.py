@@ -480,11 +480,22 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str) -> list[dict]:
         items = entry.get("items", [])
         if not isinstance(items, list) or not all(_text(uid) for uid in items):
             err(f"dimensions[{i}]", f"'{name}' `items` must be a list of IDs.")
+        follows = entry.get("follows_up", [])
+        if not isinstance(follows, list) or not all(_text(uid) for uid in follows):
+            err(f"dimensions[{i}]", f"'{name}' `follows_up` must be a list of CR IDs.")
     if isinstance(ia.get("dimensions"), list):
         for name in DIMENSIONS:
             if seen.get(name, 0) != 1:
                 err("dimensions", f"dimension '{name}' appears {seen.get(name, 0)} times; each of the nine must appear exactly once.")
     return errors
+
+
+def follow_ups(cr_item: dict | None) -> dict[str, str]:
+    """The dimensions a CR left to another change, each with its reason."""
+    ia = (cr_item or {}).get("impact_analysis")
+    dimensions = ia.get("dimensions") if isinstance(ia, dict) else None
+    return {d["dimension"]: str(d.get("reason") or "") for d in dimensions or []
+            if isinstance(d, dict) and d.get("verdict") == "follow_up" and d.get("dimension")}
 
 
 def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
@@ -495,12 +506,20 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
     cr_id = cr_item["id"]
     ia = cr_item["impact_analysis"]
     by_id = {it["id"]: it for it in items}
+    follow_up_errors = [
+        {"field": f"impact_analysis.dimensions.{entry['dimension']}.follows_up",
+         "issue": f"{cr_id}: its {entry['dimension']} dimension follows up {uid}, which has no {entry['dimension']} "
+                  f"follow_up to take up.",
+         "fix": f"name only a CR whose `{entry['dimension']}` dimension has verdict `follow_up`; "
+                "`verify dhf` lists the open ones."}
+        for entry in ia.get("dimensions", []) for uid in entry.get("follows_up", [])
+        if entry["dimension"] not in follow_ups(by_id.get(uid))]
     changed = [uid for bucket in ("created", "updated") for uid in changed_items.get(bucket, []) if uid != cr_id]
     created = [uid for uid in changed_items.get("created", []) if uid != cr_id]
     affected = set(cr_item.get("affected_items") or []) | set(changed)
     reviewed = set(cr_item.get("reviewed_items") or [])
     risk_items = set(cr_item.get("affected_risk_items") or [])
-    errors = []
+    errors = follow_up_errors
 
     def err(field: str, issue: str, fix: str) -> None:
         errors.append({"field": f"impact_analysis.{field}", "issue": f"{cr_id}: {issue}", "fix": fix})
