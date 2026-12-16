@@ -205,6 +205,8 @@ def soup_gate(
     all_items = adapter.list_items()
     soup_types = {dt.code for dt in adapter.config.doc_types if dt.role == "soup"}
     soup_items = [it for it in all_items if it.get("type") in soup_types]
+    from medharness.services.soup_sync import unread_manifests
+
     drift = _soup_drift(dhf_path, soup_items, dependency_files)
     drift_blocks = strict and bool(drift["undocumented"] or drift["misversioned"])
 
@@ -245,6 +247,8 @@ def soup_gate(
         + [f"{soup_id}: not shipped: no manifest resolves it; if it ships, list its source in soup-sources.yaml"
            for soup_id in drift["no_longer_shipped"]]
         + list(drift["errors"])
+        + [f"soup: {name} is not read, so its packages are matched to no SOUP item and asked of no CVE "
+           "database; list them in soup-sources.yaml" for name in unread_manifests(dhf_path, dependency_files)]
     )
 
     def outcome(passed: bool, summary: str, *, errors: list[str], warnings: list[str],

@@ -516,6 +516,20 @@ def diff_against_dhf(
     }
 
 
+#: Dependency files of ecosystems no parser here reads; they are named, not parsed.
+_UNREAD_MANIFESTS: tuple[str, ...] = (
+    "Cargo.lock", "go.sum", "Gemfile.lock", "composer.lock", "Pipfile.lock", "packages.lock.json",
+    "gradle.lockfile", "pom.xml",
+)
+
+
+def unread_manifests(dhf: Path, dependency_files: list[Path] | None = None) -> list[str]:
+    """The dependency files auto-discovery found and cannot read, when nothing else names the sources."""
+    if dependency_files or config_file(dhf, "soup-sources.yaml"):
+        return []
+    return [name for name in _UNREAD_MANIFESTS if (dhf.parent / name).is_file()]
+
+
 # ---------------------------------------------------------------------------
 # Main entrypoint
 # ---------------------------------------------------------------------------

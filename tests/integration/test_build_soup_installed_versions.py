@@ -140,3 +140,29 @@ def test_an_ecosystem_osv_does_not_know_is_named_and_the_rest_is_still_scanned(p
     assert answer["passed"] is False
     assert any("GHSA-jinja" in e for e in answer["errors"]), answer["errors"]
     assert any("'pypi'" in e and "refused by osv.dev" in e for e in answer["errors"]), answer["errors"]
+
+
+def _verify_soup(project: Path, *args: str) -> dict:
+    result = CliRunner().invoke(main, ["--dhf", str(project / "DHF"), "verify", "soup",
+                                       "--on-unreachable", "warn", *args])
+    return json.loads(result.stdout.splitlines()[0])
+
+
+def test_a_lockfile_of_an_ecosystem_not_read_is_named(project: Path) -> None:
+    (project / "Cargo.lock").write_text("[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n")
+    (project / "go.sum").write_text("golang.org/x/text v0.3.0 h1:abc=\n")
+
+    warnings = _verify_soup(project)["warnings"]
+
+    for name in ("Cargo.lock", "go.sum"):
+        assert f"soup: {name} is not read, so its packages are matched to no SOUP item and asked of no CVE " \
+               "database; list them in soup-sources.yaml" in warnings, warnings
+
+
+def test_a_lockfile_not_read_is_not_named_once_the_sources_are_given(project: Path) -> None:
+    (project / "Cargo.lock").write_text("[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n")
+    manifest = _manifest(project / "web", **{"left-pad": "1.3.0"})
+
+    warnings = _verify_soup(project, "--dependency-file", str(manifest))["warnings"]
+
+    assert not any("Cargo.lock" in w for w in warnings), warnings

@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `verify soup` names each lockfile of an ecosystem it does not read (`Cargo.lock`,
+  `go.sum`, `Gemfile.lock`…) when no `--dependency-file` or `soup-sources.yaml` names the
+  sources: a Rust or Go project scanned nothing and only said "0 scanned" (#580).
 - A type whose own lifecycle has no transition from `null` is refused when the config
   loads. Editing an item of it in a stable state wrote `status: null`, and the item had
   no move left (#577).
