@@ -16,7 +16,7 @@ It finds `requirements.txt`, `uv.lock`, `poetry.lock`, `pyproject.toml`, `packag
 
 ### Persistent source configuration
 
-Hardware, an OS, a language with no parser (Go, Cargo, Maven…), or several manifests: list them in `DHF/config/soup-sources.yaml`. It is used whenever no `--dependency-file` is given.
+Hardware, an OS, a language with no parser (Go, Cargo, Maven…), or several manifests: list them in `DHF/config/soup-sources.yaml`. It is used whenever no `--dependency-file` is given. Until it exists, `verify soup` names each lockfile it found and cannot read (`Cargo.lock`, `go.sum`, `Gemfile.lock`, `composer.lock`, `Pipfile.lock`, `packages.lock.json`, `gradle.lockfile`, `pom.xml`), so an empty scan is not mistaken for a clean one.
 
 ```yaml
 sources:

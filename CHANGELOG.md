@@ -12,6 +12,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `verify soup` names each lockfile of an ecosystem it does not read (`Cargo.lock`,
+  `go.sum`, `Gemfile.lock`…) when no `--dependency-file` or `soup-sources.yaml` names the
+  sources: a Rust or Go project scanned nothing and only said "0 scanned" (#580).
 - `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
   `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
   file matched, so `verify impact` reported every item as created (#583). A DHF below
