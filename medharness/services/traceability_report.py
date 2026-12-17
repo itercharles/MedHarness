@@ -111,7 +111,7 @@ def traceability_matrix(
                              for code in doc_types}
         r["is_orphan"] = orphan is not None
         r["orphan_type"] = orphan
-        r["is_complete"] = orphan is None and len(chain) == len(doc_types)
+        r["is_complete"] = orphan is None and doc_types[-1] in chain
         return r
 
     def walk(level: int, chain: dict) -> None:
@@ -123,10 +123,16 @@ def traceability_matrix(
             child for child in by_code.get(doc_types[level + 1], [])
             if current["id"] in link_targets(child, config, doc_types[level])
         ]
-        if not children:
+        skipping = [] if children or level + 2 >= len(doc_types) else [
+            child for child in by_code.get(doc_types[level + 2], [])
+            if current["id"] in link_targets(child, config, doc_types[level])
+        ]
+        if not children and not skipping:
             chains.append(chain)
         for child in children:
             walk(level + 1, {**chain, doc_types[level + 1]: child})
+        for child in skipping:
+            walk(level + 2, {**chain, doc_types[level + 2]: child})
 
     for top in by_code.get(doc_types[0], []):
         walk(0, {doc_types[0]: top})

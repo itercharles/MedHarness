@@ -1,6 +1,6 @@
 # Design: a parent covered through its children (#540), and a SYS with no SRS (#542)
 
-Status: accepted by the owner, 2026-12-17 (both recommendations). #540 implemented first. Both issues come from ContourLab CR-043 and the
+Status: accepted by the owner, 2026-12-17 (both recommendations). #540 and #542 implemented. Both issues come from ContourLab CR-043 and the
 CRs after it. With 1.0 postponed, a change to what the gate passes is still free.
 
 ## What ContourLab's DHF shows

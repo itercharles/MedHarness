@@ -2,7 +2,7 @@ id: SRS-037
 title: verify dhf refuses an item missing a link its type requires
 risk: high
 content: |-
-  `verify dhf` shall fail when an item lacks a link the project's `required_traceability` rules ask of its type, so that a requirement with no origin does not pass, and shall ask nothing a project dropped. An upstream rule without a non-blank field shall be rejected as invalid configuration before item checks.
+  `verify dhf` shall fail when an item lacks a link the project's `required_traceability` rules ask of its type, so that a requirement with no origin does not pass, and shall ask nothing a project dropped. An upstream rule without a non-blank field shall be rejected as invalid configuration before item checks. An upstream rule's `or_target_type` lets a link in its field to an item of that type count as well, so that the default lets a design implement a SYS that has no SRS directly.
 verification_criteria: |-
   The exit code is 1 and `errors` holds `<ID>: <rule text>` for each item that fails a rule, such as `SYS-002: SYS satisfies → CRS (count=0, need ≥1), or covered by RCM`. An item that meets the rule through either alternative passes, and a project that sets `required_traceability: []` is asked for nothing. An invalid upstream rule exits 1 without a gate report and names the rule and required field on stderr.
 testing: |-
@@ -12,5 +12,6 @@ testing: |-
   T4: A project that drops the rules is not asked for the links.
 
   T5: An upstream rule with a missing, null or blank field fails as a configuration error before items are checked.
+  T6: An SWDD that implements a SYS directly passes the default design rule; one that implements nothing fails, naming the rule as `SWDD implements → SRS or SYS`.
 verification_method:
 - Test

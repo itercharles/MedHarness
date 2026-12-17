@@ -3,7 +3,7 @@ role: design_detail
 has_verification: false
 name: Software Detailed Design
 description: |-
-  Belongs here: a design decision inside one module that a developer given only the software requirement could get meaningfully wrong. It carries both `implements` (the SRS) and `module` (the MODULE).
+  Belongs here: a design decision inside one module that a developer given only the software requirement could get meaningfully wrong. It carries both `implements` (the SRS, or the SYS when the software adds nothing over it and it has no SRS) and `module` (the MODULE).
   Not here: visual-only changes, copy, configuration values or trivial fixes obvious from the requirement.
 prefix: SWDD-
 directory: 05_swdd
@@ -19,6 +19,7 @@ properties:
   format: relationship
   target_types:
   - SRS
+  - SYS
   label: Implements
 - name: module
   format: relationship
