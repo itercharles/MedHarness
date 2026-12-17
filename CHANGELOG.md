@@ -7,7 +7,20 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - **MINOR** — backward-compatible new features
 - **PATCH** — bug fixes, doc corrections, non-behavioral internal changes
 
+From 1.0, a breaking change is listed under `Breaking`, and a major release has an
+`Upgrading` section saying what to change ([Stability](docs/interface.md#stability)).
+
 ---
+
+## [1.0.0] — 2026-12-20
+
+The interface is stable from this release: commands, options, report keys, subjects,
+configuration keys and the defaults' checks change incompatibly only in a major version
+([Stability](docs/interface.md#stability)). No behaviour changes from 0.99.12.
+
+It follows two weeks in which ContourLab, the first project using MedHarness, ran its
+change requests on 0.99.x (CR-044 to CR-069: functional, documentation-only and
+CI changes) without needing a change to the interface.
 
 ## [0.99.12] — 2026-12-11
 

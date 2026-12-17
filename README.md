@@ -120,6 +120,9 @@ design holds together.
 
 New here? The [ten-minute tutorial](docs/tutorial.md) walks one change through the gate.
 
+Pin a major version (`medharness>=1,<2`): from 1.0, a change that could turn a passing
+build red ships only in a major release ([Stability](docs/interface.md#stability)).
+
 ## What a project looks like
 
 ```

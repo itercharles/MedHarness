@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "medharness"
-version = "0.99.12"
+version = "1.0.0"
 description = "Change-control gate for AI-written medical-device software (IEC 62304)"
 readme = "README.md"
 license = { text = "MIT" }
@@ -24,7 +24,7 @@ keywords = [
     "samd",
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Healthcare Industry",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
