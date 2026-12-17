@@ -97,6 +97,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   SRS-084.
 
 ### Changed
+- A SYS the software adds nothing to needs no SRS: an SWDD may implement the SYS
+  directly. The default SWDD rule reads `SWDD implements → SRS or SYS`, through the new
+  upstream-rule key `or_target_type`; `verify dhf` counts a SYS its design implements as
+  covered at the SYS → SRS step; the traceability report traces it to its design. The SRS
+  description, the design prompt and the review say to write an SRS only when the
+  software adds a control, a message or a failure over its SYS (ContourLab CR-043, #542).
+  Such a SYS is the lowest requirement and keeps its own test points. A project's own
+  `swdd.yaml` with `target_types: [SRS]` keeps the old rule.
 - `verify tests` covers a CRS or SYS that declares no test points and has no test of
   its own through its children: it is covered when every child requirement that needs a
   test is covered, with each test point it declares, and otherwise fails naming the child

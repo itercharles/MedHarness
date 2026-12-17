@@ -139,6 +139,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `target_type` | string | Target document type code (e.g., 'SYS') |
 | `min_count` | integer | Minimum required links |
 | `or_covered_by` | string or null | Another type code: an item of that type linking to the source also satisfies this rule |
+| `or_target_type` | string or null | Another type code: for an upstream rule, a link in `field` to an item of that type also counts |
 
 #### `doc_types/*.yaml`
 

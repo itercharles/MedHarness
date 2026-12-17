@@ -71,7 +71,9 @@ the item files themselves.
    it says that the parent does not, or *repeats*, with the parent sentence that already
    says it. Do the same for each test point the CR added, against the parent's test
    points. Record every sentence and test point under Repetition in the review. One
-   marked *repeats* is an issue, and the verdict is Needs Revision.
+   marked *repeats* is an issue, and the verdict is Needs Revision. An SRS whose every
+   sentence repeats its SYS should not exist: the issue is to omit it, and an SWDD
+   under it implements the SYS directly.
 
 5. Read the CR's `impact_analysis` (anchors, `unchanged`, `created`, dimension
    verdicts) and the **Neighbourhood of the Changed Items** below, which lists each

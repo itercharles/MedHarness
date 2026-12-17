@@ -256,7 +256,9 @@ so write the least that pins the behaviour down.
 - **Say each thing once, at its own level.** A CRS says the user's need. The SYS says
   the observable behaviour, once. An SRS adds only what the software does beyond its
   SYS: the control, the message, a failure only the software meets. It does not
-  repeat what the SYS already requires. A SYS does not repeat its CRS, and no
+  repeat what the SYS already requires. When the software adds nothing over the SYS,
+  write no SRS: the SYS is the lowest requirement, keeps its own test points, and an
+  SWDD that is needed implements the SYS directly. A SYS does not repeat its CRS, and no
   requirement repeats a constraint in its own last sentence.
 - **One capability per SYS.** A capability added to an area a SYS covers is one clause
   or one test point there; when the SYS would read as a list of features, the new
@@ -322,7 +324,7 @@ per line, as `T<n>: <what is checked>`:
 ## SWDD Items
 
 **An SWDD captures a design decision that is not obvious from the requirement alone.**
-Each carries `implements` (SRS IDs) and `module` (a MODULE ID); list existing MODULE
+Each carries `implements` (SRS IDs, or a SYS ID when that SYS has no SRS) and `module` (a MODULE ID); list existing MODULE
 items first (`medharness --dhf {{dhf}} item list --type MODULE`).
 
 Apply this threshold before creating or updating one:

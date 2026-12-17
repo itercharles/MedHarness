@@ -124,6 +124,7 @@ class RequiredTraceabilityRule(BaseModel):
     target_type: str = Field(..., description="Target document type code (e.g., 'SYS')")
     min_count: int = Field(1, description="Minimum required links")
     or_covered_by: Optional[str] = Field(None, description="Another type code: an item of that type linking to the source also satisfies this rule")
+    or_target_type: Optional[str] = Field(None, description="Another type code: for an upstream rule, a link in `field` to an item of that type also counts")
 
     @model_validator(mode="after")
     def _require_upstream_field(self) -> typing.Self:

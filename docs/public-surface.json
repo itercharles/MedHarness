@@ -576,6 +576,10 @@
         "required": false,
         "type": "string or null"
       },
+      "or_target_type": {
+        "required": false,
+        "type": "string or null"
+      },
       "source_type": {
         "required": true,
         "type": "string"

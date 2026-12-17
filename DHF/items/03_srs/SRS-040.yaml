@@ -2,18 +2,16 @@ id: SRS-040
 title: verify dhf blocks coverage gaps and placeholder text only under --strict
 risk: high
 content: |-
-  `verify dhf` shall report an item with no downstream coverage, and a text field of an item (any `short_text` or `long_text` property, such as the title or content) that matches a `placeholder_patterns` pattern, as warnings, and shall fail on them only under --strict, so that incomplete design is advised on mid-project and blocks when asked.
+  `verify dhf` shall report an item with no downstream coverage, and a text field of an item (any `short_text` or `long_text` property, such as the title or content) that matches a `placeholder_patterns` pattern, as warnings, and shall fail on them only under --strict, so that incomplete design is advised on mid-project and blocks when asked. An item is covered at a step of a chain by an item of the next type, or of the type after it when that item's link field allows the item's type, so that a SYS whose design implements it directly is not a gap for want of an SRS.
 verification_criteria: Without --strict the exit code is 0, the finding is in `warnings`
   and the exit code agrees with `passed`; with --strict the exit code is 1 and the
   same finding is in `errors`. A project's own `placeholder_patterns` apply, and an
   empty list turns the check off.
-testing: 'T1: A coverage gap warns and exits 0 without --strict.
-
+testing: |-
+  T1: A coverage gap warns and exits 0 without --strict.
   T2: The same coverage gap fails under --strict.
-
-  T3: Placeholder text warns without --strict and fails under it, one finding per
-  item.
-
-  T4: The passed field of the answer matches the exit code in both modes.'
+  T3: Placeholder text warns without --strict and fails under it, one finding per item.
+  T4: The passed field of the answer matches the exit code in both modes.
+  T5: Under --strict, a SYS with no SRS that an SWDD implements directly is not a coverage gap; a SYS with neither still is.
 verification_method:
 - Test
