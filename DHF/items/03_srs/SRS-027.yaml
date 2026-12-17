@@ -13,4 +13,3 @@ testing: |-
   T5: Under --cr, an Inspection-only item the CR lists with a failing linked test fails, naming it and the test; a failing test linked to an item it does not list adds no error.
 verification_method:
 - Test
-type: SRS

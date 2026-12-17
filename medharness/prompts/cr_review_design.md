@@ -34,7 +34,7 @@ the item files themselves.
 
 3. Read each changed item in full with `medharness --dhf {{dhf}} item get <ID>`.
 
-4. Judge each item on five questions:
+4. Judge each item on six questions:
 
    **Necessity** — Is this item directly required by the CR, or is it speculative,
    premature, or out of scope? Every created item must trace to a concrete requirement
@@ -55,7 +55,15 @@ the item files themselves.
    observed, in a few sentences, without how it is done (algorithms, data structures,
    naming schemes)? Flag a requirement that carries design detail, restates its test
    points in `verification_criteria` or rewrites sentences the CR does not change, and
-   a SYS that has become a list of features.
+   a SYS that has become a list of features. For a CRS or SYS the CR created or changed
+   that declares no test points, it is covered through its children's tests: flag a
+   sentence of its `content` that no child's test points check.
+
+   **Use case voice** — For each UC the CR created, and each step the CR added to or
+   changed in one it updated: is it what the actor does or experiences? A step in the
+   system's voice ("System uploads the RTSTRUCT via STOW-RS"), or one naming a protocol,
+   format or service, is an issue; that text belongs in a SYS or SRS. Steps the CR did
+   not touch are not judged.
 
    **Repetition** — For each CRS, SYS and SRS the CR created, and each sentence the CR
    added to one it updated, read its parent with `medharness --dhf {{dhf}} item get <ID>`
@@ -63,7 +71,9 @@ the item files themselves.
    it says that the parent does not, or *repeats*, with the parent sentence that already
    says it. Do the same for each test point the CR added, against the parent's test
    points. Record every sentence and test point under Repetition in the review. One
-   marked *repeats* is an issue, and the verdict is Needs Revision.
+   marked *repeats* is an issue, and the verdict is Needs Revision. An SRS whose every
+   sentence repeats its SYS should not exist: the issue is to omit it, and an SWDD
+   under it implements the SYS directly.
 
 5. Read the CR's `impact_analysis` (anchors, `unchanged`, `created`, dimension
    verdicts) and the **Neighbourhood of the Changed Items** below, which lists each
@@ -107,5 +117,9 @@ Write the review to `docs/reviews/{{cr_id}}-Design-Review.md`:
 ```
 
 If no issues are found, write `No issues found.` under Issues.
+
+Write the whole file afresh, with one verdict: earlier rounds stay in git, and a file with
+more than one `**Verdict:**` line is not read at all. An `## Author's resolution` section left
+from an earlier review answered that review, not this one.
 
 Do not modify any DHF item files — this is a review pass only.

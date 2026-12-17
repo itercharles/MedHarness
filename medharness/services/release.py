@@ -302,6 +302,16 @@ def _tool_version() -> str:
         return "unknown"
 
 
+def _ci_run() -> str | None:
+    """The GitHub Actions run building this, as a link; None outside one."""
+    env = os.environ
+    if env.get("GITHUB_ACTIONS") != "true" or not env.get("GITHUB_RUN_ID"):
+        return None
+    attempt = env.get("GITHUB_RUN_ATTEMPT")
+    return (f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{env.get('GITHUB_REPOSITORY', '')}/actions/runs/"
+            f"{env['GITHUB_RUN_ID']}" + (f"/attempts/{attempt}" if attempt else ""))
+
+
 def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
     written = {p.name + ("/" if p.is_dir() else "") for p in out_dir.iterdir() if not p.name.startswith(".")}
     top = sorted(written | {"evidence-manifest.json"})
@@ -311,6 +321,7 @@ def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
         f"# Release {provenance['version']}: evidence bundle\n\n"
         f"- Release: {provenance['version']}\n"
         f"- Commit: {provenance['commit_sha'] or 'none (not built in a git repository)'}\n"
+        f"- CI run: {provenance['ci_run'] or 'none (not built in GitHub Actions)'}\n"
         f"- Verdict: {verdict}\n"
         f"- MedHarness: {tool_version}\n"
         f"- Generated: {provenance['generated_at']}\n\n"
@@ -366,6 +377,7 @@ def build_evidence_bundle(
         "commit_sha": git.head(dhf_path.resolve().parent) or "",
         "dhf_root": dhf_path.name,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "ci_run": _ci_run(),
         "passed": not errors,
     }
     (out_dir / "evidence-summary.json").write_text(
@@ -426,8 +438,8 @@ def _auto_collect_crs(dhf: Path, version: Optional[str] = None) -> list[str]:
     for item in store.list_items():
         item_type = item.get("type")
         if item_type in releases and str(item.get("version")) != version:
-            for cr_id in item.get("included_items") or []:
-                released_crs.add(cr_id)
+            for field in store.config.links_to(item_type, changes):
+                released_crs.update(item.get(field) or [])
         elif item_type in changes:
             state = item.get("status") or ""
             if state == RELEASABLE_STATE:
@@ -729,12 +741,15 @@ def build_release(
     "the DHF is sound" is how two gates came to disagree before.
     """
     from medharness.services.verify_dhf import ci_structural_gate
+    from medharness.services.verify_soup import soup_gate
     from medharness.services.verify_tests import ci_test_coverage_gate
 
     gate = ci_structural_gate(dhf, strict=True)
     # Every requirement, not only those the included CRs touched: a release with no CR in it
     # would otherwise ship on no test evidence at all.
     tests = ci_test_coverage_gate(dhf, list(junit_paths), strict=True)
+    # The known vulnerabilities as they stand at release, in the evidence; an unreachable osv.dev is recorded, not fatal.
+    soup = soup_gate(dhf, on_unreachable="warn", dependency_files=list(dependency_files))
     tree_clean, tree_errors, tree_warnings = _provenance_findings(dhf, out_dir, list(junit_paths), write)
     existing = _recorded(dhf, version)
     if write:
@@ -742,13 +757,14 @@ def build_release(
     baseline = build_release_baseline(dhf, version, list(dependency_files), list(cr_ids), out_dir, tree_clean)
     closure_errors, closure_warnings = still_closed(dhf, baseline["cr_ids"], list(junit_paths))
     unclaimed_errors, unclaimed_warnings = unfinished_changes(dhf, version, baseline["cr_ids"])
-    errors = gate["errors"] + tests["errors"] + baseline["errors"] + closure_errors + unclaimed_errors + tree_errors
-    warnings = (gate["warnings"] + tests["warnings"] + list(baseline.get("warnings", [])) + closure_warnings
-                + unclaimed_warnings + tree_warnings)
+    errors = (gate["errors"] + tests["errors"] + soup["errors"] + baseline["errors"] + closure_errors
+              + unclaimed_errors + tree_errors)
+    warnings = (gate["warnings"] + tests["warnings"] + soup["warnings"] + list(baseline.get("warnings", []))
+                + closure_warnings + unclaimed_warnings + tree_warnings)
     # Last, so its manifest hashes the baseline's files as well as its own.
     manifest = build_evidence_bundle(
         dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,
-        checks={"verify dhf": gate, "verify tests": tests}, errors=list(errors), warnings=list(warnings),
+        checks={"verify dhf": gate, "verify tests": tests, "verify soup": soup}, errors=list(errors), warnings=list(warnings),
     )
     rel_id: Optional[str] = None
     if write and not errors:

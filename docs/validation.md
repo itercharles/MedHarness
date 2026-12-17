@@ -79,7 +79,7 @@ The requirements were derived from what the commands do today ([interface](inter
 
 The suite above is the vendor's verification: it runs in this repository, with `pytest` and a checkout. `medharness build validation` is what a user runs where MedHarness is installed ([ADR-005](adr/ADR-005-installation-validation.md), [adopting](adopting.md#validating-your-installation)). It runs the validation set in `medharness/validation/`, which ships in the wheel: each case runs the CLI against a scratch project in a temporary directory and checks test points of a high-risk requirement. A case checks with `check()`, never `assert`, which `python -O` would remove. The set covers the gates, not `build validation` itself, which cannot be validated by the set it runs; the suite verifies it (SRS-071 to SRS-074).
 
-The set exercises every test point of the high-risk requirements, 223 points, each through the CLI:
+The set exercises every test point of the high-risk requirements, 239 points, each through the CLI:
 
 | Module | What it covers | Points |
 |---|---|---|
@@ -89,7 +89,7 @@ The set exercises every test point of the high-risk requirements, 223 points, ea
 | `medharness/validation/approval.py` | `verify approval` and `item transition` of a REL to `released`, every point, with throwaway SSH keys (`medharness/validation/signing.py`); needs `ssh-keygen` | SRS-016 to SRS-023, SRS-080, SRS-081 (40) |
 | `medharness/validation/verification.py` | `verify tests`, every point | SRS-024 to SRS-029 (24) |
 | `medharness/validation/changes.py` | `verify impact`, the branch against `affected_items`, every point the seeded project does not cover; a store that keeps no item files is an adapter installed for the case through a real entry point | SRS-030 to SRS-034 (13) |
-| `medharness/validation/structure.py` | `verify dhf`, every point; a check that could not run is shown by making the store fail after its first read | SRS-035 to SRS-042 (28) |
+| `medharness/validation/structure.py` | `verify dhf`, every point; a check that could not run is shown by making the store fail after its first read | SRS-035 to SRS-042 (29) |
 | `medharness/validation/blind.py` | `verify dhf`, the parts of the project `verify impact` cannot see, every point | SRS-076 (7) |
 | `medharness/validation/release.py` | `build release`, every point | SRS-043 to SRS-050, SRS-078 and SRS-083 (43) |
 

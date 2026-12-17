@@ -19,4 +19,3 @@ testing: 'T1: A missing tool leaves its case''s points not run and the result in
 verification_method:
 - Test
 risk: medium
-type: SRS

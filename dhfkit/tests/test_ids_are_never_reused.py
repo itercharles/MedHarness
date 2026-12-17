@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from dhfkit.store import open_store
-from medharness.scaffold import replace_placeholders, scaffold_dhf
+from dhfkit.tests.fixtures import default_dhf
 
 
 def _git(root: Path, *args: str) -> None:
@@ -31,8 +31,7 @@ def _commit(root: Path, message: str) -> None:
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    scaffold_dhf(tmp_path)
-    replace_placeholders(tmp_path, "Reuse")
+    default_dhf(tmp_path, "Reuse")
     _git(tmp_path, "init", "-q")
     _commit(tmp_path, "scaffold")
     return tmp_path
@@ -93,8 +92,7 @@ class TestOutsideGit:
     @pytest.mark.dhf_testing("T4")
     def test_a_dhf_with_no_repository_still_creates_items(self, tmp_path: Path) -> None:
         """History is unavailable there; behave as before rather than fail."""
-        scaffold_dhf(tmp_path)
-        replace_placeholders(tmp_path, "NoGit")
+        default_dhf(tmp_path, "NoGit")
         dhf = tmp_path / "DHF"
         assert _new_srs(dhf, "a").startswith("SRS-")
         assert _new_srs(dhf, "b").startswith("SRS-")

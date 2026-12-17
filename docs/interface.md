@@ -16,6 +16,9 @@ MedHarness does not scaffold a CI workflow — a pipeline carries your runner la
 - **The project is the DHF's parent folder.** Module `paths`, `--code-path`, `docs/reviews/` and the paths commands print are relative to it, and an agent `build plan` or `build code` starts runs in it. It may sit below the top of the Git repository (`repo/product/DHF`); changes outside it are not part of the project.
 - **Commands run locally, as well as in CI.** Nothing commits or pushes, with one exception: `build plan` and `build code` take `--pr N` in CI, which revises from that pull request's reviews and then commits and pushes to its branch. `build release` writes its artifacts to `--out-dir` and records the REL item in the DHF only with `--write`.
 - **`--prompt`** on `build plan` and `build code` prints Markdown, not JSON: the stage's steps and the CR's DHF context, for an agent that is already running. It starts no model and changes nothing.
+- **Unreadable DHF:** `build code` reports `tool_error` before starting the model, for both generation
+  and revision. Gaps in readable data can still produce preflight warnings. Run `medharness verify dhf`
+  to diagnose a read failure.
 
 ### Exit codes
 
@@ -41,6 +44,7 @@ A pipeline that only checks exit status needs to parse nothing. If you parse, ch
 | `item list` | List DHF items in ID order. Outputs one JSON object per line. |
 | `item create` | Create a new DHF item. Outputs the created item as JSON. |
 | `item update` | Update fields of an existing DHF item. |
+| `item delete` | Delete an item no other item links to and no release holds. Outputs the deleted item as JSON. |
 | `item transitions` | List where an item can move, and what blocks each move. |
 | `item transition` | Move an item to TO_STATE. |
 | `item approve` | Sign a release's documents, or the approvers list. |
@@ -123,13 +127,14 @@ A link whose target does not exist (a typo, a deleted item) always fails; an ite
 | `item list` | one JSON object per line, in ID order (by prefix, then number: `SRS-999` before `SRS-1000`); the count goes to stderr. With `--brief`, only `id`, `type`, `title`, `status` and `all_linked_ids` |
 | `item get ID` | the item |
 | `item create`, `item update ID` | the item after the write, with its ID |
+| `item delete ID` | the item as it was before it was deleted |
 | `item transition ID STATE` | the item in its new state |
 | `item transitions ID` | `id`, `status` and `transitions` — where it can go, and what blocks each move |
 | `item approve` | the approval record written, with its path |
 
 An item is its file's fields plus `type` (the item type's code), `file_path`, and `all_linked_ids` — every ID it links to, so a caller need not know which fields are links.
 
-`create` and `update` validate against the item type's schema **before writing**: an unknown field or a missing required field exits `1` with nothing on stdout and the reason on stderr, and no file is written. `update` changes only the fields it is given, and rewrites only those whose value changed, so a review shows the field that changed and nothing else. `create` refuses an `id` (IDs are assigned), and `update` refuses `type`, `doc_type`, `file_path` and `timestamp`, which the store derives, as it refuses a changed `id`. `item list --type` and `item transitions` on an item whose type has no lifecycle exit `1` and say what is wrong: an unknown code lists the valid ones (case-sensitive).
+`create` and `update` validate against the item type's schema **before writing**: an unknown field or a missing required field exits `1` with nothing on stdout and the reason on stderr, and no file is written. `update` changes only the fields it is given, and rewrites only those whose value changed, so a review shows the field that changed and nothing else. `create` refuses an `id` (IDs are assigned), and `update` refuses `type`, `doc_type`, `file_path` and `timestamp`, which the store derives, as it refuses a changed `id`. `delete` refuses an item another item links to, naming it, and one a release manifest lists or records, naming the release; it writes nothing then. `item list --type` and `item transitions` on an item whose type has no lifecycle exit `1` and say what is wrong: an unknown code lists the valid ones (case-sensitive).
 
 ---
 

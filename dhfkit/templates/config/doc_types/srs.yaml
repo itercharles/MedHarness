@@ -4,6 +4,7 @@ name: Software Requirement
 description: |-
   Belongs here: the behaviour of a software item, specific enough to be tested at software level with a stated input and result.
   Not here: a restatement of a system requirement, or a design choice (SWDD). One shall per item; a second behaviour is a second SRS or a new test point.
+  When the software adds nothing over its SYS (no control, message or failure only the software meets), write no SRS: the SWDD implements the SYS.
   Example: "The About dialog shall list the version string from the build metadata."
 prefix: SRS-
 directory: 03_srs

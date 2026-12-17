@@ -239,6 +239,17 @@ class ItemStore:
         self._adapter.save(item)
         return self.get_item(item.uid)
 
+    def delete_item(self, uid: str) -> Optional[dict]:
+        """Remove an item no other item links to; returns it as it was, or None when there is none."""
+        existing = self.get_item(uid)
+        if existing is None:
+            return None
+        linking = [it["id"] for it in self.list_items() if it["id"] != uid and uid in it.get("all_linked_ids", [])]
+        if linking:
+            raise RefusedWrite(f"{uid} not deleted: {', '.join(linking)} link to it. Remove those links first.")
+        self._adapter.delete(uid)
+        return existing
+
     def update_item(self, uid: str, data: dict) -> Optional[dict]:
         """Write the fields given. A lifecycle state is not one of them: it moves only by transition,
         which is what enforces the criteria on the way."""
@@ -335,11 +346,13 @@ class ItemStore:
             listed_in=self._listed_in,
         )
 
-    def _listed_in(self, type_code: str, field: str, uid: str) -> bool:
-        """Whether any item of *type_code* names *uid* in *field* (a release listing a CR)."""
+    def _listed_in(self, criterion: dict, uid: str) -> bool:
+        """Whether any item of the criterion's `role` or `type` names *uid* in its `field` (a release listing a CR)."""
+        role = criterion.get("role")
+        codes = [dt.code for dt in self._config.doc_types if dt.role == role] if role else [criterion.get("type")]
         return any(
-            uid in (item.get(field) or [])
-            for item in self.list_items(type_code)
+            uid in (item.get(criterion.get("field")) or [])
+            for code in codes for item in self.list_items(code)
         )
 
     def validate_schema(self) -> dict:

@@ -1,0 +1,14 @@
+id: SRS-085
+title: build release refuses a release with a known SOUP vulnerability that is not accepted, and records the scan
+content: |-
+  `build release` shall run the scan of `verify soup` and refuse the release, recording nothing, when osv.dev reports a vulnerability a SOUP item does not accept, and shall record the scan's result in the evidence bundle beside the other checks, so that the evaluation of known vulnerabilities at release is part of the release record. When osv.dev cannot be reached the release is not refused, and the bundle says the scan was not made.
+verification_criteria: A release whose SOUP item has an unaccepted vulnerability exits 1 naming the item and the vulnerability and records no REL; `evidence-summary.json` lists `verify soup` under `checks` with its result; with osv.dev unreachable the release passes and its warnings, in the answer and in the bundle, say the scan was not made.
+testing: |-
+  T1: A release with an unaccepted SOUP vulnerability is refused, naming it.
+
+  T2: The evidence summary records the SOUP scan's result.
+
+  T3: With osv.dev unreachable the release is made and says the scan was not.
+risk: medium
+verification_method:
+- Test

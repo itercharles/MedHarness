@@ -49,19 +49,15 @@ def build_module_map(items: list[dict], config: Any) -> list[dict]:
     if not module_types or not swdd_types:
         return []
 
+    requirements = set(config.requirement_types())
     module_items = {it["id"]: it for it in items if it.get("type") in module_types}
 
     by_module: dict[str, list[dict]] = {}
     for it in items:
         if it.get("type") not in swdd_types:
             continue
-        raw_module = it.get("module") or []
-        if isinstance(raw_module, str):
-            raw_module = [raw_module] if raw_module.strip() else []
-        for mod_id in raw_module:
-            mod_id = mod_id.strip()
-            if mod_id:
-                by_module.setdefault(mod_id, []).append(it)
+        for mod_id in _linked(config, it, module_types):
+            by_module.setdefault(mod_id, []).append(it)
 
     result = []
     for mod_id in sorted(by_module):
@@ -69,10 +65,7 @@ def build_module_map(items: list[dict], config: Any) -> list[dict]:
         swdds = []
         all_reqs: list[str] = []
         for swdd in sorted(by_module[mod_id], key=lambda x: x["id"]):
-            raw_impl = swdd.get("implements") or []
-            if isinstance(raw_impl, str):
-                raw_impl = [raw_impl] if raw_impl.strip() else []
-            implements = [i.strip() for i in raw_impl if i.strip()]
+            implements = _linked(config, swdd, requirements)
             swdds.append({
                 "swdd_id": swdd["id"],
                 "title": swdd.get("title", ""),
@@ -168,6 +161,12 @@ def _codes(config: Any, role: str) -> set[str]:
     return {dt.code for dt in config.doc_types if dt.role == role}
 
 
+def _linked(config: Any, item: dict, targets: set[str]) -> list[str]:
+    """The IDs *item* names in the link fields its type declares toward *targets*."""
+    ids = (str(i).strip() for field in config.links_to(item.get("type", ""), targets) for i in _as_list(item.get(field)))
+    return list(dict.fromkeys(i for i in ids if i))
+
+
 def _risks(items: list[dict], config: Any) -> list[dict]:
     """Every RISK with the RCMs that mitigate it; empty when either type is omitted."""
     risk_types = _codes(config, "risk")
@@ -181,8 +180,8 @@ def _risks(items: list[dict], config: Any) -> list[dict]:
             "title": risk.get("title", ""),
             "controls": [
                 {"id": rcm["id"], "title": rcm.get("title", ""),
-                 "implements": _as_list(rcm.get("implements"))}
-                for rcm in rcms if risk["id"] in _as_list(rcm.get("mitigates"))
+                 "implements": _linked(config, rcm, set(config.requirement_types()))}
+                for rcm in rcms if risk["id"] in _linked(config, rcm, risk_types)
             ],
         }
         for risk in items if risk.get("type") in risk_types

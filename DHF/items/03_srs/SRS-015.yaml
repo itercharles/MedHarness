@@ -21,4 +21,3 @@ testing: 'T1: A complete record for a changed SYS passes.
   T6: Work that landed on the base branch after the fork is not the branch''s.'
 verification_method:
 - Test
-type: SRS

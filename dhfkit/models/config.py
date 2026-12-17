@@ -5,7 +5,7 @@ from __future__ import annotations
 import typing
 from enum import Enum
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from pydantic import ValidationError as SchemaError
 from typing import List, Optional, Any
 
@@ -84,8 +84,18 @@ class DocTypeConfig(BaseModel):
     directory: Optional[str] = Field(None, description="Storage directory name")
     role: Optional[str] = Field(None, description="Semantic role: a type whose role ends in `_requirement` is a requirement")
     properties: Optional[List[Any]] = Field(None, description="Project-specific field schema")
-    lifecycle: Optional[dict] = Field(None, description="`transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes `type`. Without a lifecycle the type follows `global_lifecycle`")
+    lifecycle: Optional[dict] = Field(None, description="`transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`; one starts `from_states: [null]`, the initial state; each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle`")
     has_verification: bool = Field(False, description="Whether items of this type carry a verification status")
+
+    @model_validator(mode="after")
+    def _require_an_initial_state(self) -> typing.Self:
+        # A new item starts in it, and an item edited in a stable state returns to it.
+        transitions = (self.lifecycle or {}).get("transitions") or []
+        if transitions and not any(None in (t.get("from_states") or []) or "null" in (t.get("from_states") or [])
+                                   for t in transitions if isinstance(t, dict)):
+            raise ValueError(f"the {self.code} lifecycle has no initial state: add a transition with "
+                             "`from_states: [null]` to the state a new item starts in")
+        return self
 
 
 #: Keys `global.yaml` reads besides the fields of `ProjectConfig`.
@@ -114,6 +124,13 @@ class RequiredTraceabilityRule(BaseModel):
     target_type: str = Field(..., description="Target document type code (e.g., 'SYS')")
     min_count: int = Field(1, description="Minimum required links")
     or_covered_by: Optional[str] = Field(None, description="Another type code: an item of that type linking to the source also satisfies this rule")
+    or_target_type: Optional[str] = Field(None, description="Another type code: for an upstream rule, a link in `field` to an item of that type also counts")
+
+    @model_validator(mode="after")
+    def _require_upstream_field(self) -> typing.Self:
+        if self.direction == "upstream" and (self.field is None or not self.field.strip()):
+            raise ValueError("field is required for upstream traceability rules")
+        return self
 
 
 class ProjectConfig(BaseModel):
@@ -137,7 +154,8 @@ class ProjectConfig(BaseModel):
         """The shipped defaults, overridden by the project's own config.
 
         ``global.yaml`` is required: it is what makes a directory a DHF. Each of
-        its top-level keys replaces the default key. A file in ``doc_types/``
+        its top-level keys replaces the default key, except ``document_specifications``,
+        which is merged per type code. A file in ``doc_types/``
         replaces the default doc type with the same ``code``, or adds a type;
         ``omit_doc_types`` in ``global.yaml`` drops defaults the project does
         not use, along with their ``document_specifications``.
@@ -147,8 +165,14 @@ class ProjectConfig(BaseModel):
         global_path = config_dir / "global.yaml"
         if not global_path.exists():
             raise FileNotFoundError(f"global.yaml not found at {global_path}")
-        global_data = {**_read_mapping(DEFAULT_CONFIG_DIR / "global.yaml"),
-                       **_read_mapping(global_path)}
+        defaults, own = _read_mapping(DEFAULT_CONFIG_DIR / "global.yaml"), _read_mapping(global_path)
+        if "doc_types" in own:
+            raise DHFDataError(f"{global_path}: `doc_types` is not read from global.yaml; each item type is a "
+                               f"file of its own in {config_dir / 'doc_types'}/, such as srs.yaml.")
+        global_data = {**defaults, **own}
+        if isinstance(own.get("document_specifications"), dict):
+            global_data["document_specifications"] = {**defaults.get("document_specifications", {}),
+                                                      **own["document_specifications"]}
         omitted = set(global_data.pop("omit_doc_types", None) or [])
 
         by_code: dict = {}
@@ -229,6 +253,11 @@ class ProjectConfig(BaseModel):
             if isinstance(prop, dict) and prop.get("format") in _LINK_FORMATS and prop.get("name"):
                 links[str(prop["name"])] = list(prop["target_types"]) if prop.get("target_types") else None
         return links
+
+    def links_to(self, code: str, targets: "set[str] | list[str]") -> list[str]:
+        """The link fields of doc type *code* that point at one of the *targets* type codes."""
+        return [field for field, allowed in self.link_properties(code).items()
+                if allowed and set(allowed) & set(targets)]
 
     def get_doc_type(self, code: str) -> Optional[DocTypeConfig]:
         """Get document type configuration by code."""

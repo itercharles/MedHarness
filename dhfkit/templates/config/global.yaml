@@ -66,6 +66,7 @@ approval_roles:
   SOUP: [software-lead]
   RISK: [risk-manager]
   RCM: [risk-manager]
+  CR: [quality-lead]
 # The role that signs the release as a whole.
 release_role: quality-lead
 # Changed files that need no owning MODULE once modules declare `paths`: a directory
@@ -116,10 +117,13 @@ required_traceability:
   field: derives_from
   target_type: SYS
   min_count: 1
+# A design implements a software requirement, or the system requirement directly when the
+# software adds nothing over it and it has no SRS.
 - source_type: SWDD
   direction: upstream
   field: implements
   target_type: SRS
+  or_target_type: SYS
   min_count: 1
 - source_type: SWDD
   direction: upstream

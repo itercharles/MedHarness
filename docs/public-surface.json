@@ -211,6 +211,14 @@
         }
       }
     },
+    "item delete": {
+      "arguments": {
+        "item_id": {
+          "required": true
+        }
+      },
+      "options": {}
+    },
     "item get": {
       "arguments": {
         "item_id": {
@@ -565,6 +573,10 @@
         "type": "integer"
       },
       "or_covered_by": {
+        "required": false,
+        "type": "string or null"
+      },
+      "or_target_type": {
         "required": false,
         "type": "string or null"
       },

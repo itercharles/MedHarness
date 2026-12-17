@@ -70,7 +70,7 @@ impact_analysis:
     # product, architecture, risk, soup, test, regulatory, security, usability
 ```
 
-A verdict is `required`, `not_required` or `follow_up`. A changed item of a type with a dimension (CRS and UC: product; SYS and SRS: requirements; SYSARCH: architecture; RISK and RCM: risk; SOUP: soup) must be listed under a `required` dimension. Every reason and piece of evidence needs at least three words, and a placeholder such as `TODO` is refused.
+A verdict is `required`, `not_required` or `follow_up`. A `follow_up` stays in view: `verify dhf` warns, never blocking, about each one of a completed CR that no CR takes up, and a CR takes one up by naming it on the same dimension, `follows_up: [CR-064]`, which `verify impact` checks names a real follow-up. A changed item of a type with a dimension (CRS and UC: product; SYS and SRS: requirements; SYSARCH: architecture; RISK and RCM: risk; SOUP: soup) must be listed under a `required` dimension. Every reason and piece of evidence needs at least three words, and a placeholder such as `TODO` is refused.
 
 ## Closing a CR
 

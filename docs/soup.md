@@ -16,7 +16,7 @@ It finds `requirements.txt`, `uv.lock`, `poetry.lock`, `pyproject.toml`, `packag
 
 ### Persistent source configuration
 
-Hardware, an OS, a language with no parser (Go, Cargo, Maven…), or several manifests: list them in `DHF/config/soup-sources.yaml`. It is used whenever no `--dependency-file` is given.
+Hardware, an OS, a language with no parser (Go, Cargo, Maven…), or several manifests: list them in `DHF/config/soup-sources.yaml`. It is used whenever no `--dependency-file` is given. Until it exists, `verify soup` names each lockfile it found and cannot read (`Cargo.lock`, `go.sum`, `Gemfile.lock`, `composer.lock`, `Pipfile.lock`, `packages.lock.json`, `gradle.lockfile`, `pom.xml`), so an empty scan is not mistaken for a clean one.
 
 ```yaml
 sources:
@@ -70,10 +70,20 @@ accepted_vulns:
 
 Both keys are required; without a `rationale` the vulnerability keeps blocking. A new vulnerability in the same package still fails, because acceptance is per ID. Accepted ones stay visible in the output.
 
+Many vulnerabilities assessed for the same reason, such as the kernel headers of a container base image, share one entry and one rationale:
+
+```yaml
+accepted_vulns:
+  - ids: [CVE-2026-0001, CVE-2026-0002, CVE-2026-0003]
+    rationale: "Kernel headers only; the product never runs this kernel."
+```
+
 **No network.** `verify soup` calls `api.osv.dev` and fails if it cannot. If scanning happens elsewhere, `--on-unreachable warn` lets it pass and records the outage in the answer.
 
 ## 3. Release it: the SBOM
 
-`build release` writes `sbom.cdx.json` (CycloneDX 1.6) with the specifications and evidence, from the same register. Each component's `bom-ref` is its SOUP id, so a finding leads back to the item that justifies it. A package in your dependency files but not in the register is still listed, so the release does not understate what ships.
+`build release` runs the same scan: a vulnerability no SOUP item accepts refuses the release, and the result goes into `evidence-summary.json`. When osv.dev cannot be reached the release is still made and says the scan was not.
+
+It writes `sbom.cdx.json` (CycloneDX 1.6) with the specifications and evidence, from the same register. Each component's `bom-ref` is its SOUP id, so a finding leads back to the item that justifies it. A package in your dependency files but not in the register is still listed, so the release does not understate what ships.
 
 A component with a version range, or an ecosystem with no package-URL type, is listed without a `purl`, and the release names the reason on a `WARN [release]` line. Fix it by pinning the version in the register.

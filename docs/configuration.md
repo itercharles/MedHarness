@@ -6,13 +6,13 @@ What you can change in `DHF/config/`, and what each change reaches.
 
 MedHarness ships defaults: 13 item types (CRS, UC, SYS, SYSARCH, MODULE, SRS, SWDD, RISK, RCM, SOUP, CR, DEF, REL), the links that are required, and the specification templates. Your project overrides any of them by adding a file under `DHF/config/` or `DHF/documents/specs/`. Where you have a file it is used instead; where you have none, the default applies, so upgrading `medharness` upgrades everything you have not overridden.
 
-An override **replaces** the default it names, never merges into it. Start from a copy of the default (in [`dhfkit/templates`](../dhfkit/templates)) and edit.
+An override **replaces** the default it names, never merges into it. The one exception is `document_specifications`, which is merged per type code. Start from a copy of the default (in [`dhfkit/templates`](../dhfkit/templates)) and edit.
 
 | To change | Do this |
 |---|---|
 | A setting, such as which links are required | Write that key in `DHF/config/global.yaml`. Your value is the whole value |
 | The fields or lifecycle of an item type | Add `DHF/config/doc_types/srs.yaml` with `code: SRS` |
-| An item type of your own | Add a file there with a new `code` |
+| An item type of your own | Add a file there with a new `code`, and its specification under its code in `document_specifications` |
 | An item type you do not use | List it in `omit_doc_types` in `global.yaml`; its entry in `document_specifications` goes with it |
 | A specification template | Add a file of the same name in `DHF/documents/specs/` |
 
@@ -55,6 +55,8 @@ traceability_matrices:        # the chains coverage is checked along
   description: SYS to HWR
   path: [SYS, HWR]
 ```
+
+An `upstream` rule must name a non-blank `field` on the source item. If it does not, MedHarness rejects the configuration before checking any items. A `downstream` rule may omit `field`.
 
 `required_traceability: []` turns every rule off. A rule may add `or_covered_by: <type>` as a second way to be satisfied; the default `SYS satisfies CRS` has `or_covered_by: RCM`.
 
@@ -137,6 +139,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `target_type` | string | Target document type code (e.g., 'SYS') |
 | `min_count` | integer | Minimum required links |
 | `or_covered_by` | string or null | Another type code: an item of that type linking to the source also satisfies this rule |
+| `or_target_type` | string or null | Another type code: for an upstream rule, a link in `field` to an item of that type also counts |
 
 #### `doc_types/*.yaml`
 
@@ -149,7 +152,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `directory` | string or null | Storage directory name |
 | `role` | string or null | Semantic role: a type whose role ends in `_requirement` is a requirement |
 | `properties` | list of object or null | Project-specific field schema |
-| `lifecycle` | object or null | `transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`, each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes `type`. Without a lifecycle the type follows `global_lifecycle` |
+| `lifecycle` | object or null | `transitions`: each has `from_states`, `to_state`, an optional `label` and `criteria`; one starts `from_states: [null]`, the initial state; each criterion an `id`, `name`, `check_type` (see the check types below), `field` and `required`; `not_listed_in` also takes the `role` (or `type` code) of the items that must not list it. Without a lifecycle the type follows `global_lifecycle` |
 | `has_verification` | boolean | Whether items of this type carry a verification status |
 
 #### `doc_types/*.yaml`, each of `properties`
@@ -181,7 +184,7 @@ Every key the engine reads, generated from the configuration models. A key not l
 | `field_present` | The field is set, possibly to an empty list |
 | `field_not_empty` | The field is set and not empty |
 | `field_written` | The field is prose: not a placeholder, at least three words |
-| `not_listed_in` | No item of the criterion's `type` lists this item in `field` |
+| `not_listed_in` | No item of the criterion's `role` (or `type`) lists this item in `field` |
 
 #### `soup-sources.yaml`, each entry of `sources`
 

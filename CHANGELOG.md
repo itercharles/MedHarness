@@ -9,6 +9,142 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ---
 
+## [Unreleased]
+
+## [0.100.0] — 2026-12-17
+
+The first release since 1.0 was postponed (2026-12-17) until outreach starts: the fixes
+collected for after 1.0, and two changes to what the gate passes, both more lenient. A test
+tags the requirement it verifies, and a CRS or SYS with no test points of its own is
+covered through its children (#540). A SYS the software adds nothing to needs no SRS: its
+SWDD implements it directly (#542).
+
+Stricter than 0.99.12, so a project that passed may need to act:
+- `build release` refuses a known vulnerability no SOUP item accepts (#551).
+- A project that signs releases needs the quality lead's signature on the CR
+  specification (#553), and a signature covers the evidence bundle, so a rerun of
+  `build release` is signed again (#550).
+- A lifecycle with no initial state, or a `doc_types` key in `global.yaml`, is a config
+  error (#577, #576), and `verify impact` refuses a `follows_up` that names no follow-up
+  to take up (#572).
+
+### Fixed
+- `verify soup` names each lockfile of an ecosystem it does not read (`Cargo.lock`,
+  `go.sum`, `Gemfile.lock`…) when no `--dependency-file` or `soup-sources.yaml` names the
+  sources: a Rust or Go project scanned nothing and only said "0 scanned" (#580).
+- A type whose own lifecycle has no transition from `null` is refused when the config
+  loads. Editing an item of it in a stable state wrote `status: null`, and the item had
+  no move left (#577).
+- A `doc_types` key in `global.yaml` is reported as a config error naming the file and
+  where item types belong (`config/doc_types/*.yaml`), not a raw `TypeError` traceback
+  (#576).
+- `--dhf` is read in the case the filesystem stores it. On a case-insensitive filesystem
+  `--dhf dhf` for a committed `DHF/` opened the DHF but built git pathspecs no tracked
+  file matched, so `verify impact` reported every item as created (#583). A DHF below
+  the top of its repository is now covered by a test.
+- `build plan --review --prompt` prints the Neighbourhood section its review prompt names
+  even when the CR changes no other DHF item, saying there is nothing to judge; the
+  reviewer of a documentation-only CR had rebuilt it by hand (ContourLab CR-068, #574).
+- `build plan` reads no verdict from a design review file that holds more than one, and
+  warns that the reviewer writes the file afresh each round. It took the last verdict in
+  the file, so a review written newest round first read as Needs Revision once approved
+  (ContourLab CR-066, #571).
+- When a project signs releases and its release type's lifecycle names no state
+  `released`, `item transition` refuses every move of a REL, as `verify approval`
+  already failed the branch. A REL could be moved into the renamed state unsigned (#549).
+  SRS-080 T7.
+- The `large_edit` warning of `build plan` and `verify impact` no longer judges records
+  that grow by design: change requests, SOUP items and releases. A SOUP item that
+  accepted 18 vulnerabilities warned that it "gained 56 lines" and might have taken on a
+  second behaviour (ContourLab CR-055, #545).
+- A `not_listed_in` criterion may name the listing items by `role` instead of by
+  `type` code, and the default `cr.yaml` now keeps a released CR closed with
+  `role: release`. A project whose release type has another code could reopen a
+  CR that one of its releases lists (#554).
+- Item text in an HTML or PDF specification reads as written: a `<` outside code that
+  does not open the templates' own markup is escaped. `<min>` in a requirement vanished
+  as an unknown tag, and `<script>` ran in the reader's browser (#554).
+- `document_specifications` in `global.yaml` is merged per type code. Naming the
+  specification of a project's own type replaced the key and dropped the twelve
+  default specifications (#554).
+- The plan and code prompts and `build release` find the module, requirements, risks
+  and released CRs through the link fields each type declares, not by the default
+  field names. A project that renamed `module`, `implements`, `mitigates` or
+  `included_items` lost them silently; a renamed `included_items` let a released CR
+  be collected into the next release (#554).
+- `build code` stops before starting the model if the DHF preflight cannot read
+  the project, and reports the underlying read error (#579).
+
+### Added
+- `verify dhf` warns, never blocking, about each `follow_up` dimension of a completed CR
+  that no CR takes up. A CR takes one up by naming it on the same dimension
+  (`follows_up: [CR-064]`), and `verify impact` refuses a `follows_up` that names no such
+  follow-up. ContourLab's CR-064 handed its plans' intended use to a later change that
+  never came (#572). SRS-088.
+- The release manifest records `evidence_hash`, the hash of the bundle's
+  `evidence-manifest.json`, so the release role's signature covers the test results,
+  traceability, evidence summary, baseline and SBOMs, not only the specifications.
+  `build approvals` checks the bundle in `--out-dir` against it, refusing one that
+  differs, and the sheet shows it (audit A-06, #550). SRS-086 T1, SRS-087.
+- Built in GitHub Actions, the evidence bundle names the run (`ci_run` in
+  `evidence-summary.json` and `evidence-manifest.json`, and its README), tying the test
+  results to the run that produced them (audit A-19, #552). SRS-086 T2-T3.
+- `build release` runs the scan of `verify soup`: a known vulnerability no SOUP item
+  accepts refuses the release, and `evidence-summary.json` records the scan beside the
+  other checks, so the evaluation of known vulnerabilities at release is in the release
+  record, not only in CI logs. An unreachable osv.dev is recorded, not fatal (audit
+  A-08, #551). SRS-085. The test suite no longer reaches osv.dev.
+- An `accepted_vulns` entry may accept several vulnerability IDs under one rationale
+  (`ids: [...]`). Each ID is still named, so a newly published vulnerability keeps
+  blocking; a package with 190 assessed IDs needed 190 entries (ContourLab CR-044,
+  #546). SRS-051 T7.
+- `build plan`'s triage rejects a CR that is not a product change: a setting,
+  deployment, secret, data or usage problem, which the notes name with where to fix
+  it. For an error report the design checks configuration and deployment wiring
+  (secret and variable names) before planning code, and keeps `impact_analysis` short
+  when no DHF item changes (ContourLab CR-063, #539).
+- When the design review still says Needs Revision after its last round, the author
+  records what was fixed after it under `## Author's resolution` at the end of the
+  review file. `build plan` ignores that section when it reads the verdict, and its
+  `review_not_approved` warning says where to write it (ContourLab CR-053, #543).
+- `item delete ID` removes an item that no other item links to and no release holds,
+  and refuses the rest, naming what links to it or the release that holds it. A
+  committed item's ID is never reused. A project changing its DHF only through
+  `medharness` had to `git rm` an item folded into another (ContourLab CR-054, #544).
+  SRS-084.
+
+### Changed
+- A SYS the software adds nothing to needs no SRS: an SWDD may implement the SYS
+  directly. The default SWDD rule reads `SWDD implements → SRS or SYS`, through the new
+  upstream-rule key `or_target_type`; `verify dhf` counts a SYS its design implements as
+  covered at the SYS → SRS step; the traceability report traces it to its design. The SRS
+  description, the design prompt and the review say to write an SRS only when the
+  software adds a control, a message or a failure over its SYS (ContourLab CR-043, #542).
+  Such a SYS is the lowest requirement and keeps its own test points. A project's own
+  `swdd.yaml` with `target_types: [SRS]` keeps the old rule.
+- `verify tests` covers a CRS or SYS that declares no test points and has no test of
+  its own through its children: it is covered when every child requirement that needs a
+  test is covered, with each test point it declares, and otherwise fails naming the child
+  that blocks it (`SYS-004: covered through its children, but SRS-009 has no passing
+  test`). A test tags the requirement it verifies, not the ones above it; each tier kept
+  its own copy of the same tests (ContourLab CR-043, #540). A parent with test points is
+  tested directly, as before. The traceability report gives such a parent its children's
+  status. SRS-005 (`--cr`) and SRS-024 (the whole DHF) specify it. Design: `docs/reviews/2026-12-17-coverage-through-children-and-omitted-srs-design.md`.
+- `build plan` tells the designer to write a use case in the actor's voice: each step
+  is what the user does or is told, with protocols and causes left to the SYS and SRS.
+  The design review judges each UC step the CR adds or changes on that. ContourLab's
+  use cases read as system requirements ("System uploads the RTSTRUCT via STOW-RS") and
+  the review passed them (CR-067, #573).
+- `item approve --release` shows a signer signing a document again only the items that
+  changed since their own last signature, read from the manifest they signed in the
+  branch's history; with that manifest in no commit it shows the whole change report
+  as before (#548).
+- The CR specification is signed by the quality lead by default (`approval_roles: CR:
+  [quality-lead]`), so a release records who accepted the closure of its change
+  requests (audit A-21, #553). A project that signs releases needs one more signature.
+- `dhfkit`'s tests no longer import `medharness`, and the package-boundary guard
+  covers them (#554).
+
 ## [0.99.12] — 2026-12-11
 
 ### Fixed

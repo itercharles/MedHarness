@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from dhfkit.store import open_store
-from medharness.scaffold import replace_placeholders, scaffold_dhf
+from dhfkit.tests.fixtures import default_dhf
 
 CLOSURE = {
     "implementation_notes": "The toolbar was updated.",
@@ -30,8 +30,7 @@ CLOSURE = {
 
 @pytest.fixture
 def cr(tmp_path: Path) -> tuple[Path, str]:
-    scaffold_dhf(tmp_path)
-    replace_placeholders(tmp_path, "Closure")
+    default_dhf(tmp_path, "Closure")
     dhf = tmp_path / "DHF"
     store = open_store(dhf)
     store.execute_transition("CR-001", "design")

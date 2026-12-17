@@ -25,4 +25,3 @@ testing: 'T1: A key added without an approval from the earlier list fails, namin
   T6: A malformed approvers list is named in the error, not crashed on.'
 verification_method:
 - Test
-type: SRS

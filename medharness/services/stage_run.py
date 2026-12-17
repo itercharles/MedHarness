@@ -189,17 +189,27 @@ def _augment_review_prompt(base: str, errors: list[dict]) -> str:
     )
 
 
+#: Where the author records what was done after the last round; the reviewer's verdict ends above it.
+RESOLUTION_HEADING = "## Author's resolution"
+
+
 def _parse_review_data(text: str) -> dict:
     """Parse a review response into verdict and issue list.
 
     Returns {"verdict": "approved"|"needs_revision"|"unknown", "issues": [str, ...]}.
-    Issues are extracted from Markdown task-list lines starting with "- [ ]".
+    Issues are extracted from Markdown task-list lines starting with "- [ ]". A text with more
+    than one verdict is several reviews, so no verdict is read from it and ``several_verdicts``
+    says how many it holds.
     """
     verdict = "unknown"
     issues: list[str] = []
+    verdicts = 0
     for line in text.splitlines():
         stripped = line.strip()
+        if stripped == RESOLUTION_HEADING:
+            break
         if stripped.startswith("**Verdict:**"):
+            verdicts += 1
             # The words right after the label decide. "Not approved — needs revision" and the
             # unfilled template line "Approved | Needs Revision" both contain "approved".
             said = stripped[len("**Verdict:**"):].strip().lower()
@@ -211,6 +221,8 @@ def _parse_review_data(text: str) -> dict:
                 verdict = "approved"
         elif stripped.startswith("- [ ]"):
             issues.append(stripped[5:].strip())
+    if verdicts > 1:
+        return {"verdict": "unknown", "issues": [], "several_verdicts": verdicts}
     return {"verdict": verdict, "issues": issues}
 
 
@@ -233,13 +245,15 @@ def _read_design_review_data(repo_root: Path, cr_id: str, before: str | None = N
     return _parse_review_data(content)
 
 
-def _review_not_approved(kind: str, verdict: str) -> dict | None:
+def _review_not_approved(kind: str, verdict: str, review_file: str | None = None) -> dict | None:
     """A warning when a review loop ended without an approval, so the caller sees it."""
     if verdict == "approved":
         return None
+    resolve = (f" Record what you fixed after it under `{RESOLUTION_HEADING}` at the end of {review_file}; "
+               f"leave the verdict as the reviewer wrote it.") if review_file else ""
     return _warning("review_not_approved",
                     f"review: the {kind} review's last verdict is '{verdict}', not approved. "
-                    f"Read the review before merging.")
+                    f"Read the review before merging.{resolve}")
 
 
 def _build_review_result(log: list[dict]) -> dict:

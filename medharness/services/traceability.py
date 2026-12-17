@@ -47,6 +47,19 @@ def link_targets(item: dict, config: Any, target_code: str) -> set[str]:
     return found
 
 
+def requirement_children(items: list[dict], config: Any) -> dict[str, list[dict]]:
+    """For each requirement, the requirements that link up to it (an SRS's `derives_from`, a SYS's `satisfies`)."""
+    codes = set(config.requirement_types())
+    reqs = [it for it in items if (dt := config.doc_type_of(it["id"])) is not None and dt.code in codes]
+    children: dict[str, list[dict]] = {it["id"]: [] for it in reqs}
+    for item in reqs:
+        for code in codes:
+            for target in link_targets(item, config, code):
+                if target in children and target != item["id"]:
+                    children[target].append(item)
+    return children
+
+
 def find_mistyped_links(items: list[dict], config: Any) -> list[dict]:
     """Links whose target is of a type the field does not allow.
 
@@ -96,15 +109,19 @@ def check_required_traceability(items: list[dict], config: Any) -> dict:
         source_items = [it for it in items if it["id"].startswith(source_dt.prefix)]
         target_dt = config.get_doc_type(rule.target_type)
         target_prefix = target_dt.prefix if target_dt else f"{rule.target_type}-"
+        upstream_prefixes = (target_prefix,)
+        if rule.or_target_type:
+            other_dt = config.get_doc_type(rule.or_target_type)
+            upstream_prefixes += (other_dt.prefix if other_dt else f"{rule.or_target_type}-",)
 
         for s_item in source_items:
             count = 0
             if rule.direction == "upstream":
                 val = s_item.get(rule.field)
                 if isinstance(val, list):
-                    linked = [uid for uid in val if uid.startswith(target_prefix)]
+                    linked = [uid for uid in val if uid.startswith(upstream_prefixes)]
                     count = len(linked)
-                elif isinstance(val, str) and val.startswith(target_prefix):
+                elif isinstance(val, str) and val.startswith(upstream_prefixes):
                     count = 1
             elif rule.direction == "downstream":
                 count = sum(
@@ -136,8 +153,9 @@ def check_required_traceability(items: list[dict], config: Any) -> dict:
                     "current_count": count,
                     "min_count": rule.min_count,
                     "issue": (
-                        f"{rule.source_type} {direction_label} {rule.target_type} "
-                        f"(count={count}, need ≥{rule.min_count})"
+                        f"{rule.source_type} {direction_label} {rule.target_type}"
+                        + (f" or {rule.or_target_type}" if rule.or_target_type else "")
+                        + f" (count={count}, need ≥{rule.min_count})"
                         + (f", or covered by {rule.or_covered_by}" if rule.or_covered_by else "")
                     ),
                 })
@@ -222,12 +240,16 @@ def check_traceability(items: list[dict], config: Any) -> dict:
             if not parent_items:
                 continue
 
+            # The tier after the child also covers a parent when its link field allows that parent's
+            # type: an SWDD that implements a SYS directly stands for the SRS the SYS did not need.
+            next_dt = config.get_doc_type(path[i + 2]) if i + 2 < len(path) else None
+            covering = (child_dt.prefix,) + ((next_dt.prefix,) if next_dt else ())
             uncovered = []
             for p_item in parent_items:
                 covered = any(
                     p_item["id"] in link_targets(c_item, config, parent_code)
                     for c_item in items
-                    if c_item["id"].startswith(child_dt.prefix)
+                    if c_item["id"].startswith(covering)
                 )
                 if not covered:
                     uncovered.append(p_item["id"])

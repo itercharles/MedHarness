@@ -16,4 +16,3 @@ testing: 'T1: A scan that raises is reported as could not be checked and the gat
   T3: A healthy DHF reports no such error.'
 verification_method:
 - Test
-type: SRS

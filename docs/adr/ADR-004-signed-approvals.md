@@ -62,9 +62,12 @@ per item type, and each is signed by the role that owns that type, set in `globa
 | SYS, SYSARCH | System architect |
 | SRS, SWDD, MODULE, SOUP | Software lead |
 | RISK, RCM | Risk manager |
+| CR, the change requests the release closes | Quality lead |
 | The release as a whole | Quality lead |
 
-A type with no role needs no signature, for example CR, DEF or REL.
+A type with no role needs no signature, for example DEF or REL. The CR specification has
+had the quality lead's since the v0.5.0 mock audit asked who accepted the closure of a
+release's change requests (A-21); a project that wants another role names it under `CR`.
 
 ### What is signed: a release manifest, not the rendered file
 
@@ -74,6 +77,7 @@ A type with no role needs no signature, for example CR, DEF or REL.
 version: 1.4.0
 commit: <the commit the release was built from>
 dhf_hash: sha256:<over every item's content hash, sorted by id>
+evidence_hash: sha256:<bytes of the bundle's evidence-manifest.json>
 documents:
   SRS:
     file: specifications/SRS.html
@@ -90,10 +94,19 @@ means "this specification consists of these versions of these items". The render
 file's hash is recorded alongside, so the PDF or HTML an auditor reads traces to the
 signed entry.
 
+`evidence_hash` is the hash of the evidence bundle's `evidence-manifest.json`, which hashes
+every file `build release` wrote: test results, traceability, the evidence summary, the
+baseline and the SBOMs. The release role signs the manifest file, so that signature covers
+the verification evidence as well as the specifications (mock audit A-06). `build approvals`
+checks the bundle in its `--out-dir` against it. The approval sheet itself cannot be inside
+what is signed, since it is rendered from the signatures; it is checked, not hashed.
+
 `build release` also writes `DHF/releases/<version>/changes.md`, which lists for each
 document what changed since the previous release's manifest: items added, modified and
 removed, with the CRs that changed them. **The signer reviews the changes and signs the
-whole document.** Nobody rereads a full specification at each release.
+whole document.** Nobody rereads a full specification at each release. A signer signing a
+document again after a late fix is shown the items that changed since their own last
+signature, read from the manifest they signed in the branch's history.
 
 ### How a signature is recorded: a signed log
 

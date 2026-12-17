@@ -19,4 +19,3 @@ testing: 'T1: A release with a signature missing gets no sheet, and the error na
 risk: medium
 verification_method:
 - Test
-type: SRS

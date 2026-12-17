@@ -154,6 +154,32 @@ class TestBuildPlan:
         assert cr["affected_items"] and all(not i.startswith("CR-") for i in cr["affected_items"])
         assert [c["stage"] for c in _calls(project)] == ["design", "design_review"]
 
+    def test_a_review_still_needing_revision_after_the_last_round_says_where_to_record_the_fixes(
+        self, project: Path, tmp_path: Path,
+    ) -> None:
+        reviews = [{"run": [f"mkdir -p docs/reviews && printf '# Design Review\\n\\n**Verdict:** Needs Revision\\n"
+                            f"- [ ] SRS-001: round {n}\\n' > docs/reviews/CR-001-Design-Review.md"]} for n in (1, 2, 3)]
+        _plan(tmp_path, design=[{"run": DESIGN}] + [{"run": []}] * 4, design_review=reviews)
+
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+
+        assert len(report["design_review"]["cycles"]) == 3
+        warning = next(w for w in report["warnings"] if "not approved" in w)
+        assert "`## Author's resolution` at the end of docs/reviews/CR-001-Design-Review.md" in warning, warning
+
+    def test_a_review_file_holding_several_rounds_gives_no_verdict(self, project: Path, tmp_path: Path) -> None:
+        """Newest round first, as ContourLab's CR-066 review was: the last verdict in the file is the oldest."""
+        review = ("mkdir -p docs/reviews && printf '# Design Review\\n\\n## Round 2\\n\\n**Verdict:** Approved\\n\\n"
+                  "## Round 1\\n\\n**Verdict:** Needs Revision\\n- [ ] SRS-001: fixed in round 2\\n' "
+                  "> docs/reviews/CR-001-Design-Review.md")
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [review]}])
+
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+
+        assert report["design_review"]["cycles"] == [{"cycle": 1, "verdict": "unknown", "issues": []}]
+        assert any(w.startswith("review: docs/reviews/CR-001-Design-Review.md holds 2 verdicts, so none was read.")
+                   for w in report["warnings"]), report["warnings"]
+
     def test_run_from_outside_the_repository_the_agent_works_in_it(
         self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -437,6 +463,13 @@ class TestBuildPlanImpactAnalysis:
         report = self._plan_and_run(tmp_path, [self._cr(implementation_notes=notes)])
         assert [w for w in report["warnings"] if "gained" in w and "lines" in w] == []
 
+    def test_a_soup_item_accepting_many_vulnerabilities_is_not(self, project: Path, tmp_path: Path) -> None:
+        accepted = [{"id": f"CVE-2026-{n:04d}", "rationale": "Not reachable from our code.\nThe affected parser is never called."}
+                    for n in range(20)]
+        update = f"{MH} item update SOUP-001 --data " + _json({"accepted_vulns": accepted})
+        report = self._plan_and_run(tmp_path, [update, self._cr()])
+        assert [w for w in report["warnings"] if "gained" in w and "lines" in w] == []
+
     def _copy_of(self, uid: str, item_type: str, **extra) -> str:
         item = json.loads(_run("item", "get", uid).stdout)
         copy = {k: item[k] for k in ("title", "content", "category", "satisfies", "verification_method",
@@ -468,6 +501,62 @@ class TestBuildPlanImpactAnalysis:
 
 
 class TestBuildCode:
+    def test_an_unreadable_dhf_stops_before_the_model(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from medharness.services import design_validation
+
+        _design_merged(project)
+        validate_dhf = design_validation.validate_dhf_structure
+
+        def change_after_cr_check(dhf: Path, **kwargs) -> list[dict]:
+            item = next((dhf / "items").rglob("SRS-002.yaml"))
+            item.write_text("id: SRS-002\ncontent: [unclosed\n", encoding="utf-8")
+            return validate_dhf(dhf, **kwargs)
+
+        monkeypatch.setattr(design_validation, "validate_dhf_structure", change_after_cr_check)
+        _plan(tmp_path, develop=[{"run": [_write("model-started.txt", "unexpected")]}])
+
+        result = _run("build", "code", "--cr", "CR-001")
+
+        assert _calls(project) == [], "the model ran against an unreadable DHF"
+        assert not (project / "model-started.txt").exists()
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
+        assert report["steps"] == [{"name": "preflight_traceability", "outcome": "failed"}]
+        assert any("SRS-002.yaml" in error for error in report["errors"])
+        assert "SRS-002.yaml" in result.stderr
+        assert "verify dhf" in result.stderr
+
+    @pytest.mark.parametrize("revise", [False, True], ids=["generate", "revise"])
+    def test_a_preflight_read_exception_stops_before_the_model(
+        self, project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request, revise: bool,
+    ) -> None:
+        _design_merged(project)
+        args = ()
+        if revise:
+            pr_state = request.getfixturevalue("pr")
+            pr_state(reviews=[{
+                "state": "CHANGES_REQUESTED", "author_association": "MEMBER",
+                "commit_id": _git(project, "rev-parse", "HEAD"),
+                "body": "Please improve the tests", "user": {"login": "reviewer"},
+            }])
+            args = ("--pr", "7")
+        _plan(tmp_path, develop=[{"run": [_write("model-started.txt", "unexpected")]}])
+
+        def unreadable(_path: Path, **_kwargs) -> list[dict]:
+            raise PermissionError("fixture read denied")
+
+        monkeypatch.setattr("medharness.services.design_validation.validate_dhf_structure", unreadable)
+        result = _run("build", "code", "--cr", "CR-001", *args)
+
+        assert _calls(project) == [], "the model ran after the preflight raised"
+        report = _report(result)
+        assert result.exit_code == 1 and report["outcome"] == "tool_error"
+        assert any("fixture read denied" in error for error in report["errors"])
+        assert "fixture read denied" in result.stderr
+        assert "verify dhf" in result.stderr
+
     def test_work_left_uncommitted_by_an_earlier_run_is_shown_as_existing(
         self, project: Path, tmp_path: Path,
     ) -> None:

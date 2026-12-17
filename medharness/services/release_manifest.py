@@ -25,6 +25,7 @@ RELEASES_DIR = "releases"
 PLAN = "PLAN"
 MANIFEST = "manifest.yaml"
 CHANGES = "changes.md"
+EVIDENCE_MANIFEST = "evidence-manifest.json"
 _VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z._+-]*")
 
 
@@ -87,12 +88,15 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
             {"id": uid, "hash": hash_, "file": files[uid].relative_to(out_dir).as_posix(), "file_hash": content_hash(files[uid])}
             for uid, hash_ in plans], "hash": digest(plans)}
     approvers = approvers_path(dhf_path)
+    evidence = out_dir / EVIDENCE_MANIFEST
     return {
         "version": version,
         # The commit the evidence was built from; `--write` refuses a tree that differs from it.
         "commit": git.head(dhf_path.resolve().parent),
         "dhf_hash": digest(hashes.items()),
         "approvers_hash": content_hash(approvers) if approvers.is_file() else None,
+        # The bundle's own manifest hashes every file in it, so signing this signs the evidence too.
+        "evidence_hash": content_hash(evidence) if evidence.is_file() else None,
         "documents": documents,
     }
 
@@ -161,6 +165,20 @@ def previous_manifest(dhf_path: Path, version: str) -> dict | None:
     if problem:
         raise ApprovalError(problem)
     return manifest
+
+
+def releases_holding(dhf_path: Path, item: dict, release_types: set[str]) -> list[str]:
+    """The versions whose manifest lists *item*, or whose release record it is."""
+    held = []
+    for path in sorted((Path(dhf_path) / RELEASES_DIR).glob(f"*/{MANIFEST}")):
+        version = path.parent.name
+        manifest, problem = load_manifest(dhf_path, version)
+        if problem:
+            raise ApprovalError(problem)
+        listed = {i["id"] for entry in manifest["documents"].values() for i in entry["items"]}
+        if item["id"] in listed or (item.get("type") in release_types and str(item.get("version")) == version):
+            held.append(version)
+    return held
 
 
 def changes_markdown(manifest: dict, previous: dict | None, crs: dict[str, list[str]]) -> str:

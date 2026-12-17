@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from dhfkit.junit_parser import read_test_evidence
-from medharness.services.traceability import link_targets
+from dhfkit.testing_points import parse_testing_points
+from medharness.services.traceability import link_targets, requirement_children
 
 
 def _type_of(item_id: str, by_prefix: dict[str, dict]) -> dict | None:
@@ -22,6 +23,7 @@ def _type_of(item_id: str, by_prefix: dict[str, dict]) -> dict | None:
 def verification_evidence(
     items: list[dict],
     item_types: list[dict],
+    config: Any,
     junit_paths: Iterable[Path] = (),
 ) -> dict[str, dict]:
     """``{id: {verification_status, test_cases}}`` for every verifiable item.
@@ -30,6 +32,8 @@ def verification_evidence(
     ``verification_status: verified`` in the YAML must not stand in for
     evidence. A test links to items through its ``JUNIT_LINKS`` property; no TC
     ID is needed. A requirement whose tests were deleted is ``not_verified``.
+    One with no test points and no test of its own takes the worst status of its
+    children, as `verify tests` covers it through them.
     """
     results: dict[str, list[dict]] = {}
     for run in read_test_evidence(junit_paths):
@@ -53,6 +57,22 @@ def verification_evidence(
         else:
             status = "verified"
         evidence[item["id"]] = {"verification_status": status, "test_cases": tests}
+
+    children = requirement_children(items, config)
+    worst = ("failed", "not_verified", "verified")
+
+    def through(uid: str, path: frozenset[str]) -> str:
+        own = evidence[uid]["verification_status"]
+        item = next(it for it in items if it["id"] == uid)
+        kids = [k["id"] for k in children.get(uid, []) if k["id"] in evidence and k["id"] not in path]
+        if evidence[uid]["test_cases"] or parse_testing_points(item.get("testing") or "") or not kids:
+            return own
+        statuses = {through(k, path | {uid}) for k in kids}
+        return next(s for s in worst if s in statuses)
+
+    derived = {uid: through(uid, frozenset()) for uid in evidence}
+    for uid, status in derived.items():
+        evidence[uid]["verification_status"] = status
     return evidence
 
 
@@ -91,7 +111,7 @@ def traceability_matrix(
                              for code in doc_types}
         r["is_orphan"] = orphan is not None
         r["orphan_type"] = orphan
-        r["is_complete"] = orphan is None and len(chain) == len(doc_types)
+        r["is_complete"] = orphan is None and doc_types[-1] in chain
         return r
 
     def walk(level: int, chain: dict) -> None:
@@ -103,10 +123,16 @@ def traceability_matrix(
             child for child in by_code.get(doc_types[level + 1], [])
             if current["id"] in link_targets(child, config, doc_types[level])
         ]
-        if not children:
+        skipping = [] if children or level + 2 >= len(doc_types) else [
+            child for child in by_code.get(doc_types[level + 2], [])
+            if current["id"] in link_targets(child, config, doc_types[level])
+        ]
+        if not children and not skipping:
             chains.append(chain)
         for child in children:
             walk(level + 1, {**chain, doc_types[level + 1]: child})
+        for child in skipping:
+            walk(level + 2, {**chain, doc_types[level + 2]: child})
 
     for top in by_code.get(doc_types[0], []):
         walk(0, {doc_types[0]: top})
@@ -129,7 +155,7 @@ def traceability_report(
 ) -> dict[str, Any]:
     """The matrix, each row's verification status, and coverage by level."""
     matrix = traceability_matrix(items, item_types, doc_types, config)
-    evidence = verification_evidence(items, item_types, junit_paths)
+    evidence = verification_evidence(items, item_types, config, junit_paths)
     by_prefix = {t["prefix"]: t for t in item_types if t.get("prefix")}
     titles = {item["id"]: item.get("title", "") for item in items}
     columns: list[str] = matrix["columns"]

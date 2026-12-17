@@ -112,7 +112,8 @@ approval log beside the items. Everything else — the other `item` commands,
 `dhfkit/templates/config/` and `dhfkit/templates/specs/` are the defaults every
 DHF reads: the 13 doc types, the lifecycle, the traceability rules, the
 specification templates. `ProjectConfig.load` merges them with the project's own
-config — each `global.yaml` key replaces the default key, a `doc_types/` file
+config — each `global.yaml` key replaces the default key (`document_specifications`
+is merged per type code), a `doc_types/` file
 replaces the default type of its `code`, `omit_doc_types` drops one with its
 specification — and the
 document generator looks for a template in the project, then the package.
@@ -135,7 +136,9 @@ wheel and requires every default to be in it.
 ```
 
 `build plan` writes its design reviews to `docs/reviews/`, creating it on first
-use. Specifications, traceability and the SBOM are rendered by `build release`
+use. The review runs at most three rounds; when the last still says Needs Revision, the
+author records what was fixed after it under `## Author's resolution` at the end of the
+file, and the verdict above it stays as the reviewer wrote it. Specifications, traceability and the SBOM are rendered by `build release`
 into its `--out-dir`, never into the DHF.
 Placeholders: `{{project_name}}` (from the directory name) and
 `{{medharness_version}}`.
@@ -157,7 +160,7 @@ using, which reads them from `--prompt` (local). There is one copy of the steps.
 
 **`build plan`**
 
-1. Triage: duplicate, out of scope or architecture conflict. A rejection is
+1. Triage: duplicate, out of scope, architecture conflict, or not a product change (a setting, deployment or secret to fix outside the CR process). A rejection is
    written to `triage_result` on the CR and the run stops; an accepted change
    records nothing for triage.
 2. Characterise the change: the behaviour delta, its category, the ambiguities

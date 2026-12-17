@@ -249,7 +249,9 @@ def register(main):
 
         Checks the DHF — coverage gaps fail here — that every requirement is verified
         by the JUnit given, as `verify tests --strict` judges it, and that every included
-        CR is completed and every open defect assessed. Writes to --out-dir the release
+        CR is completed and every open defect assessed, and runs the scan of `verify soup`:
+        an unaccepted known vulnerability fails; an unreachable osv.dev is recorded, not
+        fatal. Writes to --out-dir the release
         baseline, the software BOM, a CycloneDX SBOM, the specifications,
         traceability, test evidence, and a manifest hashing every file.
 
@@ -291,7 +293,8 @@ def register(main):
     @click.option("--release", "version", required=True, metavar="VERSION",
                   callback=_check_version, help="The release whose approval sheet to write.")
     @click.option("--out-dir", required=True, type=click.Path(file_okay=False, path_type=Path),
-                  help="Where to write approval-sheet.html (or .pdf).")
+                  help="Where to write approval-sheet.html (or .pdf): the folder of the release's evidence, "
+                       "which is checked against the hash the release signs.")
     @click.option("--doc-format", type=click.Choice(["html", "pdf"]), default="html",
                   show_default=True, help="Format of the sheet. PDF needs medharness[docs] plus cairo/pango.")
     @click.option("--since-ref", default=None, metavar="REF",
@@ -307,6 +310,10 @@ def register(main):
         manifest and approvers list hashes, and for each document its hashes and every
         signature over it: signer, roles, time, statement, key and record. A signature made
         without proven presence is marked. The records under DHF/approvals stay the evidence.
+
+        When --out-dir holds the release's evidence, its `evidence-manifest.json` and every
+        file it lists must match the evidence hash the manifest records, or nothing is
+        written; without it the sheet is written with a warning that the bundle was not checked.
         """
         from medharness.services.approval_sheet import build_sheet  # noqa: PLC0415
 

@@ -5,12 +5,15 @@ A specification states where its approval is shown whenever the project keeps an
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
+from dhfkit.paths import DEFAULT_CONFIG_DIR
 from fixtures.approvals import build_project
 from medharness.validation.signing import Project
 
@@ -41,7 +44,7 @@ def project(tmp_path: Path) -> Project:
 
 
 def _sheet(project: Project, *extra: str):
-    result = project.run("build", "approvals", "--release", "1.0.0", "--out-dir", str(project.root / "sheet"),
+    result = project.run("build", "approvals", "--release", "1.0.0", "--out-dir", str(project.root / "rel" / "1.0.0"),
                          "--since-ref", "main", *extra)
     report = ApprovalSheetReport.model_validate_json(result.stdout.splitlines()[0])
     assert report.passed == (result.exit_code == 0) and report.summary.strip()
@@ -67,7 +70,7 @@ def test_nothing_is_written_while_a_signature_is_missing(project: Project) -> No
     assert result.exit_code == 1
     assert report.errors and report.path is None
     assert any("SYS document" in e and "system-architect: Sam" in e for e in report.errors)
-    assert not (project.root / "sheet").exists()
+    assert not (project.root / "rel" / "1.0.0" / "approval-sheet.html").exists()
 
 
 @pytest.mark.dhf_links("SRS-067")
@@ -78,7 +81,7 @@ def test_a_signed_release_gets_a_sheet_naming_every_signer_record_and_key(projec
     result, report = _sheet(project)
 
     assert result.exit_code == 0, result.stderr
-    sheet = project.root / "sheet" / "approval-sheet.html"
+    sheet = project.root / "rel" / "1.0.0" / "approval-sheet.html"
     assert report.path == str(sheet) and report.errors == [] and report.errors == []
     html = sheet.read_text()
     manifest = project.manifest()
@@ -99,18 +102,22 @@ def test_a_signature_without_proven_presence_is_marked_on_the_sheet(project: Pro
     result, report = _sheet(project)
 
     assert result.exit_code == 0
-    assert "signed without proven presence" in (project.root / "sheet" / "approval-sheet.html").read_text()
+    assert "signed without proven presence" in (project.root / "rel" / "1.0.0" / "approval-sheet.html").read_text()
     assert len(report.warnings) == 4 and all("no_touch_required" in w for w in report.warnings)
 
 
 @pytest.mark.dhf_links("SRS-067")
 @pytest.mark.dhf_testing("T3")
 def test_a_document_nobody_owns_needs_no_signature_and_shows_none(project: Project) -> None:
+    roles = yaml.safe_load((DEFAULT_CONFIG_DIR / "global.yaml").read_text())["approval_roles"]
+    del roles["CR"]
+    global_yaml = project.dhf / "config" / "global.yaml"
+    global_yaml.write_text(global_yaml.read_text() + yaml.safe_dump({"approval_roles": roles}))
     _sign_all(project)
 
     _sheet(project)
 
-    html = (project.root / "sheet" / "approval-sheet.html").read_text()
+    html = (project.root / "rel" / "1.0.0" / "approval-sheet.html").read_text()
     assert "no role: no signature is required" in html
 
 
@@ -121,7 +128,7 @@ def test_the_sheet_lists_the_approvers_list_the_release_pins(project: Project) -
 
     _sheet(project)
 
-    html = (project.root / "sheet" / "approval-sheet.html").read_text()
+    html = (project.root / "rel" / "1.0.0" / "approval-sheet.html").read_text()
     section = html.split("Approvers</h2>")[1]
     for who in ("Lead", "Pat", "Sam", "Quinn"):
         assert _fingerprint(project, who) in section
@@ -161,7 +168,7 @@ def test_a_project_without_approvers_cannot_have_a_sheet(tmp_path: Path) -> None
 @pytest.mark.dhf_links("SRS-066")
 @pytest.mark.dhf_testing("T4")
 def test_a_bad_version_is_refused_before_anything_runs(project: Project) -> None:
-    result = project.run("build", "approvals", "--release", "../x", "--out-dir", str(project.root / "sheet"))
+    result = project.run("build", "approvals", "--release", "../x", "--out-dir", str(project.root / "rel" / "1.0.0"))
 
     assert result.exit_code == 2 and "Invalid value" in result.stderr
 
@@ -191,3 +198,58 @@ def test_the_sheet_can_be_a_pdf(project: Project) -> None:
 
     assert result.exit_code == 0, result.stderr
     assert report.path is not None and Path(report.path).read_bytes()[:5] == b"%PDF-"
+
+
+BUNDLE = Path("rel") / "1.0.0"
+
+
+@pytest.mark.dhf_links("SRS-087")
+@pytest.mark.dhf_testing("T1")
+def test_a_bundle_file_changed_after_signing_gets_no_sheet(project: Project) -> None:
+    _sign_all(project)
+    (project.root / BUNDLE / "software-bom.json").write_text("{}\n")
+
+    result, report = _sheet(project)
+
+    assert result.exit_code == 1 and report.path is None
+    assert len(report.errors) == 1 and report.errors[0].startswith("1.0.0/evidence-manifest.json: 1 file(s)")
+    assert report.errors[0].endswith("software-bom.json")
+    assert not (project.root / BUNDLE / "approval-sheet.html").exists()
+
+
+@pytest.mark.dhf_links("SRS-087")
+@pytest.mark.dhf_testing("T2")
+def test_the_bundle_of_another_run_gets_no_sheet(project: Project) -> None:
+    _sign_all(project)
+    other = project.root / "other"
+    project.run("build", "release", "--release", "1.0.0", "--out-dir", str(other), "--junit", str(project.junit))
+
+    result, report = _sheet(project, "--out-dir", str(other))
+
+    assert result.exit_code == 1 and report.path is None
+    assert any(e.startswith("other/evidence-manifest.json: not the one the release signs") for e in report.errors)
+    assert not (other / "approval-sheet.html").exists()
+
+
+@pytest.mark.dhf_links("SRS-087")
+@pytest.mark.dhf_testing("T3")
+def test_a_sheet_outside_the_bundle_says_the_bundle_was_not_checked(project: Project) -> None:
+    _sign_all(project)
+    elsewhere = project.root / "elsewhere"
+
+    result, report = _sheet(project, "--out-dir", str(elsewhere))
+
+    assert result.exit_code == 0 and (elsewhere / "approval-sheet.html").is_file()
+    assert any(w.startswith("elsewhere/evidence-manifest.json: not found") for w in report.warnings)
+
+
+@pytest.mark.dhf_links("SRS-087")
+@pytest.mark.dhf_testing("T4")
+def test_the_sheet_shows_the_evidence_hash(project: Project) -> None:
+    _sign_all(project)
+
+    _sheet(project)
+
+    evidence = (project.root / BUNDLE / "evidence-manifest.json").read_bytes()
+    assert project.manifest()["evidence_hash"] == "sha256:" + hashlib.sha256(evidence).hexdigest()
+    assert project.manifest()["evidence_hash"] in (project.root / BUNDLE / "approval-sheet.html").read_text()

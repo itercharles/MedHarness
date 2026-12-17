@@ -22,4 +22,3 @@ testing: 'T1: The manifest hashes every item but the REL items and each document
   T3: The manifest names the commit the release was built from.'
 verification_method:
 - Test
-type: SRS

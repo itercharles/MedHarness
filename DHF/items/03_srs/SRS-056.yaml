@@ -21,4 +21,3 @@ testing: 'T1: A link to an ID of an unknown type is refused.
 risk: medium
 verification_method:
 - Test
-type: SRS

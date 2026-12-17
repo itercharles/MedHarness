@@ -43,12 +43,22 @@ Before judging the CR, write down what it asks for:
    it as a change to existing behaviour and anchor on what already exists.
 2. **Out-of-scope** — Is this outside the product's stated direction?
 3. **Architecture-conflict** — Does this contradict an existing ADR or SYSARCH item?
+4. **Not a product change** — Would fixing it leave every requirement, design item and
+   line of the product's code as it is: a setting, a deployment, a secret, data or how
+   the product is used? For a report of an error, check that wiring before planning
+   code: the environment variables and secret names the code reads against those the
+   deploy and CI workflows set. You may not see which secrets the host holds; name a
+   mismatch as the suspect cause rather than planning code around it.
 
-**To reject** (duplicate, out-of-scope or architecture-conflict), record the reason
-and stop. Generate no items; reply with a brief explanation:
+**To reject** (duplicate, out-of-scope, architecture-conflict or not a product change),
+record the reason and stop. Generate no items; reply with a brief explanation:
 
     medharness --dhf {{dhf}} item update {{cr_id}} \
       --data '{"triage_result": {"verdict": "rejected", "notes": "<reason for rejection>"}}'
+
+For not a product change, the notes name the suspected cause and where it is fixed,
+outside the change process: "not a product change: the deploy workflow reads
+`API_TOKEN`, the repository holds `DHF_API_TOKEN`; fix the workflow's secret name."
 
 Otherwise continue to Step 3, writing nothing for the triage.
 
@@ -130,7 +140,9 @@ hazard, a new SOUP item, a new test point) and queue its neighbours too.
   or alerts, or the visibility of safety-relevant information? `not_required` when
   the interaction is the same.
 
-Use `follow_up` for a consequence that belongs in another change, and say which.
+Use `follow_up` for a consequence that belongs in another change, and say which. When this
+CR does work another CR handed on (`verify dhf` lists the open ones as `[follow-up]`), name
+that CR on the same dimension: `follows_up: [CR-064]`.
 
 ## Step 6: Write and validate
 
@@ -180,7 +192,12 @@ impact_analysis:
       verdict: <required|not_required|follow_up>
       reason: "<why>"
       items: []           # IDs this dimension touches
+      follows_up: []      # optional: CRs whose follow_up on this dimension this CR takes up
 ```
+
+Size it to the change. When no DHF item changes, keep it to a few lines: the anchors,
+one reason per `unchanged` entry, and the dimensions, each in a clause; do not argue at
+length that nothing changes.
 
 The check after your work also requires: each parent of a created or updated
 requirement is in `affected_items` or `reviewed_items`; each
@@ -239,7 +256,9 @@ so write the least that pins the behaviour down.
 - **Say each thing once, at its own level.** A CRS says the user's need. The SYS says
   the observable behaviour, once. An SRS adds only what the software does beyond its
   SYS: the control, the message, a failure only the software meets. It does not
-  repeat what the SYS already requires. A SYS does not repeat its CRS, and no
+  repeat what the SYS already requires. When the software adds nothing over the SYS,
+  write no SRS: the SYS is the lowest requirement, keeps its own test points, and an
+  SWDD that is needed implements the SYS directly. A SYS does not repeat its CRS, and no
   requirement repeats a constraint in its own last sentence.
 - **One capability per SYS.** A capability added to an area a SYS covers is one clause
   or one test point there; when the SYS would read as a list of features, the new
@@ -269,6 +288,22 @@ verification_criteria: Each test point passes against the structure panel and th
 Not in it: how the copy's colour is picked and how its name is suffixed (the SWDD's),
 and that its volume is computed and the work marked unsaved (true of every structure).
 
+## Use case text (UC)
+
+A use case is the user's side of a workflow: what the actor does and what they see or
+are told, from the trigger to the outcome. The system's side is the SYS and SRS it
+traces to.
+
+- **Each step is the actor's.** Write "The physicist opens the plan and sees the dose
+  over the images", not "System shows the dose over the images". A step the actor
+  neither does nor sees does not belong in the use case.
+- **No mechanism.** Protocols, formats, services and the order the software works in
+  (STOW-RS, WADO-RS, the cache, a retry) belong in the SYS, SRS or SWDD.
+- **An alternative flow says what the actor meets**, not its causes: "the upload fails,
+  and the user is told why and can retry", not a list of the errors that cause it.
+- **Updating a use case**, add or change only the steps the CR moves; leave the rest as
+  written, even when it is in the system's voice.
+
 ## Test points
 
 Do not create TC items. A requirement's `testing` field lists its test points, one
@@ -281,11 +316,15 @@ per line, as `T<n>: <what is checked>`:
   parent's test points already make is not repeated a tier lower.
 - A test claims a point with `@testing:Tn` beside `@links:<ID>` in its name (or the
   `medharness.testing` JUnit property).
+- A test tags the requirement it verifies, not the ones above it. A CRS or SYS whose
+  behaviour its children's tests fully check leaves `testing` empty: it is covered
+  through them. Give it test points only for what no child checks, such as behaviour
+  across components or an end-to-end workflow.
 
 ## SWDD Items
 
 **An SWDD captures a design decision that is not obvious from the requirement alone.**
-Each carries `implements` (SRS IDs) and `module` (a MODULE ID); list existing MODULE
+Each carries `implements` (SRS IDs, or a SYS ID when that SYS has no SRS) and `module` (a MODULE ID); list existing MODULE
 items first (`medharness --dhf {{dhf}} item list --type MODULE`).
 
 Apply this threshold before creating or updating one:

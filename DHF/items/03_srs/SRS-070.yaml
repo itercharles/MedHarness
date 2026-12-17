@@ -21,4 +21,3 @@ testing: 'T1: A package that ships at two versions is an error, and no item is c
 risk: medium
 verification_method:
 - Test
-type: SRS

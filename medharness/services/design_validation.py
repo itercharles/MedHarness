@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from dhfkit.exceptions import ValidationError
+from dhfkit.exceptions import DHFDataError, ValidationError
 from dhfkit.store import open_store
 from medharness.services.verify_dhf import ci_structural_gate
 
@@ -79,7 +79,7 @@ def cr_triage_rejection(dhf_path: Path, cr_id: str) -> str | None:
     return str(cr_item["triage_result"].get("notes") or "").strip() or "no reason was recorded"
 
 
-def _validate_schema_and_traceability(dhf_path: Path) -> list[dict]:
+def _validate_schema_and_traceability(dhf_path: Path, *, require_readable: bool = False) -> list[dict]:
     """What `verify dhf` would fail on or call a gap, as the fix pass needs it.
 
     The findings are `verify dhf`'s own (`structural_findings`), so what `build plan` calls
@@ -89,14 +89,21 @@ def _validate_schema_and_traceability(dhf_path: Path) -> list[dict]:
     try:
         gate = ci_structural_gate(dhf_path, strict=False)
     except (FileNotFoundError, ValidationError, ValueError, yaml.YAMLError) as exc:
+        if require_readable:
+            raise DHFDataError(str(exc)) from exc
         return [{
             "field": "schema",
             "issue": f"schema: the DHF could not be read: {exc}",
             "fix": f"Inspect {dhf_path}/items/ for malformed YAML and fix the offending file.",
         }]
+    findings = gate["details"]["findings"]
+    if require_readable:
+        unchecked = next((f for f in findings if f["kind"] == "unchecked"), None)
+        if unchecked is not None:
+            raise DHFDataError(unchecked["issue"])
     return [
         {"field": f["field"], "issue": f["issue"], "fix": f["fix"]}
-        for f in gate["details"]["findings"]
+        for f in findings
         if f["kind"] not in _ADVISORY_KINDS
     ]
 
@@ -160,14 +167,15 @@ def _validate_cascade_completeness(
     return errors
 
 
-def validate_dhf_structure(dhf_path: Path) -> list[dict]:
+def validate_dhf_structure(dhf_path: Path, *, require_readable: bool = False) -> list[dict]:
     """Run schema and traceability checks only — no item-level or reconciliation logic.
 
     Used as a pre-flight inside `build code` to surface structural DHF gaps
     before the LLM runs, without triggering false positives from reconciliation
-    checks that require a non-empty created_ids list.
+    checks that require a non-empty created_ids list. If require_readable is set,
+    failing to read the DHF raises rather than returning a gap for the model to fix.
     """
-    return _validate_schema_and_traceability(dhf_path)
+    return _validate_schema_and_traceability(dhf_path, require_readable=require_readable)
 
 
 def _check_cr_workflow_fields(dhf_path: Path, cr_id: str) -> list[dict]:
@@ -472,11 +480,22 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str) -> list[dict]:
         items = entry.get("items", [])
         if not isinstance(items, list) or not all(_text(uid) for uid in items):
             err(f"dimensions[{i}]", f"'{name}' `items` must be a list of IDs.")
+        follows = entry.get("follows_up", [])
+        if not isinstance(follows, list) or not all(_text(uid) for uid in follows):
+            err(f"dimensions[{i}]", f"'{name}' `follows_up` must be a list of CR IDs.")
     if isinstance(ia.get("dimensions"), list):
         for name in DIMENSIONS:
             if seen.get(name, 0) != 1:
                 err("dimensions", f"dimension '{name}' appears {seen.get(name, 0)} times; each of the nine must appear exactly once.")
     return errors
+
+
+def follow_ups(cr_item: dict | None) -> dict[str, str]:
+    """The dimensions a CR left to another change, each with its reason."""
+    ia = (cr_item or {}).get("impact_analysis")
+    dimensions = ia.get("dimensions") if isinstance(ia, dict) else None
+    return {d["dimension"]: str(d.get("reason") or "") for d in dimensions or []
+            if isinstance(d, dict) and d.get("verdict") == "follow_up" and d.get("dimension")}
 
 
 def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
@@ -487,12 +506,20 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
     cr_id = cr_item["id"]
     ia = cr_item["impact_analysis"]
     by_id = {it["id"]: it for it in items}
+    follow_up_errors = [
+        {"field": f"impact_analysis.dimensions.{entry['dimension']}.follows_up",
+         "issue": f"{cr_id}: its {entry['dimension']} dimension follows up {uid}, which has no {entry['dimension']} "
+                  f"follow_up to take up.",
+         "fix": f"name only a CR whose `{entry['dimension']}` dimension has verdict `follow_up`; "
+                "`verify dhf` lists the open ones."}
+        for entry in ia.get("dimensions", []) for uid in entry.get("follows_up", [])
+        if entry["dimension"] not in follow_ups(by_id.get(uid))]
     changed = [uid for bucket in ("created", "updated") for uid in changed_items.get(bucket, []) if uid != cr_id]
     created = [uid for uid in changed_items.get("created", []) if uid != cr_id]
     affected = set(cr_item.get("affected_items") or []) | set(changed)
     reviewed = set(cr_item.get("reviewed_items") or [])
     risk_items = set(cr_item.get("affected_risk_items") or [])
-    errors = []
+    errors = follow_up_errors
 
     def err(field: str, issue: str, fix: str) -> None:
         errors.append({"field": f"impact_analysis.{field}", "issue": f"{cr_id}: {issue}", "fix": fix})
@@ -637,19 +664,26 @@ def check_near_duplicates(dhf_path: Path, changed_items: dict[str, list[str]]) -
 
 
 LARGE_EDIT_LINES = 40
+_GROWING_RECORD_ROLES = frozenset({"change_request", "soup", "release"})
 
 
-def check_large_edits(repo_root: Path, since_ref: str, dhf_path: Path, cr_id: str) -> list[dict]:
+def check_large_edits(repo_root: Path, since_ref: str, dhf_path: Path) -> list[dict]:
     """Warnings for existing items that gained more than ``LARGE_EDIT_LINES`` lines.
 
     A change to one behaviour is a line or two; a large addition usually means the item
-    absorbed a second behaviour that deserves its own. The CR itself is not judged: planning
-    writes its `impact_analysis` and `implementation_notes`, which run to a hundred lines.
+    absorbed a second behaviour that deserves its own. Records that grow by design are not
+    judged: a CR's plan, a SOUP item's accepted vulnerabilities, a release's included items.
     """
     from medharness.services import git
 
     try:
         updated = git.collect_path_changes(repo_root, since_ref, f"{dhf_path.resolve().name}/items/")["updated"]
+        if not updated:
+            return []
+        store = open_store(dhf_path)
+        records = {dt.code for dt in store.config.doc_types if dt.role in _GROWING_RECORD_ROLES}
+        type_of = {it["id"]: it.get("type") for it in store.list_items()}
+        updated = [path for path in updated if type_of.get(Path(path).stem) not in records]
         added = git.added_line_counts(repo_root, since_ref, *updated) if updated else {}
     except git.DiffUnavailable:
         return []
@@ -660,7 +694,7 @@ def check_large_edits(repo_root: Path, since_ref: str, dhf_path: Path, cr_id: st
             "message": f"{Path(path).stem}: gained {count} lines; a change to one behaviour is usually a line or two. "
                        f"Check it has not taken on a second behaviour that needs its own item.",
         }
-        for path, count in sorted(added.items()) if count > LARGE_EDIT_LINES and Path(path).stem != cr_id
+        for path, count in sorted(added.items()) if count > LARGE_EDIT_LINES
     ]
 
 

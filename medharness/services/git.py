@@ -277,6 +277,19 @@ def file_at_branch_point(repo_root: Path, since_ref: str, path: str) -> str | No
     return result.stdout if result.returncode == 0 else None
 
 
+def committed_versions(directory: Path, name: str) -> list[str]:
+    """Each content the file *name* in *directory* had in a commit reachable from HEAD, newest first."""
+    try:
+        log = subprocess.run(["git", "log", "--format=%H", "HEAD", "--", name], capture_output=True, text=True,
+                             cwd=str(directory), check=False)
+    except FileNotFoundError:
+        return []
+    shas = log.stdout.split() if log.returncode == 0 else []
+    shown = (subprocess.run(["git", "show", f"{sha}:./{name}"], capture_output=True, text=True,
+                            cwd=str(directory), check=False) for sha in shas)
+    return [s.stdout for s in shown if s.returncode == 0]
+
+
 def in_history(repo_root: Path, path: str) -> bool:
     """Whether any commit reachable from HEAD touched *path*: the branch's own history, no other ref needed."""
     result = subprocess.run(["git", *_PLAIN_PATHS, "log", "-1", "--format=%H", "HEAD", "--", path],

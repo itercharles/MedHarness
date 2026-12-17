@@ -18,4 +18,3 @@ testing: 'T1: Cases run in worker processes and give the same results as when ru
 verification_method:
 - Test
 risk: medium
-type: SRS

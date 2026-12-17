@@ -21,4 +21,3 @@ testing: 'T1: A CR without its closure record cannot be completed, and keeps its
 risk: medium
 verification_method:
 - Test
-type: SRS

@@ -17,9 +17,10 @@ def _parse_accepted_vulns(item: dict, soup_id: str) -> tuple[dict[str, str], lis
     """Read a SOUP item's ``accepted_vulns`` into {vuln_id: rationale}.
 
     IEC 62304 §8.1.2 requires SOUP anomalies to be *evaluated*, not necessarily
-    fixed. An acceptance is only honoured when it names a specific vulnerability
-    ID and records why it is acceptable — a bare ID carries no assessment, and
-    blanket acceptance would silently absorb newly published CVEs.
+    fixed. An acceptance is only honoured when it names specific vulnerability
+    IDs and records why they are acceptable — a bare ID carries no assessment, and
+    blanket acceptance would silently absorb newly published CVEs. One entry may
+    name several, in `ids`, under one rationale.
 
     Returns ({vuln_id: rationale}, malformed_entry_messages).
     """
@@ -30,21 +31,25 @@ def _parse_accepted_vulns(item: dict, soup_id: str) -> tuple[dict[str, str], lis
         if not isinstance(entry, dict):
             problems.append(
                 f"{soup_id}: accepted_vulns entry {entry!r} must be a mapping with "
-                "'id' and 'rationale'; the vulnerability still blocks."
+                "'id' (or 'ids') and 'rationale'; the vulnerability still blocks."
             )
             continue
-        vuln_id = str(entry.get("id") or "").strip()
+        ids = entry.get("ids") if "ids" in entry else [entry.get("id")]
+        if not isinstance(ids, list):
+            problems.append(f"{soup_id}: accepted_vulns entry's 'ids' must be a list of vulnerability IDs.")
+            continue
+        vuln_ids = [str(i or "").strip() for i in ids]
         rationale = str(entry.get("rationale") or "").strip()
-        if not vuln_id:
-            problems.append(f"{soup_id}: accepted_vulns entry is missing 'id'.")
+        if not vuln_ids or not all(vuln_ids):
+            problems.append(f"{soup_id}: accepted_vulns entry is missing 'id'" + (" or has an empty one in 'ids'." if "ids" in entry else "."))
             continue
         if not rationale:
             problems.append(
-                f"{soup_id}: accepted_vulns entry {vuln_id} is missing 'rationale'; "
+                f"{soup_id}: accepted_vulns entry {', '.join(vuln_ids)} is missing 'rationale'; "
                 "record why the vulnerability is acceptable or it will keep blocking."
             )
             continue
-        accepted[vuln_id] = rationale
+        accepted.update(dict.fromkeys(vuln_ids, rationale))
 
     return accepted, problems
 
@@ -200,6 +205,8 @@ def soup_gate(
     all_items = adapter.list_items()
     soup_types = {dt.code for dt in adapter.config.doc_types if dt.role == "soup"}
     soup_items = [it for it in all_items if it.get("type") in soup_types]
+    from medharness.services.soup_sync import unread_manifests
+
     drift = _soup_drift(dhf_path, soup_items, dependency_files)
     drift_blocks = strict and bool(drift["undocumented"] or drift["misversioned"])
 
@@ -240,6 +247,8 @@ def soup_gate(
         + [f"{soup_id}: not shipped: no manifest resolves it; if it ships, list its source in soup-sources.yaml"
            for soup_id in drift["no_longer_shipped"]]
         + list(drift["errors"])
+        + [f"soup: {name} is not read, so its packages are matched to no SOUP item and asked of no CVE "
+           "database; list them in soup-sources.yaml" for name in unread_manifests(dhf_path, dependency_files)]
     )
 
     def outcome(passed: bool, summary: str, *, errors: list[str], warnings: list[str],

@@ -41,6 +41,11 @@ class LocalDHFAdapter:
         origin = getattr(item, "file_path", None)
         self._saver.save(item, Path(origin) if origin else None)
 
+    def delete(self, uid: str) -> None:
+        item = self.load_by_uid(uid)
+        if item is not None:
+            Path(item.file_path).unlink()
+
     def used_ids(self) -> set[str]:
         return {i.uid for i in self.load_all()} | item_ids_ever_added(self.items_dir)
 

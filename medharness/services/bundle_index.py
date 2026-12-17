@@ -26,7 +26,8 @@ RECORDS = (
            "Traceability of risk control measures; verification"),
     Record("test-results/", "The test results the release was judged on", "Verification"),
     Record("evidence-summary.json",
-           "The verdict, passed or refused, with every error and warning and the result of each check", "Verification"),
+           "The verdict, passed or refused, with every error and warning and the result of each check: "
+           "the DHF, the tests, and the SOUP vulnerability scan", "Verification; management of SOUP"),
     Record("RELEASE-REFUSED.txt", "Present only when the release was refused: every error", "Verification"),
     Record("release-baseline.json",
            "Release baseline: included change requests, commit, tool version, release notes, and the known "

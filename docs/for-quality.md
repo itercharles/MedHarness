@@ -15,7 +15,7 @@ Every software change leaves its design-control record in the same review as the
 | `plans/` | Plans kept in the DHF | The activity each plan describes |
 | `traceability/` | Traceability reports, one per configured chain (for example requirement to test, risk to control) | Traceability of risk control measures; verification |
 | `test-results/` | The test results the release was judged on | Verification |
-| `evidence-summary.json` | The verdict, passed or refused, with every error and warning and the result of each check | Verification |
+| `evidence-summary.json` | The verdict, passed or refused, with every error and warning and the result of each check: the DHF, the tests, and the SOUP vulnerability scan | Verification; management of SOUP |
 | `RELEASE-REFUSED.txt` | Present only when the release was refused: every error | Verification |
 | `release-baseline.json` | Release baseline: included change requests, commit, tool version, release notes, and the known anomalies, each with the reason it ships open | Change control; configuration management; problem resolution |
 | `software-bom.json` | Software bill of materials: the SOUP register and the dependency files' packages | Management of SOUP; configuration management |
@@ -24,7 +24,7 @@ Every software change leaves its design-control record in the same review as the
 | `approval-sheet.*` | Signed approval sheet, added by `build approvals`: each document, its hashes, every signature over it | Change control; configuration management |
 <!-- END GENERATED: records -->
 
-A release is refused when an included change is not completed and verified, or when an open defect has no rationale. A refused release still writes its evidence so you can read why.
+A release is refused when an included change is not completed and verified, when an open defect has no rationale, or when a SOUP item has a known vulnerability it does not accept. A refused release still writes its evidence so you can read why.
 
 ## What it does not do, and what stays with you
 
@@ -32,7 +32,7 @@ A release is refused when an included change is not completed and verified, or w
 - It does not judge whether a clinical or risk conclusion is right. It makes the judgment visible and open to challenge.
 - It does not decide that a reason is true. "Reviewed, no change needed" passes when the reason says something, so the reviewer reads the reasons that matter.
 - It cannot see a link nobody wrote. Two related items with no link look unrelated, so what it catches depends on your traceability links. `verify dhf` lists the places it has nothing to follow.
-- It cannot tell which commit a test result came from. It checks that the tree it judged is the commit it names, and the recipe runs the tests and `build release` in one job on one checkout, so the CI run record is the evidence and the manifest's hash of the results links the two.
+- It cannot tell which commit a test result came from: a JUnit file names none. It checks that the tree it judged is the commit it names, and the recipe runs the tests and `build release` in one job on one checkout. Built in GitHub Actions, the bundle names that run, so the run's record is the evidence, and the manifest's hash of the results links the two. The signed release manifest records the hash of the bundle, so the signatures cover the evidence too.
 - A passing test is taken at its word. Whether it still checks the requirement is for a person.
 - The `ai_runs` list records what MedHarness's own `build plan` and `build code` drafted. An agent that drafts from `--prompt` in its own session is not in it, so it does not show that no AI was involved. Who reviewed the content is the pull request approval, and at release the signature.
 - During development, approval is the review of the pull request, under your own rules. No check reads who approved it.

@@ -49,7 +49,7 @@ def _has_every_term(item: dict, terms: list[str]) -> bool:
 def register(main):
     @main.group("item")
     def item() -> None:
-        """Read and write DHF items: list, get, create, update, transition."""
+        """Read and write DHF items: list, get, create, update, delete, transition."""
 
     @item.command("get")
     @click.argument("item_id")
@@ -137,6 +137,35 @@ def register(main):
         click.echo(f"✓ Updated {item_id}.", err=True)
 
 
+    @item.command("delete")
+    @click.argument("item_id")
+    @click.pass_context
+    def item_delete(ctx: click.Context, item_id: str) -> None:
+        """Delete an item no other item links to and no release holds. Outputs the deleted item as JSON.
+
+        Once the item was committed, its ID is never given to another.
+        """
+        from dhfkit.exceptions import ValidationError
+        from medharness.services.approval import ApprovalError
+        from medharness.services.release_manifest import releases_holding
+
+        adapter = open_store(ctx.obj["dhf"])
+        existing = adapter.get_item(item_id)
+        if existing is None:
+            raise click.ClickException(f"Item '{item_id}' not found.")
+        release_types = {dt.code for dt in adapter.config.doc_types if dt.role == "release"}
+        try:
+            held = releases_holding(Path(ctx.obj["dhf"]), existing, release_types)
+            if held:
+                raise click.ClickException(
+                    f"{item_id} not deleted: release {', '.join(held)} holds it. A released item is changed by a new CR.")
+            result = adapter.delete_item(item_id)
+        except (ApprovalError, ValidationError) as e:
+            raise click.ClickException(str(e)) from e
+        click.echo(json.dumps(result, default=str))
+        click.echo(f"✓ Deleted {item_id}.", err=True)
+
+
     @item.command("transitions")
     @click.argument("item_id")
     @click.pass_context
@@ -164,7 +193,8 @@ def register(main):
         """Move an item to TO_STATE.
 
         When the project signs releases (`DHF/config/approvers.yaml`), a REL reaches `released`
-        only once its release is signed, as `verify approval --release` judges it.
+        only once its release is signed, as `verify approval --release` judges it, and does not
+        move at all while its lifecycle names no state `released`.
         """
         adapter = open_store(ctx.obj["dhf"])
         dt = adapter.config.doc_type_of(item_id)
@@ -175,12 +205,13 @@ def register(main):
             from medharness.services.verify_approval import RELEASED, unsigned  # noqa: PLC0415
 
             try:
-                problems = unsigned(ctx.obj["dhf"], str(it.get("version"))) if to_state == RELEASED else None
+                problems = unsigned(ctx.obj["dhf"], it, to_state)
             except (ApprovalError, DHFDataError) as e:
-                raise click.ClickException(f"{item_id} not released: approvals could not be checked: {e}") from e
+                raise click.ClickException(f"{item_id} not moved: approvals could not be checked: {e}") from e
             if problems:
-                raise click.ClickException(
-                    f"{item_id} not released: release {it.get('version')} is not signed.\n" + "\n".join(problems))
+                head = (f"release {it.get('version')} is not signed" if to_state == RELEASED
+                        else "its lifecycle hides which state issues a release")
+                raise click.ClickException(f"{item_id} not moved to {to_state}: {head}.\n" + "\n".join(problems))
         try:
             result = adapter.execute_transition(item_id, to_state)
         except ValueError as e:
@@ -205,7 +236,8 @@ def register(main):
         """Sign a release's documents, or the approvers list.
 
         With --release, shows the changes to each document the key's roles own (from the release's
-        `changes.md`), asks, then writes one record into the approval log
+        `changes.md`; to a signer signing a document again, the items changed since their last
+        signature, read from the committed manifest they signed), asks, then writes one record into the approval log
         (`DHF/approvals/release-VERSION/<ULID>.yaml`) and signs it with the key, so one touch signs
         everything the signer owns. Documents this signer already signed at the same content are
         skipped; with none left it records nothing and says so. Outputs the record and its path as

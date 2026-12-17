@@ -193,7 +193,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
 
     run.warn(design_validation.check_verification_quality(dhf_path, items_changed))
     run.warn(design_validation.check_near_duplicates(dhf_path, items_changed))
-    run.warn(design_validation.check_large_edits(run.repo_root, since_ref, dhf_path, cr_id))
+    run.warn(design_validation.check_large_edits(run.repo_root, since_ref, dhf_path))
     run.warn(design_validation.check_test_points_follow_requirements(run.repo_root, dhf_path, since_ref))
 
     design_review_log: list[dict] = []
@@ -209,6 +209,10 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
         )
 
         review_data = _read_design_review_data(run.repo_root, cr_id, before)
+        if review_data.get("several_verdicts"):
+            run.warn([{"code": "review_several_verdicts", "message":
+                       f"review: docs/reviews/{cr_id}-Design-Review.md holds {review_data['several_verdicts']} verdicts, "
+                       "so none was read. The reviewer writes the file afresh each round; earlier rounds stay in git."}])
         design_review_verdict = review_data["verdict"]
         design_review_log.append({"cycle": review_cycle, **review_data})
 
@@ -238,7 +242,7 @@ def generate_dhf(cr_id: str, dhf_path: Path, pr_number: int | None = None,
             "fix": "Revert them. A design run writes the DHF and its review only; code is `build code`'s. "
                    "Nothing was pushed.",
         })
-    if warning := _review_not_approved("design", design_review_verdict):
+    if warning := _review_not_approved("design", design_review_verdict, f"docs/reviews/{cr_id}-Design-Review.md"):
         run.warnings.append(warning)
     run.leave_uncommitted()
 
@@ -314,12 +318,18 @@ def generate_code(
     # so the prompt can include specific fixes rather than the LLM discovering them later.
     # Uses validate_dhf_structure (schema + traceability only) to avoid false positives
     # from reconciliation checks that require a non-empty created_ids list.
+    try:
+        preflight_errors = design_validation.validate_dhf_structure(dhf_path, require_readable=True)
+    except Exception as exc:  # noqa: BLE001 — a check that did not finish cannot admit the model
+        run.steps.append(_step("preflight_traceability", "failed"))
+        run.critical_failed = True
+        return _stopped(run, "develop", {"files_changed": None}, [{
+            "field": "preflight_traceability",
+            "issue": f"dhf: the DHF could not be checked before starting the model: {exc}",
+            "fix": f"Run `medharness --dhf {dhf_path} verify dhf` and correct the read error first.",
+        }])
     feedback = _pr_feedback(pr_number, run.steps, run.warnings) if pr_number else None
     if feedback is None:
-        try:
-            preflight_errors = design_validation.validate_dhf_structure(dhf_path)
-        except Exception:
-            preflight_errors = []
         run.steps.append(_step("preflight_traceability", "warning" if preflight_errors else "ok"))
         for e in preflight_errors:
             run.warnings.append(_warning("preflight_traceability", f"{e['issue']} Fix: {e['fix']}"))

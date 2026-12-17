@@ -152,6 +152,14 @@ def dropped_rules_ask_nothing(root: Path) -> None:
     check(code == 0 and errors == [], f"exited {code}: {errors}")
 
 
+def upstream_rule_without_a_field_is_rejected(root: Path) -> None:
+    _global(root, "required_traceability:\n- source_type: SRS\n  direction: upstream\n  target_type: SYS\n")
+    code, answer, stderr = _verify(root)
+    check(code == 1 and not answer, f"exited {code} with gate report: {answer}")
+    check("required_traceability.0" in stderr and "field is required for upstream traceability rules" in stderr,
+          f"the configuration error does not name the rule and field: {stderr!r}")
+
+
 # --- SRS-038: cycles -----------------------------------------------------------------------------
 
 def reversed_chain(root: Path) -> None:
@@ -187,6 +195,36 @@ def no_lifecycle_takes_the_global_states(root: Path) -> None:
 
 
 # --- SRS-040: --strict ---------------------------------------------------------------------------
+
+def _design_implements_the_sys(root: Path) -> None:
+    item_path(root, "SRS-001").unlink()
+    path = item_path(root, "SWDD-001")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["implements"] = ["SYS-001"]
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+
+
+def design_implements_a_sys_directly(root: Path) -> None:
+    _design_implements_the_sys(root)
+    _passes(root)
+    path = item_path(root, "SWDD-001")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["implements"] = []
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    _fails(root, "SWDD-001: SWDD implements → SRS or SYS (count=0, need ≥1)")
+
+
+def a_sys_its_design_implements_is_no_gap(root: Path) -> None:
+    _design_implements_the_sys(root)
+    answer, _ = _passes(root, "--strict")
+    said = [m for m in answer["errors"] + answer["warnings"] if "has no SRS" in m]
+    check(not said, f"a SYS its design implements was called a gap: {said}")
+    path = item_path(root, "SWDD-001")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["implements"] = []
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    _fails(root, "coverage: 1 SYS has no SRS (SYS-001)", flags=("--strict",))
+
 
 def _without_design(root: Path) -> None:
     item_path(root, "SWDD-001").unlink()
@@ -289,6 +327,10 @@ CASES = [
     Case("sys_with_an_origin", "SRS-037", ("T2",), starter_text_kept, sys_with_an_origin, tools=()),
     Case("changed_rule_is_applied", "SRS-037", ("T3",), starter_text_kept, changed_rule_is_applied, tools=()),
     Case("dropped_rules_ask_nothing", "SRS-037", ("T4",), starter_text_kept, dropped_rules_ask_nothing, tools=()),
+    Case("design_implements_a_sys_directly", "SRS-037", ("T6",), starter_text_kept,
+         design_implements_a_sys_directly, tools=()),
+    Case("upstream_rule_without_a_field_is_rejected", "SRS-037", ("T5",), starter_text_kept,
+         upstream_rule_without_a_field_is_rejected, tools=()),
     Case("reversed_chain", "SRS-038", ("T1",), as_init_writes_it, reversed_chain, tools=()),
     Case("no_cycle_reported", "SRS-038", ("T2",), as_init_writes_it, no_cycle_reported, tools=()),
     Case("status_that_is_no_state", "SRS-039", ("T1",), starter_text_kept, status_that_is_no_state, tools=()),
@@ -300,6 +342,8 @@ CASES = [
     Case("gap_fails_under_strict", "SRS-040", ("T2",), as_init_writes_it, gap_fails_under_strict, tools=()),
     Case("placeholder_text", "SRS-040", ("T3",), as_init_writes_it, placeholder_text, tools=()),
     Case("passed_agrees_with_the_exit_code", "SRS-040", ("T4",), as_init_writes_it, passed_agrees_with_the_exit_code, tools=()),
+    Case("a_sys_its_design_implements_is_no_gap", "SRS-040", ("T5",), starter_text_kept,
+         a_sys_its_design_implements_is_no_gap, tools=()),
     Case("scan_that_raises", "SRS-041", ("T1",), as_init_writes_it, scan_that_raises, tools=()),
     Case("cr_type_without_the_plan_fields", "SRS-041", ("T2",), starter_text_kept, cr_type_without_the_plan_fields, tools=()),
     Case("healthy_dhf_reports_none", "SRS-041", ("T3",), as_init_writes_it, healthy_dhf_reports_none, tools=()),

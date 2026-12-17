@@ -187,6 +187,12 @@ class TestImpactAnalysisShape:
     def test_a_key_that_is_not_a_list_is_named(self):
         assert "impact_analysis.anchors" in self._fields(self._record(anchors={"id": "SRS-001"}))
 
+    @pytest.mark.parametrize("follows", ["CR-001", [""], [1]])
+    def test_follows_up_must_be_a_list_of_ids(self, follows):
+        record = self._record()
+        record["dimensions"][0]["follows_up"] = follows
+        assert self._fields(record) == ["impact_analysis.dimensions[0]"]
+
     def test_an_assumption_must_be_text(self):
         assert self._fields(self._record(assumptions=["ok", ""])) == ["impact_analysis.assumptions[1]"]
 

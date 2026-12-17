@@ -17,7 +17,7 @@ import pytest
 import yaml
 
 from dhfkit.store import open_store
-from medharness.scaffold import replace_placeholders, scaffold_dhf
+from dhfkit.tests.fixtures import default_dhf
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "config"
 
@@ -61,8 +61,7 @@ class TestTheScaffoldedCRCanReachCompleted:
     @pytest.mark.dhf_testing("T1")
     def test_the_full_path(self, tmp_path: Path) -> None:
         """Closing needs the record that closure is supposed to mean."""
-        scaffold_dhf(tmp_path)
-        replace_placeholders(tmp_path, "Lifecycle")
+        default_dhf(tmp_path, "Lifecycle")
         dhf = tmp_path / "DHF"
         open_store(dhf).execute_transition("CR-001", "design")
         with pytest.raises(ValueError, match="Implementation notes written"):
@@ -91,8 +90,7 @@ class TestTheScaffoldedCRCanReachCompleted:
         Filling in a CR's required fields sent it back to `new`, so the criteria
         above could never be satisfied — the act of qualifying disqualified it.
         """
-        scaffold_dhf(tmp_path)
-        replace_placeholders(tmp_path, "Lifecycle")
+        default_dhf(tmp_path, "Lifecycle")
         dhf = tmp_path / "DHF"
         open_store(dhf).execute_transition("CR-001", "design")
         open_store(dhf).update_item("CR-001", {"implementation_notes": "x"})
@@ -102,15 +100,13 @@ class TestTheScaffoldedCRCanReachCompleted:
     @pytest.mark.dhf_testing("T2")
     def test_an_undefined_state_is_still_refused(self, tmp_path: Path) -> None:
         """Widening the state list must not make the machine permissive."""
-        scaffold_dhf(tmp_path)
-        replace_placeholders(tmp_path, "Lifecycle")
+        default_dhf(tmp_path, "Lifecycle")
         with pytest.raises(ValueError):
             open_store(tmp_path / "DHF").execute_transition("CR-001", "nonexistent")
 
     @pytest.mark.dhf_links("SRS-060")
     @pytest.mark.dhf_testing("T1")
     def test_skipping_a_state_is_still_refused(self, tmp_path: Path) -> None:
-        scaffold_dhf(tmp_path)
-        replace_placeholders(tmp_path, "Lifecycle")
+        default_dhf(tmp_path, "Lifecycle")
         with pytest.raises(ValueError):
             open_store(tmp_path / "DHF").execute_transition("CR-001", "completed")
