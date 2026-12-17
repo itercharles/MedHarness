@@ -154,6 +154,6 @@ class TestPrefixConsistency:
             "</properties></testcase></testsuite></testsuites>"
         )
         adapter = ItemStore(dhf)
-        evidence = verification_evidence(adapter.list_items(), adapter.list_item_types(), [junit])
+        evidence = verification_evidence(adapter.list_items(), adapter.list_item_types(), adapter.config, [junit])
 
         assert evidence["VER-SW-001"]["verification_status"] == "verified"

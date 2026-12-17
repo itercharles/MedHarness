@@ -8,6 +8,7 @@ from typing import Any, Iterable
 from dhfkit.junit_parser import read_test_evidence, verified
 from dhfkit.testing_points import parse_testing_points
 from medharness.services.envelope import gate_result
+from medharness.services.traceability import requirement_children
 
 
 def ci_test_coverage_gate(
@@ -97,6 +98,8 @@ def ci_test_coverage_gate(
 
     results: list[dict] = []
     testing_points: list[dict] = []
+    coverage, through = requirement_coverage(all_items, adapter.config, covered_reqs, covered_pairs)
+    blocked_through: list[str] = []
 
     for rt in adapter.config.requirement_types():
         prefix = adapter.config.get_doc_type(rt).prefix
@@ -108,6 +111,11 @@ def ci_test_coverage_gate(
         for ri in req_items:
             req_id = ri["id"]
             has_req_coverage = req_id in covered_reqs
+            if req_id in through:
+                has_req_coverage = coverage[req_id] is None
+                if not has_req_coverage:
+                    leaf, why = coverage[req_id]
+                    blocked_through.append(f"{req_id}: covered through its children, but {leaf} {why}")
             testing_text = ri.get("testing") or ""
             points = parse_testing_points(testing_text)
             uncovered_points = [pt for pt in points if (req_id, pt) not in covered_pairs]
@@ -159,7 +167,7 @@ def ci_test_coverage_gate(
     ] + [
         f"{tp['req_id']}: test points {', '.join(tp['uncovered'])} uncovered"
         for tp in testing_points if not tp["passed"]
-    ]
+    ] + blocked_through
     warnings: list[str] = []
     covered = sum(r.get("covered", 0) for r in results)
     total = sum(r.get("total", 0) for r in results)
@@ -240,6 +248,39 @@ def ci_test_coverage_gate(
         manual_review_required=methods["manual_review_required"],
         findings=findings,
     )
+
+
+def requirement_coverage(
+    items: list[dict], config: Any, covered_reqs: set[str], covered_pairs: set[tuple[str, str]],
+) -> tuple[dict[str, tuple[str, str] | None], set[str]]:
+    """Whether each requirement that needs a test is covered, and which are judged through their children.
+
+    A requirement with no test points and no passing test of its own is covered when it has
+    children that need a test and each of them is covered, judged the same way. The answer per ID
+    is None when covered, else the item that blocks it and why.
+    """
+    children = requirement_children(items, config)
+    by_id = {it["id"]: it for it in items}
+    memo: dict[str, tuple[str, str] | None] = {}
+    through: set[str] = set()
+
+    def block(uid: str, path: frozenset[str]) -> tuple[str, str] | None:
+        if uid in memo:
+            return memo[uid]
+        points = parse_testing_points(by_id[uid].get("testing") or "")
+        kids = [k for k in children.get(uid, []) if _needs_a_test(k)]
+        if points or uid in covered_reqs or not kids or uid in path:
+            missing = [p for p in points if (uid, p) not in covered_pairs]
+            result = ((uid, "has no passing test") if uid not in covered_reqs
+                      else (uid, f"leaves test points {', '.join(missing)} uncovered") if missing else None)
+        else:
+            through.add(uid)
+            result = next((b for k in kids if (b := block(k["id"], path | {uid})) is not None), None)
+        memo[uid] = result
+        return result
+
+    answer = {uid: block(uid, frozenset()) for uid in children if _needs_a_test(by_id[uid])}
+    return answer, through
 
 
 def _list(ids: list[str], limit: int = 20) -> str:
@@ -383,7 +424,7 @@ def validate_verification_completeness(
     from dhfkit.store import open_store
 
     adapter = open_store(dhf_path)
-    all_items = adapter.list_items()
+    every_item = all_items = adapter.list_items()
     if item_ids is not None:
         in_scope = set(item_ids)
         all_items = [it for it in all_items if it.get("id") in in_scope]
@@ -398,7 +439,9 @@ def validate_verification_completeness(
             prefix_to_code[dt.prefix] = rt
 
     # Requirement IDs covered by passing tests
-    covered_by_test, _points = verified(read_test_evidence(junit_paths))
+    tested, tested_points = verified(read_test_evidence(junit_paths))
+    coverage, through = requirement_coverage(every_item, config, tested, tested_points)
+    covered_by_test = tested | {uid for uid in through if coverage[uid] is None}
 
     missing_method: list[dict] = []
     unverified_test: list[dict] = []

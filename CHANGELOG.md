@@ -97,6 +97,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   SRS-084.
 
 ### Changed
+- `verify tests` covers a CRS or SYS that declares no test points and has no test of
+  its own through its children: it is covered when every child requirement that needs a
+  test is covered, with each test point it declares, and otherwise fails naming the child
+  that blocks it (`SYS-004: covered through its children, but SRS-009 has no passing
+  test`). A test tags the requirement it verifies, not the ones above it; each tier kept
+  its own copy of the same tests (ContourLab CR-043, #540). A parent with test points is
+  tested directly, as before. The traceability report gives such a parent its children's
+  status. Design: `docs/reviews/2026-12-17-coverage-through-children-and-omitted-srs-design.md`.
 - `item approve --release` shows a signer signing a document again only the items that
   changed since their own last signature, read from the manifest they signed in the
   branch's history; with that manifest in no commit it shows the whole change report

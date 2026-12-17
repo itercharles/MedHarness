@@ -255,6 +255,31 @@ def a_failure_never_reads_as_a_pass(root: Path) -> None:
     check(answer["summary"].startswith("Failed:"), f"the summary reads as a pass: {answer['summary']!r}")
 
 
+def a_parent_is_covered_through_its_children(root: Path) -> None:
+    edit(root, "CR-001", affected_items=["SYS-001"])
+    _closes(root, _results(root, ("test_srs", "SRS-001", "passed")))
+
+
+def a_child_that_fails_blocks_its_parent(root: Path) -> None:
+    edit(root, "CR-001", affected_items=["SYS-001"])
+    _refused(root, "SYS-001: covered through its children, but SRS-001 has no passing test",
+             junit_paths=(_results(root, ("test_srs", "SRS-001", "failed")),))
+    edit(root, "SRS-001", testing="T1: it is shown\nT2: it updates")
+    _refused(root, "SYS-001: covered through its children, but SRS-001 leaves test points T2 uncovered",
+             junit_paths=(_results(root, ("test_srs", "SRS-001", "passed", "T1")),))
+
+
+def a_parent_with_test_points_is_tested_itself(root: Path) -> None:
+    edit(root, "CR-001", affected_items=["SYS-001"])
+    edit(root, "SYS-001", testing="T1: the dose and its scale appear together")
+    answer = _refused(root, "SYS-001", junit_paths=(_results(root, ("test_srs", "SRS-001", "passed")),))
+    check(not any("covered through its children" in e for e in answer["errors"]),
+          f"a parent with test points was judged through its children: {answer['errors']}")
+    edit(root, "SYS-001", testing="")
+    edit(root, "SRS-001", derives_from=[])
+    _refused(root, "SYS-001", junit_paths=(_results(root, ("test_srs", "SRS-001", "passed")),))
+
+
 # --- SRS-006: a verified CR passes, blamed for nothing else --------------------------------------
 
 def verified_items_close(root: Path) -> None:
@@ -338,6 +363,12 @@ CASES = [
          a_failing_test_outweighs_a_passing_one, tools=()),
     Case("a_failure_never_reads_as_a_pass", "SRS-005", ("T5",), verified_starter,
          a_failure_never_reads_as_a_pass, tools=()),
+    Case("a_parent_is_covered_through_its_children", "SRS-005", ("T6",), verified_starter,
+         a_parent_is_covered_through_its_children, tools=()),
+    Case("a_child_that_fails_blocks_its_parent", "SRS-005", ("T7",), verified_starter,
+         a_child_that_fails_blocks_its_parent, tools=()),
+    Case("a_parent_with_test_points_is_tested_itself", "SRS-005", ("T8",), verified_starter,
+         a_parent_with_test_points_is_tested_itself, tools=()),
     Case("verified_items_close", "SRS-006", ("T1",), verified_starter, verified_items_close, tools=()),
     Case("nothing_affected_closes", "SRS-006", ("T2",), verified_starter, nothing_affected_closes, tools=()),
     Case("inspection_and_risk_items_need_no_test", "SRS-006", ("T3",), verified_starter,

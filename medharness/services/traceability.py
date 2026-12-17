@@ -47,6 +47,19 @@ def link_targets(item: dict, config: Any, target_code: str) -> set[str]:
     return found
 
 
+def requirement_children(items: list[dict], config: Any) -> dict[str, list[dict]]:
+    """For each requirement, the requirements that link up to it (an SRS's `derives_from`, a SYS's `satisfies`)."""
+    codes = set(config.requirement_types())
+    reqs = [it for it in items if (dt := config.doc_type_of(it["id"])) is not None and dt.code in codes]
+    children: dict[str, list[dict]] = {it["id"]: [] for it in reqs}
+    for item in reqs:
+        for code in codes:
+            for target in link_targets(item, config, code):
+                if target in children and target != item["id"]:
+                    children[target].append(item)
+    return children
+
+
 def find_mistyped_links(items: list[dict], config: Any) -> list[dict]:
     """Links whose target is of a type the field does not allow.
 
