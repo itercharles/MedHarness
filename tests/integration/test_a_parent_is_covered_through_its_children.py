@@ -48,7 +48,7 @@ def _verify(dhf: Path, junit: Path) -> tuple[int, dict]:
     return result.exit_code, json.loads(result.stdout.splitlines()[0])
 
 
-@pytest.mark.dhf_links("SRS-005")
+@pytest.mark.dhf_links("SRS-005", "SRS-024")
 @pytest.mark.dhf_testing("T6")
 def test_a_sys_and_its_crs_are_covered_by_the_tests_of_their_srs(dhf: Path, tmp_path: Path) -> None:
     code, answer = _verify(dhf, _junit(tmp_path, ("drawn", "SRS-001", True), ("scale", "SRS-002", True)))
@@ -57,7 +57,7 @@ def test_a_sys_and_its_crs_are_covered_by_the_tests_of_their_srs(dhf: Path, tmp_
     assert answer["summary"] == "4/4 requirement(s) covered by passing tests."
 
 
-@pytest.mark.dhf_links("SRS-005")
+@pytest.mark.dhf_links("SRS-005", "SRS-024")
 @pytest.mark.dhf_testing("T7")
 def test_one_child_failing_leaves_the_parents_uncovered_and_names_it(dhf: Path, tmp_path: Path) -> None:
     code, answer = _verify(dhf, _junit(tmp_path, ("drawn", "SRS-001", True), ("scale", "SRS-002", False)))
@@ -69,7 +69,7 @@ def test_one_child_failing_leaves_the_parents_uncovered_and_names_it(dhf: Path, 
     assert answer["summary"] == "Failed: 1/4 requirement(s) covered by passing tests."
 
 
-@pytest.mark.dhf_links("SRS-005")
+@pytest.mark.dhf_links("SRS-005", "SRS-024")
 @pytest.mark.dhf_testing("T7")
 def test_a_child_with_a_test_point_left_uncovered_blocks_its_parent(dhf: Path, tmp_path: Path) -> None:
     store = open_store(dhf)
@@ -81,7 +81,7 @@ def test_a_child_with_a_test_point_left_uncovered_blocks_its_parent(dhf: Path, t
     assert "SYS-001: covered through its children, but SRS-002 leaves test points T2 uncovered" in answer["errors"]
 
 
-@pytest.mark.dhf_links("SRS-005")
+@pytest.mark.dhf_links("SRS-005", "SRS-024")
 @pytest.mark.dhf_testing("T8")
 def test_a_parent_that_declares_test_points_is_still_tested_itself(dhf: Path, tmp_path: Path) -> None:
     open_store(dhf).update_item("SYS-001", {"testing": "T1: the dose and its scale appear together"})
@@ -93,7 +93,7 @@ def test_a_parent_that_declares_test_points_is_still_tested_itself(dhf: Path, tm
     assert not any(e.startswith("SYS-001: covered through") for e in answer["errors"]), answer["errors"]
 
 
-@pytest.mark.dhf_links("SRS-005")
+@pytest.mark.dhf_links("SRS-005", "SRS-024")
 @pytest.mark.dhf_testing("T8")
 def test_a_parent_with_no_children_needs_a_test_of_its_own(tmp_path: Path) -> None:
     dhf = bare_dhf(tmp_path / "DHF")

@@ -112,7 +112,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   test`). A test tags the requirement it verifies, not the ones above it; each tier kept
   its own copy of the same tests (ContourLab CR-043, #540). A parent with test points is
   tested directly, as before. The traceability report gives such a parent its children's
-  status. Design: `docs/reviews/2026-12-17-coverage-through-children-and-omitted-srs-design.md`.
+  status. SRS-005 (`--cr`) and SRS-024 (the whole DHF) specify it. Design: `docs/reviews/2026-12-17-coverage-through-children-and-omitted-srs-design.md`.
 - `build plan` tells the designer to write a use case in the actor's voice: each step
   is what the user does or is told, with protocols and causes left to the SYS and SRS.
   The design review judges each UC step the CR adds or changes on that. ContourLab's

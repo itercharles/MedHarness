@@ -64,6 +64,28 @@ def no_junit_given(root: Path) -> None:
     _fails((code, result, ""), "--junit")
 
 
+def whole_dhf_parent_covered_through_children(root: Path) -> None:
+    _passes(_tests(root, ("test_crs", "CRS-001", "passed"), ("test_srs", "SRS-001", "passed")))
+
+
+def whole_dhf_child_blocks_its_parent(root: Path) -> None:
+    _fails(_tests(root, ("test_crs", "CRS-001", "passed"), ("test_srs", "SRS-001", "failed")),
+           "SYS-001: covered through its children, but SRS-001 has no passing test")
+    edit(root, "SRS-001", testing="T1: it is shown\nT2: it updates")
+    _fails(_tests(root, ("test_crs", "CRS-001", "passed"), ("test_srs", "SRS-001", "passed", "T1")),
+           "SYS-001: covered through its children, but SRS-001 leaves test points T2 uncovered")
+
+
+def whole_dhf_parent_with_points_tested_itself(root: Path) -> None:
+    edit(root, "SYS-001", testing="T1: the dose and its scale appear together")
+    _fails(_tests(root, ("test_crs", "CRS-001", "passed"), ("test_srs", "SRS-001", "passed")),
+           "coverage: 0 of 1 SYS covered by a passing test")
+    edit(root, "SYS-001", testing="")
+    edit(root, "SRS-001", derives_from=[])
+    _fails(_tests(root, ("test_crs", "CRS-001", "passed"), ("test_srs", "SRS-001", "passed")),
+           "coverage: 0 of 1 SYS covered by a passing test")
+
+
 # --- SRS-025: a declared test point no passing test covers ---------------------------------------
 
 def with_two_points(root: Path) -> None:
@@ -194,6 +216,12 @@ CASES = [
     Case("failing_test_outweighs_a_passing_one", "SRS-024", ("T4",), verified_starter,
          failing_test_outweighs_a_passing_one, tools=()),
     Case("no_junit_given", "SRS-024", ("T5",), verified_starter, no_junit_given, tools=()),
+    Case("whole_dhf_parent_covered_through_children", "SRS-024", ("T6",), verified_starter,
+         whole_dhf_parent_covered_through_children, tools=()),
+    Case("whole_dhf_child_blocks_its_parent", "SRS-024", ("T7",), verified_starter,
+         whole_dhf_child_blocks_its_parent, tools=()),
+    Case("whole_dhf_parent_with_points_tested_itself", "SRS-024", ("T8",), verified_starter,
+         whole_dhf_parent_with_points_tested_itself, tools=()),
     Case("uncovered_point", "SRS-025", ("T1",), with_two_points, uncovered_point, tools=()),
     Case("failing_test_covers_no_point", "SRS-025", ("T2",), with_two_points, failing_test_covers_no_point, tools=()),
     Case("points_across_separate_tests", "SRS-025", ("T3",), with_two_points, points_across_separate_tests, tools=()),
