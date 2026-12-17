@@ -286,6 +286,22 @@ verification_criteria: Each test point passes against the structure panel and th
 Not in it: how the copy's colour is picked and how its name is suffixed (the SWDD's),
 and that its volume is computed and the work marked unsaved (true of every structure).
 
+## Use case text (UC)
+
+A use case is the user's side of a workflow: what the actor does and what they see or
+are told, from the trigger to the outcome. The system's side is the SYS and SRS it
+traces to.
+
+- **Each step is the actor's.** Write "The physicist opens the plan and sees the dose
+  over the images", not "System shows the dose over the images". A step the actor
+  neither does nor sees does not belong in the use case.
+- **No mechanism.** Protocols, formats, services and the order the software works in
+  (STOW-RS, WADO-RS, the cache, a retry) belong in the SYS, SRS or SWDD.
+- **An alternative flow says what the actor meets**, not its causes: "the upload fails,
+  and the user is told why and can retry", not a list of the errors that cause it.
+- **Updating a use case**, add or change only the steps the CR moves; leave the rest as
+  written, even when it is in the system's voice.
+
 ## Test points
 
 Do not create TC items. A requirement's `testing` field lists its test points, one
