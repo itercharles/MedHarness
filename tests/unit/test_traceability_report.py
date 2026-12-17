@@ -98,28 +98,28 @@ class TestVerificationRequiresEvidence:
 
     def test_a_yaml_claiming_verified_is_not_believed(self) -> None:
         items = [{**_item("SRS-001"), "verification_status": "verified"}]
-        assert verification_evidence(items, TYPES)["SRS-001"]["verification_status"] == "not_verified"
+        assert verification_evidence(items, TYPES, CONFIG)["SRS-001"]["verification_status"] == "not_verified"
 
     def test_a_linked_passing_test_verifies(self, tmp_path: Path) -> None:
-        e = verification_evidence(ITEMS, TYPES, [_junit(tmp_path / "a.xml", "SRS-001")])
+        e = verification_evidence(ITEMS, TYPES, CONFIG, [_junit(tmp_path / "a.xml", "SRS-001")])
         assert e["SRS-001"] == {"verification_status": "verified",
                                 "test_cases": [{"name": "t › test_x", "status": "PASS"}]}
 
     def test_a_linked_failing_test_marks_failed(self, tmp_path: Path) -> None:
-        e = verification_evidence(ITEMS, TYPES, [_junit(tmp_path / "a.xml", "SRS-001", failed=True)])
+        e = verification_evidence(ITEMS, TYPES, CONFIG, [_junit(tmp_path / "a.xml", "SRS-001", failed=True)])
         assert e["SRS-001"]["verification_status"] == "failed"
 
     def test_a_skipped_test_is_no_evidence(self, tmp_path: Path) -> None:
-        e = verification_evidence(ITEMS, TYPES, [_junit(tmp_path / "a.xml", "SRS-001", skipped=True)])
+        e = verification_evidence(ITEMS, TYPES, CONFIG, [_junit(tmp_path / "a.xml", "SRS-001", skipped=True)])
         assert e["SRS-001"]["verification_status"] == "not_verified"
 
     def test_evidence_for_another_item_verifies_nothing(self, tmp_path: Path) -> None:
-        e = verification_evidence(ITEMS, TYPES, [_junit(tmp_path / "a.xml", "SYS-001")])
+        e = verification_evidence(ITEMS, TYPES, CONFIG, [_junit(tmp_path / "a.xml", "SYS-001")])
         assert e["SYS-001"]["verification_status"] == "verified"
         assert e["SRS-001"]["verification_status"] == "not_verified"
 
     def test_only_verifiable_types_are_reported(self) -> None:
-        assert "CRS-001" not in verification_evidence(ITEMS, TYPES)
+        assert "CRS-001" not in verification_evidence(ITEMS, TYPES, CONFIG)
 
 
 class TestTheReport:

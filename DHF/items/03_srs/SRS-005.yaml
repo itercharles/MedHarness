@@ -2,10 +2,8 @@ id: SRS-005
 title: verify tests --cr refuses a changed item that declares Test without passing
   JUnit evidence
 risk: high
-content: '`verify tests --cr` shall fail when the CR lists an item whose `verification_method`
-  includes Test unless the JUnit results given hold a passing test linked to that
-  item and no failing one, so that a requirement is never closed on a test that did
-  not run or did not pass.'
+content: |-
+  `verify tests --cr` shall fail when the CR lists an item whose `verification_method` includes Test unless the JUnit results given hold a passing test linked to that item and no failing one, so that a requirement is never closed on a test that did not run or did not pass. A requirement that declares no test points and has no test of its own shall count as covered only through its child requirements (the items whose upstream link names it): when it has at least one that needs a test, and each such child is covered with every test point it declares, judged the same way down the chain; so that a parent whose children's tests check it need not be tagged again, and is never closed while a child is not.
 verification_criteria: The exit code is 1, `passed` is false and `errors` says the
   item has no passing test linked, or that no JUnit results were given. A test linked
   by a `medharness.links` property or by an `@links:` tag in its name counts; a failing
@@ -16,5 +14,8 @@ testing: |-
   T3: The only test linked to the item failed: fails.
   T4: One failing test and one passing test are linked to the item: fails.
   T5: When it fails, its summary, the last line it prints, starts with `Failed:` even if every changed requirement it counts is covered.
+  T6: A listed SYS with no test points and no test of its own, whose child SRS has passing tests: passes.
+  T7: The same SYS whose child SRS has a failing test, or leaves a test point uncovered: fails, naming the SYS and the child that blocks it.
+  T8: A requirement that declares test points, or has no child requirement, is not covered through its children: fails without a passing test of its own.
 verification_method:
 - Test

@@ -314,6 +314,10 @@ per line, as `T<n>: <what is checked>`:
   parent's test points already make is not repeated a tier lower.
 - A test claims a point with `@testing:Tn` beside `@links:<ID>` in its name (or the
   `medharness.testing` JUnit property).
+- A test tags the requirement it verifies, not the ones above it. A CRS or SYS whose
+  behaviour its children's tests fully check leaves `testing` empty: it is covered
+  through them. Give it test points only for what no child checks, such as behaviour
+  across components or an end-to-end workflow.
 
 ## SWDD Items
 

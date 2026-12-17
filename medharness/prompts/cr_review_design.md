@@ -55,7 +55,9 @@ the item files themselves.
    observed, in a few sentences, without how it is done (algorithms, data structures,
    naming schemes)? Flag a requirement that carries design detail, restates its test
    points in `verification_criteria` or rewrites sentences the CR does not change, and
-   a SYS that has become a list of features.
+   a SYS that has become a list of features. For a CRS or SYS the CR created or changed
+   that declares no test points, it is covered through its children's tests: flag a
+   sentence of its `content` that no child's test points check.
 
    **Use case voice** — For each UC the CR created, and each step the CR added to or
    changed in one it updated: is it what the actor does or experiences? A step in the

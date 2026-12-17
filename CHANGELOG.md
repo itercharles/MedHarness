@@ -97,6 +97,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
   SRS-084.
 
 ### Changed
+- `verify tests` covers a CRS or SYS that declares no test points and has no test of
+  its own through its children: it is covered when every child requirement that needs a
+  test is covered, with each test point it declares, and otherwise fails naming the child
+  that blocks it (`SYS-004: covered through its children, but SRS-009 has no passing
+  test`). A test tags the requirement it verifies, not the ones above it; each tier kept
+  its own copy of the same tests (ContourLab CR-043, #540). A parent with test points is
+  tested directly, as before. The traceability report gives such a parent its children's
+  status. Design: `docs/reviews/2026-12-17-coverage-through-children-and-omitted-srs-design.md`.
 - `build plan` tells the designer to write a use case in the actor's voice: each step
   is what the user does or is told, with protocols and causes left to the SYS and SRS.
   The design review judges each UC step the CR adds or changes on that. ContourLab's

@@ -97,5 +97,5 @@ def test_a_requirement_no_passing_test_covers_is_reported_once(tmp_path: Path) -
     code, answer, _ = invoke(tmp_path, "verify", "tests", "--junit", str(junit))
 
     assert code == 1
-    assert [e for e in answer["errors"] if "SRS-001" in e] == [
+    assert [e for e in answer["errors"] if e.startswith("coverage:") and "SRS-001" in e] == [
         "coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"]
