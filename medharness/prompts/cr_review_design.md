@@ -34,7 +34,7 @@ the item files themselves.
 
 3. Read each changed item in full with `medharness --dhf {{dhf}} item get <ID>`.
 
-4. Judge each item on five questions:
+4. Judge each item on six questions:
 
    **Necessity** — Is this item directly required by the CR, or is it speculative,
    premature, or out of scope? Every created item must trace to a concrete requirement
@@ -58,6 +58,12 @@ the item files themselves.
    a SYS that has become a list of features. For a CRS or SYS the CR created or changed
    that declares no test points, it is covered through its children's tests: flag a
    sentence of its `content` that no child's test points check.
+
+   **Use case voice** — For each UC the CR created, and each step the CR added to or
+   changed in one it updated: is it what the actor does or experiences? A step in the
+   system's voice ("System uploads the RTSTRUCT via STOW-RS"), or one naming a protocol,
+   format or service, is an issue; that text belongs in a SYS or SRS. Steps the CR did
+   not touch are not judged.
 
    **Repetition** — For each CRS, SYS and SRS the CR created, and each sentence the CR
    added to one it updated, read its parent with `medharness --dhf {{dhf}} item get <ID>`
