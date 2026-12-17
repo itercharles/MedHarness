@@ -11,6 +11,23 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.100.0] — 2026-12-17
+
+The first release since 1.0 was postponed (2026-12-17) until outreach starts: the fixes
+collected for after 1.0, and two changes to what the gate passes, both more lenient. A test
+tags the requirement it verifies, and a CRS or SYS with no test points of its own is
+covered through its children (#540). A SYS the software adds nothing to needs no SRS: its
+SWDD implements it directly (#542).
+
+Stricter than 0.99.12, so a project that passed may need to act:
+- `build release` refuses a known vulnerability no SOUP item accepts (#551).
+- A project that signs releases needs the quality lead's signature on the CR
+  specification (#553), and a signature covers the evidence bundle, so a rerun of
+  `build release` is signed again (#550).
+- A lifecycle with no initial state, or a `doc_types` key in `global.yaml`, is a config
+  error (#577, #576), and `verify impact` refuses a `follows_up` that names no follow-up
+  to take up (#572).
+
 ### Fixed
 - `verify soup` names each lockfile of an ecosystem it does not read (`Cargo.lock`,
   `go.sum`, `Gemfile.lock`…) when no `--dependency-file` or `soup-sources.yaml` names the
