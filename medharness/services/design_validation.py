@@ -60,9 +60,13 @@ def cascade_children(config) -> dict[str, list[str]]:
     return children
 
 
-#: The findings of `verify dhf` that are not the fix pass's business: design still to be written,
-#: the project's config, which a model run cannot change, and how far the checks reach.
-_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields", "blind", "repeats"})
+def _fix_pass_owns(finding: dict) -> bool:
+    """What blocks `verify dhf`, and the uncovered items a design closes.
+
+    The project's config is not the run's to change; a warning that never blocks is not the
+    run's to clear: it may be another CR's, such as an open follow-up.
+    """
+    return (finding["severity"] == "error" and finding["kind"] != "cr-fields") or finding["kind"] == "coverage"
 
 
 def triage_rejected(cr_item: dict | None) -> bool:
@@ -104,7 +108,7 @@ def _validate_schema_and_traceability(dhf_path: Path, *, require_readable: bool 
     return [
         {"field": f["field"], "issue": f["issue"], "fix": f["fix"]}
         for f in findings
-        if f["kind"] not in _ADVISORY_KINDS
+        if _fix_pass_owns(f)
     ]
 
 

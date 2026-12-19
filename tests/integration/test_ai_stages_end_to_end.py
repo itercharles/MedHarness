@@ -984,3 +984,25 @@ class TestBuildPlanRepeats:
         _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
         report = _report(_run("build", "plan", "--cr", "CR-001"))
         assert not [e for e in report["errors"] if "word for word" in e]
+
+
+class TestBuildPlanLeavesOtherCrsAlone:
+    """A warning that never blocks `verify dhf` is not the fix pass's to clear (#616)."""
+
+    def test_an_open_follow_up_of_a_finished_cr_does_not_fail_the_design(self, project: Path, tmp_path: Path) -> None:
+        from medharness.validation.project import dimensions
+
+        source = next((project / "DHF" / "items").rglob("CR-001.yaml"))
+        data = yaml.safe_load(source.read_text(encoding="utf-8"))
+        handed_on = [dict(d, verdict="follow_up", reason="the manual is another change")
+                     if d["dimension"] == "regulatory" else d for d in dimensions()]
+        data.update(id="CR-002", status="completed", impact_analysis={"dimensions": handed_on},
+                    affected_items=[], affected_risk_items=[], implementation_notes="Done long ago, in full.")
+        source.with_name("CR-002.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        _git(project, "add", "-A")
+        _git(project, "commit", "-qm", "a finished CR with a follow-up")
+        _git(project, "push", "-q", "origin", "HEAD:main")
+        _git(project, "fetch", "-q", "origin")
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+        assert not [e for e in report["errors"] if "follow-up" in e], report["errors"]
