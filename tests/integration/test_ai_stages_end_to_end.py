@@ -951,3 +951,34 @@ class TestTheRunIsRecordedOnTheCr:
 
         text = next(out.glob("*.html")).read_text()
         assert "AI Runs</h4>" in text and "<td>plan</td>" in text and "SRS-002" in text
+
+
+class TestBuildPlanRepeats:
+    """A sentence that repeats its parent is the run's to fix only on the items it wrote (#541)."""
+
+    PARENT = ("The system shall export the open report as a PDF file that a standard reader opens "
+              "without warnings.")
+
+    def _repeat(self, uid: str, parent: str, content: str) -> list[str]:
+        return [f"{MH} item update {parent} --data " + _json({"content": self.PARENT}),
+                f"{MH} item update {uid} --data " + _json({"content": content})]
+
+    @pytest.mark.dhf_links("SRS-089")
+    @pytest.mark.dhf_testing("T4")
+    def test_an_item_the_run_wrote_is_sent_back(self, project: Path, tmp_path: Path) -> None:
+        repeat = self._repeat("SRS-002", "SYS-002", self.PARENT.replace("The system", "The software"))
+        _plan(tmp_path, design=[{"run": DESIGN + repeat}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+        assert [e for e in report["errors"] if e.startswith("SRS-002: 1 sentence repeats SYS-002")]
+
+    @pytest.mark.dhf_links("SRS-089")
+    @pytest.mark.dhf_testing("T4")
+    def test_an_item_the_run_did_not_touch_is_left_alone(self, project: Path, tmp_path: Path) -> None:
+        for command in self._repeat("SRS-001", "SYS-001", self.PARENT.replace("The system", "The software")):
+            subprocess.run(command, shell=True, check=True, capture_output=True, cwd=project)
+        _git(project, "commit", "-qam", "an old repeat")
+        _git(project, "push", "-q", "origin", "HEAD:main")
+        _git(project, "fetch", "-q", "origin")
+        _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
+        report = _report(_run("build", "plan", "--cr", "CR-001"))
+        assert not [e for e in report["errors"] if "word for word" in e]

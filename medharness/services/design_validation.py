@@ -19,7 +19,7 @@ import yaml
 
 from dhfkit.exceptions import DHFDataError, ValidationError
 from dhfkit.store import open_store
-from medharness.services.verify_dhf import ci_structural_gate
+from medharness.services.verify_dhf import ci_structural_gate, parent_repeats, repeat_fix, repeat_message
 
 
 
@@ -62,7 +62,7 @@ def cascade_children(config) -> dict[str, list[str]]:
 
 #: The findings of `verify dhf` that are not the fix pass's business: design still to be written,
 #: the project's config, which a model run cannot change, and how far the checks reach.
-_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields", "blind"})
+_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields", "blind", "repeats"})
 
 
 def triage_rejected(cr_item: dict | None) -> bool:
@@ -259,7 +259,12 @@ def validate_generate_dhf(
                 ),
             })
 
-    errors.extend(_validate_cascade_completeness(created_ids, by_id, open_store(dhf_path).config))
+    config = open_store(dhf_path).config
+    # The whole-DHF warning is advisory; on the items this run wrote, a repeat is the run's to fix.
+    for r in parent_repeats(listed_items, config, only=set(ordered_changed_ids)):
+        errors.append({"field": f"{r['id']}.content", "issue": repeat_message(r),
+                       "fix": repeat_fix(r, f"medharness --dhf {dhf_path} item update")})
+    errors.extend(_validate_cascade_completeness(created_ids, by_id, config))
     errors.extend(impact_findings(dhf_path, cr_id, changed_items, code_changed))
     return errors
 
