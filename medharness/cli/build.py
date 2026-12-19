@@ -199,8 +199,8 @@ def register(main):
                          checks: tuple[str, ...], since_ref: str | None, print_prompt: bool) -> None:
         """Write the code and tests for a CR's approved design, with a model.
 
-        Reads the CR's implementation_notes and the items it affects, and
-        implements them following the repository's CLAUDE.md.
+        Reads the CR's implementation plan (docs/reviews/<CR>-Implementation-Plan.md)
+        and the items it affects, and implements them following the repository's CLAUDE.md.
 
         The model is MEDHARNESS_DEVELOP_MODEL (and MEDHARNESS_CODE_REVIEW_MODEL
         for the review) as "provider:model", else Anthropic with ANTHROPIC_MODEL.

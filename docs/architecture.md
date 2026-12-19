@@ -174,7 +174,8 @@ using, which reads them from `--prompt` (local). There is one copy of the steps.
    architecture, risk, SOUP, test, regulatory, security, usability).
 6. Write the items, run `verify dhf`, and record on the CR `affected_items`,
    `reviewed_items`, `affected_risk_items`, `impact_analysis` and
-   `implementation_notes`.
+   `implementation_notes`, the CR's summary; write the implementation plan to
+   `docs/reviews/<CR>-Implementation-Plan.md`.
 
 After it, deterministic validation, and one fix pass if it fails; then the design
 review, written to `docs/reviews/<CR>-Design-Review.md`, with up to three
@@ -184,10 +185,12 @@ against the CR's `impact_analysis`. The harness rewrites `affected_items` from t
 
 **`build code`**
 
-1. Implements `implementation_notes`, using the SWDD items for module design.
+1. Implements the plan in `docs/reviews/<CR>-Implementation-Plan.md`, using the SWDD
+   items for module design.
 2. Tags tests with the requirements they verify and runs `verify tests` until
    every requirement is covered.
-3. Reconciles `implementation_notes` and SWDD if the code deviated.
+3. Reconciles SWDD if the code deviated, and says how in `implementation_notes`, the
+   CR's summary.
 4. Code review; up to three fix-and-review cycles.
 
 Neither command reads or moves the CR's state. The project does, with `medharness item transition`, as
@@ -196,7 +199,7 @@ Neither command reads or moves the CR's state. The project does, with `medharnes
 (refused for a CR a release lists in `included_items`; a new CR changes it). `design → develop` is refused
 until `implementation_notes` is recorded, and `completed` until it, `affected_risk_items` and
 `affected_items` are. `build plan` needs the CR to exist, and `build code` needs
-it to carry `implementation_notes`.
+its implementation plan.
 
 Each stage takes its model from `MEDHARNESS_{DESIGN|DESIGN_REVIEW|DEVELOP|CODE_REVIEW}_MODEL`
 as `provider:model` — `anthropic` (the `claude` CLI, the default), `openai`,

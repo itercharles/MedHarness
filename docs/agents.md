@@ -35,7 +35,7 @@ wrong, so an agent, a script and a hook all use them the same way. `--dhf PATH` 
 | Reviewing the design, in a fresh subagent | `medharness build plan --cr CR-NNN --review --prompt` | As above, or git cannot say what the branch changed |
 | After any DHF edit | `medharness verify dhf` | A broken record: schema, links, cycles; under `--strict` also uncovered items |
 | After designing it | `medharness verify impact --cr CR-NNN` | The CR's record of its impact is incomplete or unevidenced, leaves an item the change reaches unsettled, or does not match what the branch changed |
-| Building it | `medharness build code --cr CR-NNN --prompt` | The CR has no `implementation_notes` to implement |
+| Building it | `medharness build code --cr CR-NNN --prompt` | The CR has no implementation plan (`docs/reviews/CR-NNN-Implementation-Plan.md`) to implement |
 | After the code | `medharness verify impact --cr CR-NNN --code-path src/` | As above, or no file under `src/` changed |
 | Before closing | `medharness verify tests --cr CR-NNN --junit test-results` | An item the CR changed has no passing test or no declared verification method, or the CR lacks a field closing it requires or is in a state that cannot be closed (still in `design`) |
 
