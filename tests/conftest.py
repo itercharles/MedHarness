@@ -8,6 +8,7 @@ test point, `@pytest.mark.dhf_testing("Tn")`. The `dhfkit` pytest plugin turns t
 `pytest_configure` below loads it when the package is not installed.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -23,6 +24,18 @@ def pytest_configure(config):
     pm = config.pluginmanager
     if not pm.has_plugin("dhfkit") and not pm.has_plugin("dhfkit.pytest_plugin"):
         pm.import_plugin("dhfkit.pytest_plugin")
+
+
+def pytest_collection_modifyitems(config, items):
+    """MEDHARNESS_TEST_SHARD=i/n keeps every n-th test, starting at the i-th, for CI's parallel jobs."""
+    shard = os.environ.get("MEDHARNESS_TEST_SHARD")
+    if not shard:
+        return
+    index, count = (int(part) for part in shard.split("/"))
+    ordered = sorted(items, key=lambda item: item.nodeid)
+    kept = set(ordered[index - 1::count])
+    config.hook.pytest_deselected(items=[item for item in items if item not in kept])
+    items[:] = [item for item in items if item in kept]
 
 
 @pytest.fixture
