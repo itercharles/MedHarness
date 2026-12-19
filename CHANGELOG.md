@@ -12,6 +12,15 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Added
+- `verify impact --cr` names items that changed together with this CR's items or code
+  files in past CRs and that it neither changes nor reviews, for example
+  `SRS-014: changed with SRS-010 in 3 of 4 past CRs (CR-050, CR-061, CR-067)`. Past CRs
+  are read from the base branch's first-parent history by the CR ID in each commit
+  subject; a pair counts at two or more CRs that are half or more of the source's; sweeps
+  of more than 60 code files are left out. It never blocks. `build plan` reports the same
+  warnings and its prompt asks the model to examine each. Replayed on ContourLab's 48
+  CRs, about 7 in 10 hints named an item the CR did change or review (#555). Design:
+  `docs/reviews/2026-12-19-history-hints-design.md`.
 - `verify dhf` warns when a sentence of an item repeats one of its parent's almost word
   for word (`WARN [repeats]`), naming the item, the parent and how many sentences: an
   SRS that restates its SYS adds nothing a tier lower. A sentence of eight words or more

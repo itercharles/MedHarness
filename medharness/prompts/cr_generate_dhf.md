@@ -162,7 +162,8 @@ Then record the result on the CR in one update:
 
 - `affected_items` — every item you created or updated, not the CR itself.
   `medharness --dhf {{dhf}} verify impact --cr {{cr_id}}` compares this list with what the branch
-  changes, in both directions.
+  changes, in both directions. Its warnings also name items that changed together with yours
+  in past CRs: examine each, then change it or list it here with why it is unchanged.
 - `reviewed_items` — every item you examined and left unchanged that depends on a
   changed item or that a check may require. Each must have an `unchanged` entry.
 - `affected_risk_items` — every RISK and RCM item that is relevant, changed or not;

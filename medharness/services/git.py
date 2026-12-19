@@ -336,6 +336,48 @@ def collect_code_changes(repo_root: Path, since_ref: str, dhf_path: Path | str =
     return sorted({path for paths in changes.values() for path in paths})
 
 
+#: How far back `cr_history` reads, in first-parent commits of the base branch.
+HISTORY_DEPTH = 500
+
+
+def is_shallow(repo_root: Path) -> bool:
+    done = subprocess.run(["git", "rev-parse", "--is-shallow-repository"],
+                          capture_output=True, text=True, cwd=str(repo_root), check=False)
+    return done.stdout.strip() == "true"
+
+
+def cr_history(repo_root: Path, since_ref: str, dhf_path: Path | str, cr_code: str) -> dict[str, tuple[set[str], set[str]]]:
+    """Per CR named in a commit subject on ``since_ref``'s first-parent history, the item IDs and code files it changed.
+
+    A merge is read against its first parent, so a merged pull request is one change; a commit
+    whose subject names no CR is left out. Empty when ``since_ref`` cannot be read.
+    """
+    import re
+
+    dhf = os.path.relpath(Path(dhf_path).resolve(), repo_root.resolve())
+    names = re.compile(rf"\b{re.escape(cr_code)}-\d+")
+    done = subprocess.run(
+        ["git", *_PLAIN_PATHS, "log", "--first-parent", "-m", "--name-only", "--format=\x1e%s",
+         "-n", str(HISTORY_DEPTH), since_ref, "--"],
+        capture_output=True, text=True, cwd=str(repo_root), check=False,
+    )
+    if done.returncode != 0:
+        return {}
+    history: dict[str, tuple[set[str], set[str]]] = {}
+    for block in done.stdout.split("\x1e")[1:]:
+        subject, *paths = block.split("\n")
+        cr = names.search(subject)
+        if cr is None:
+            continue
+        items, code = history.setdefault(cr.group(0), (set(), set()))
+        for path in filter(None, paths):
+            if path.startswith(f"{dhf}/items/") and path.endswith(".yaml"):
+                items.add(Path(path).stem)
+            elif not path.startswith((f"{dhf}/", "docs/reviews/")):
+                code.add(path)
+    return history
+
+
 #: Said by every command that answers from the repository's diff.
 FILES_IN_GIT = (
     "`{command}` compares files in Git, and this DHF keeps its items in the "
