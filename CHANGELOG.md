@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Added
+- `verify dhf` warns when a sentence of an item repeats one of its parent's almost word
+  for word (`WARN [repeats]`), naming the item, the parent and how many sentences: an
+  SRS that restates its SYS adds nothing a tier lower. A sentence of eight words or more
+  counts when it scores 0.85 or more against a parent sentence, on the links the upstream
+  `required_traceability` rules declare. The warning never blocks, even under `--strict`.
+  `build plan` sends the model back for a repeat in an item its run wrote, and leaves one
+  in an untouched item to the warning (#541). Design:
+  `docs/reviews/2026-12-19-repeated-parent-text-design.md`.
+
 ## [0.100.0] — 2026-12-17
 
 The first release since 1.0 was postponed (2026-12-17) until outreach starts: the fixes

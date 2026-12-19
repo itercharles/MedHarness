@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -112,6 +113,7 @@ def ci_structural_gate(
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
         results["blind_spots"] = _blind_spots(adapter, dhf_path)
         results["open_follow_ups"] = _open_follow_ups(adapter)
+        results["repeats"] = parent_repeats(adapter.list_items(), adapter.config)
     except Exception as exc:  # noqa: BLE001
         # An unread DHF must fail, not read as one with no gaps.
         results["verification_gaps_error"] = (
@@ -273,6 +275,69 @@ def _placeholders(adapter) -> list[dict]:
     return found
 
 
+#: A child sentence this close to one of its parent's repeats it; measured on ContourLab's DHF,
+#: where every restatement scored 0.88 or more and nothing else above 0.78 (#541).
+REPEAT_RATIO = 0.85
+#: Shorter sentences ("The summary shall be shown.") match by chance.
+REPEAT_MIN_WORDS = 8
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def _sentences(text) -> list[tuple[str, list[str]]]:
+    """``(sentence, its lower-case words)`` for each sentence of ``text``."""
+    flat = " ".join(str(text or "").split())
+    return [(s, _WORD.findall(s.lower())) for s in _SENTENCE_END.split(flat) if s.strip()]
+
+
+def parent_repeats(items: list[dict], config, only: set[str] | None = None) -> list[dict]:
+    """Per item and parent, the item's sentences that repeat one of the parent's almost word for word.
+
+    The parents are the targets of the config's upstream `required_traceability` rules.
+    ``{id, parent, sentences}``; ``only`` limits the items judged, not their parents.
+    """
+    from difflib import SequenceMatcher
+
+    by_id = {item["id"]: item for item in items}
+    found = []
+    seen: set[tuple[str, str]] = set()
+    for rule in config.required_traceability:
+        if rule.direction != "upstream":
+            continue
+        targets = {rule.target_type, rule.or_target_type} - {None}
+        for item in items:
+            if item.get("type") != rule.source_type or (only is not None and item["id"] not in only):
+                continue
+            mine = [(s, words) for s, words in _sentences(item.get("content")) if len(words) >= REPEAT_MIN_WORDS]
+            links = item.get(rule.field) or []
+            for parent_id in links if isinstance(links, list) else [links]:
+                parent = by_id.get(parent_id)
+                if parent is None or parent.get("type") not in targets or (item["id"], parent_id) in seen:
+                    continue
+                seen.add((item["id"], parent_id))
+                theirs = [words for _, words in _sentences(parent.get("content")) if words]
+                repeated = [
+                    s for s, words in mine
+                    if any(SequenceMatcher(None, words, other, autojunk=False).ratio() >= REPEAT_RATIO for other in theirs)
+                ]
+                if repeated:
+                    found.append({"id": item["id"], "parent": parent_id, "sentences": repeated})
+    return found
+
+
+def repeat_message(r: dict) -> str:
+    n = len(r["sentences"])
+    first = textwrap.shorten(r["sentences"][0], 80, placeholder="…")
+    return (f"{r['id']}: {n} sentence{'s' if n > 1 else ''} repeat{'' if n > 1 else 's'} {r['parent']} "
+            f"almost word for word, starting \"{first}\"")
+
+
+def repeat_fix(r: dict, update: str) -> str:
+    return (f"say in {r['id']} what it adds to {r['parent']}, or remove the sentence: "
+            f"{update} {r['id']} --data '{{\"content\": \"<the text>\"}}'")
+
+
 _ITEM_ID_RE = re.compile(r"^([A-Z]+-\d+)")
 
 
@@ -355,6 +420,9 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
         add("follow-up", "warning", f"{open_['id']}.impact_analysis.{open_['dimension']}",
             f"{open_['id']}: its {open_['dimension']} follow-up is taken up by no CR: {open_['reason']}",
             f"the CR that takes it up lists {open_['id']} under `follows_up` on its {open_['dimension']} dimension.")
+    # A similarity score is a heuristic: it advises, and never blocks, even under --strict.
+    for r in results.get("repeats", []):
+        add("repeats", "warning", f"{r['id']}.content", repeat_message(r), repeat_fix(r, update))
     # How far the checks reach, not a defect in a record: never blocks, even under --strict.
     for spot in results.get("blind_spots", []):
         add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])
