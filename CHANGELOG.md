@@ -15,6 +15,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - `build plan` on a branch whose diff it cannot read reports the diff error alone. It
   also used to run the checks that need the diff on an empty list, and reported the items
   the run had created as "not changed", sending the fix pass after a correct record (#604).
+- `docs/agents.md`, `docs/ai-security.md`, `docs/architecture.md` and `build code --help`
+  say that `build code` follows the implementation plan file, not `implementation_notes`,
+  as it has since #547 (#606).
 
 ## [0.101.0] — 2026-12-19
 
