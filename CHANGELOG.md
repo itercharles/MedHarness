@@ -11,6 +11,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.101.1] — 2026-12-19
+
+Three fixes, no action needed. The history hints stop naming SOUP items, which were the
+noise ContourLab found in real use (#610).
+
 ### Fixed
 - `build plan` on a branch whose diff it cannot read reports the diff error alone. It
   also used to run the checks that need the diff on an empty list, and reported the items
