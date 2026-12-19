@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.101.2] — 2026-12-19
+
+Commands read the DHF about ten times faster, with the same output. No action needed.
+
 ### Fixed
 - Commands read the DHF about ten times faster: items are parsed with libyaml when it is
   installed, and each file's content is parsed once per process. Every lookup used to
