@@ -151,6 +151,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
     warnings = [
         *design_validation.check_verification_quality(dhf_path, changed),
         *design_validation.check_near_duplicates(dhf_path, changed),
+        *design_validation.check_history(repo_root, dhf_path, cr_id, since_ref, changed, code_changed),
         *design_validation.check_large_edits(repo_root, since_ref, dhf_path),
         *design_validation.check_test_points_follow_requirements(repo_root, dhf_path, since_ref),
     ]
