@@ -6,10 +6,11 @@ CR ID: {{cr_id}}
 
 ## Inputs
 
-- CR item: `medharness --dhf {{dhf}} item get {{cr_id}}` — read this first; the
-  `implementation_notes` field contains the reviewed implementation plan from
-  the design phase; `affected_items` lists the DHF items (SRS, SWDD, etc.)
-  produced by that phase
+- The implementation plan: `docs/reviews/{{cr_id}}-Implementation-Plan.md`, reviewed
+  and approved with the design
+- CR item: `medharness --dhf {{dhf}} item get {{cr_id}}` — `implementation_notes` is the
+  CR's summary; `affected_items` lists the DHF items (SRS, SWDD, etc.) produced by
+  the design phase
 - DHF items linked in `affected_items` — read SWDD items for module-level
   design decisions; read SRS items for requirement detail and verification
   criteria
@@ -22,7 +23,7 @@ instructions say. Leave your changes in the working tree for whoever started
 this run to commit.
 
 
-1. Read the CR item. Follow the `implementation_notes` plan exactly — it was
+1. Read the plan and the CR item. Follow the plan exactly — it was
    reviewed and approved as part of the design PR. Do not re-derive the
    approach or deviate from it unless you discover a concrete blocker, in
    which case note the deviation clearly in a comment.
@@ -87,12 +88,12 @@ this run to commit.
    new file git does not track yet.
    Then check:
 
-   a. **Code vs implementation plan** — if the implementation deviated from
-      `implementation_notes` (different file, different approach, extra edge
-      case), update the field to reflect what was actually built:
+   a. **Code vs implementation plan** — if the implementation deviated from the
+      plan (different file, different approach, extra edge case), add a sentence
+      saying how to the CR's summary; leave the plan file as it was approved:
 
           medharness --dhf {{dhf}} item update {{cr_id}} \
-            --data '{"implementation_notes": "<updated plan>"}'
+            --data '{"implementation_notes": "<summary, with how the build differed>"}'
 
    b. **Code vs SWDD** — if a module ended up structured differently than its
       SWDD describes (component split, interface changed shape), update the
