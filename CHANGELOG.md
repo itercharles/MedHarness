@@ -18,6 +18,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - `docs/agents.md`, `docs/ai-security.md`, `docs/architecture.md` and `build code --help`
   say that `build code` follows the implementation plan file, not `implementation_notes`,
   as it has since #547 (#606).
+- The history hints of `verify impact --cr` and `build plan` no longer name SOUP items, nor
+  start from them. A SOUP item changes with a version pin, so its past co-changes were pin
+  bumps, and every CR that touched a file a bump edits was told to review it (#610).
 
 ## [0.101.0] — 2026-12-19
 

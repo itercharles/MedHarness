@@ -2,8 +2,8 @@ id: SRS-090
 title: verify impact names items that changed together in past CRs
 risk: medium
 content: |-
-  `verify impact --cr` shall warn, for each item that this CR neither changes nor lists in `reviewed_items`, when it changed together with an item or a code file this CR changes in at least two past CRs that were at least half of the past CRs that changed that item or file, naming the count and the CRs. Past CRs shall be read from the first-parent history of the base branch, by the CR ID in each commit subject; a commit naming no CR, and a CR that changed more than 60 code files, shall be left out. A shallow clone shall be reported as history not read. The warning shall never block.
-verification_criteria: A co-changed item is named with the count and the CRs, from an item and from a file; a reviewed item, one shared CR and a share under half are not; commits with no CR and sweeps are ignored; a shallow clone says history was not read; the exit code is what it is without the hints.
+  `verify impact --cr` shall warn, for each item that this CR neither changes nor lists in `reviewed_items`, when it changed together with an item or a code file this CR changes in at least two past CRs that were at least half of the past CRs that changed that item or file, naming the count and the CRs. Past CRs shall be read from the first-parent history of the base branch, by the CR ID in each commit subject; a commit naming no CR, and a CR that changed more than 60 code files, shall be left out. An item of a SOUP type shall be neither named nor counted as a source, since it changes with a version pin, which `verify soup` checks. A shallow clone shall be reported as history not read. The warning shall never block.
+verification_criteria: A co-changed item is named with the count and the CRs, from an item and from a file; a reviewed item, one shared CR and a share under half are not; commits with no CR and sweeps are ignored; a SOUP item is neither named nor a source; a shallow clone says history was not read; the exit code is what it is without the hints.
 testing: |-
   T1: An item that changed with a changed item, and one with a changed file, in two past CRs: named, with the count and the CRs.
   T2: An item the CR lists in reviewed_items: not named.
@@ -11,5 +11,6 @@ testing: |-
   T4: Commits whose subject names no CR, and a CR that changed more than 60 code files: ignored.
   T5: A shallow clone: a warning that history was not read.
   T6: The hints do not change the exit code.
+  T7: A SOUP item that changed with a changed file in two past CRs: not named, and a CR that changes it gets no hint from it.
 verification_method:
 - Test

@@ -699,7 +699,9 @@ def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
         return [{"code": "history_unread", "field": "history",
                  "message": "history: the clone is shallow, so past CRs were not read for items that change together; "
                             "a full clone (`fetch-depth: 0`) reads them."}]
-    bookkeeping = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect", "release")}
+    # A SOUP item changes with a pin, which `verify soup` checks against the manifests;
+    # its co-changes are past pin bumps, not dependencies of this CR.
+    bookkeeping = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect", "release", "soup")}
     past = []
     for cr, (items, code) in git.cr_history(repo_root, since_ref, dhf_path, cr_code).items():
         if cr == cr_id or len(code) > HISTORY_SWEEP_FILES:
