@@ -108,6 +108,7 @@ DESIGN = [
     f"{MH} item create --type SWDD --data " + _json({
         "title": "PDF writer design", "content": "Uses a PDF library.", "implements": ["SRS-002"],
         "module": ["MODULE-001"]}),
+    "mkdir -p docs/reviews && printf '## Implementation Steps\\n1. Add the PDF writer.\\n' > docs/reviews/CR-001-Implementation-Plan.md",
     f"{MH} item update CR-001 --data " + _json({
         "affected_risk_items": [],
         "reviewed_items": ["UC-001", "MODULE-001"],

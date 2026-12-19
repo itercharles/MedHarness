@@ -230,6 +230,10 @@ def design_review_file(repo_root: Path, cr_id: str) -> Path:
     return repo_root / "docs" / "reviews" / f"{cr_id}-Design-Review.md"
 
 
+def implementation_plan_file(repo_root: Path, cr_id: str) -> Path:
+    return repo_root / "docs" / "reviews" / f"{cr_id}-Implementation-Plan.md"
+
+
 def _read_design_review_data(repo_root: Path, cr_id: str, before: str | None = None) -> dict:
     """The verdict and issues of the review file the reviewer just wrote.
 

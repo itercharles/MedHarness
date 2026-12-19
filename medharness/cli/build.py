@@ -95,6 +95,8 @@ def _require_cr(dhf: Path, cr_id: str, command: str, *, needs_plan: bool = False
 
     The CR's state is the project's to move (`item transition`); the stages do not read it.
     """
+    from medharness.services.stage_run import implementation_plan_file  # noqa: PLC0415
+
     try:
         store = open_store(dhf)
         if not store.tracks_files:
@@ -108,10 +110,11 @@ def _require_cr(dhf: Path, cr_id: str, command: str, *, needs_plan: bool = False
                 f"The {cr_type} type does not declare {', '.join(missing)}, which `{command}` records or reads. "
                 f"Add them to it in config/doc_types/, as the shipped cr.yaml declares them."
             )
-        if needs_plan and not str(item.get("implementation_notes") or "").strip():
+        plan = implementation_plan_file(dhf.resolve().parent, cr_id)
+        if needs_plan and not (plan.is_file() and plan.read_text(encoding="utf-8").strip()):
             raise ValueError(
-                f"CR '{cr_id}' has no implementation_notes to implement. Run `medharness build plan --cr {cr_id}`, "
-                f"or record them with `medharness item update`."
+                f"CR '{cr_id}' has no implementation plan to implement: {plan.relative_to(dhf.resolve().parent)} "
+                f"is missing or empty. Run `medharness build plan --cr {cr_id}`, which writes it with the design."
             )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc

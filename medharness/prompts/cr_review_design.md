@@ -47,9 +47,11 @@ the item files themselves.
 
    **SWDD and implementation note clarity** — For SWDD items: is the design decision
    clearly stated? Would a competent developer know what to build without re-reading
-   source code or re-deriving design choices from the SRS? For the `implementation_notes`
-   field on the CR item: are the steps concrete, ordered, and complete enough to
-   implement without additional context?
+   source code or re-deriving design choices from the SRS? For the implementation plan,
+   `docs/reviews/{{cr_id}}-Implementation-Plan.md`: are the steps concrete, ordered, and
+   complete enough to implement without additional context? A missing plan is an issue.
+   The CR's `implementation_notes` is its summary: flag it if it does not say what the CR
+   changes and why, or if it holds the plan (file lists, steps) instead.
 
    **Requirement level** — For CRS, SYS and SRS items: does the text say what is
    observed, in a few sentences, without how it is done (algorithms, data structures,
