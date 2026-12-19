@@ -1,5 +1,7 @@
 """YAML file loader for items."""
 
+import copy
+import functools
 from pathlib import Path
 import yaml
 from typing import Any, Dict, List, Optional
@@ -19,6 +21,13 @@ _SYSTEM_FIELDS = {
     # Explicit fields on the Item model — available for any doc type
     'reviewer', 'review_date',
 }
+
+
+# One command reads the DHF many times over; parsing is what costs, so it is done once per
+# distinct file content, with libyaml when it is installed.
+@functools.lru_cache(maxsize=8192)
+def _parse(raw: bytes) -> Any:
+    return yaml.load(raw, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
 class ItemLoader:
@@ -67,8 +76,8 @@ class ItemLoader:
         # A file that will not load is an error, never a skipped item: dropping
         # it silently shrinks every coverage denominator it would have been in.
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                data = yaml.safe_load(f)
+            # The Item keeps references into what it is built from, and the parse is shared.
+            data = copy.deepcopy(_parse(file_path.read_bytes()))
         except (OSError, yaml.YAMLError) as exc:
             raise ValidationError(f"{file_path} could not be read: {exc}") from exc
 

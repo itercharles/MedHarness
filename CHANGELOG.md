@@ -11,6 +11,13 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- Commands read the DHF about ten times faster: items are parsed with libyaml when it is
+  installed, and each file's content is parsed once per process. Every lookup used to
+  re-read the whole DHF with the pure-Python parser, so `verify dhf` and `build release`
+  slowed with every completed CR. On a DHF of 56 CRs, `verify dhf` went from 14.5 s to
+  1.3 s and `build release` from 92 s to 9 s, with the same output (#613).
+
 ## [0.101.1] — 2026-12-19
 
 Three fixes, no action needed. The history hints stop naming SOUP items, which were the
