@@ -11,6 +11,13 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.101.0] — 2026-12-19
+
+Three changes to the AI stages and the gates. Nothing that passed fails: the two new
+checks are warnings that never block, even under `--strict`. One change needs action:
+a CR designed on an earlier release but not yet built has no plan file, so `build code`
+refuses it until `build plan` is run on it again (#547).
+
 ### Added
 - `verify impact --cr` names items that changed together with this CR's items or code
   files in past CRs and that it neither changes nor reviews, for example
