@@ -202,12 +202,17 @@ def _check_cr_workflow_fields(dhf_path: Path, cr_id: str) -> list[dict]:
 def validate_generate_dhf(
     cr_id: str,
     dhf_path: Path,
-    changed_items: dict[str, list[str]],
+    changed_items: dict[str, list[str]] | None,
     code_changed: list[str] | None = None,
 ) -> list[dict]:
-    """Validate `build plan` output without relying on a spec artifact."""
+    """Validate `build plan` output without relying on a spec artifact.
+
+    ``changed_items`` is None when the diff could not be read: only the checks that need no diff run.
+    """
     errors = _validate_schema_and_traceability(dhf_path)
     errors.extend(_check_cr_workflow_fields(dhf_path, cr_id))
+    if changed_items is None:
+        return errors
 
     listed_items, item_errors = _list_items(dhf_path, "changed_items")
     errors.extend(item_errors)

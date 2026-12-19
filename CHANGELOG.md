@@ -11,6 +11,11 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- `build plan` on a branch whose diff it cannot read reports the diff error alone. It
+  also used to run the checks that need the diff on an empty list, and reported the items
+  the run had created as "not changed", sending the fix pass after a correct record (#604).
+
 ## [0.101.0] — 2026-12-19
 
 Three changes to the AI stages and the gates. Nothing that passed fails: the two new
