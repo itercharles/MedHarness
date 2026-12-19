@@ -11,6 +11,12 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- `build plan` no longer fails a design on what `verify dhf` only warns about. The open
+  follow-up of a finished CR failed every new CR's design, and the fix pass could not clear
+  it; another CR's unfinished record and an unknown config key did the same. The fix pass now
+  takes what blocks `verify dhf`, and uncovered items (#616).
+
 ## [0.101.2] — 2026-12-19
 
 Commands read the DHF about ten times faster, with the same output. No action needed.
