@@ -11,6 +11,44 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.101.0] — 2026-12-19
+
+Three changes to the AI stages and the gates. Nothing that passed fails: the two new
+checks are warnings that never block, even under `--strict`. One change needs action:
+a CR designed on an earlier release but not yet built has no plan file, so `build code`
+refuses it until `build plan` is run on it again (#547).
+
+### Added
+- `verify impact --cr` names items that changed together with this CR's items or code
+  files in past CRs and that it neither changes nor reviews, for example
+  `SRS-014: changed with SRS-010 in 3 of 4 past CRs (CR-050, CR-061, CR-067)`. Past CRs
+  are read from the base branch's first-parent history by the CR ID in each commit
+  subject; a pair counts at two or more CRs that are half or more of the source's; sweeps
+  of more than 60 code files are left out. It never blocks. `build plan` reports the same
+  warnings and its prompt asks the model to examine each. Replayed on ContourLab's 48
+  CRs, about 7 in 10 hints named an item the CR did change or review (#555). Design:
+  `docs/reviews/2026-12-19-history-hints-design.md`.
+- `verify dhf` warns when a sentence of an item repeats one of its parent's almost word
+  for word (`WARN [repeats]`), naming the item, the parent and how many sentences: an
+  SRS that restates its SYS adds nothing a tier lower. A sentence of eight words or more
+  counts when it scores 0.85 or more against a parent sentence, on the links the upstream
+  `required_traceability` rules declare. The warning never blocks, even under `--strict`.
+  `build plan` sends the model back for a repeat in an item its run wrote, and leaves one
+  in an untouched item to the warning (#541). Design:
+  `docs/reviews/2026-12-19-repeated-parent-text-design.md`.
+
+### Changed
+- The build plan leaves the DHF. `build plan` writes it to
+  `docs/reviews/<CR>-Implementation-Plan.md`, beside the design review, and
+  `implementation_notes` becomes the CR's summary: a few sentences on what it changes and
+  why, rendered under "Summary" in the CR specification. `build code` follows the plan
+  file and refuses a CR without one, naming `build plan`; when the build differs from the
+  plan it says how in the summary. The design and code reviews read the plan file. The
+  plan was 40–67% of each recent ContourLab CR file, working material the code and its
+  pull request carry once built (#547). Existing CRs keep their notes; a CR designed
+  before this release gets its plan file from `build plan`. Design:
+  `docs/reviews/2026-12-19-implementation-plan-out-of-the-dhf-design.md`.
+
 ## [0.100.0] — 2026-12-17
 
 The first release since 1.0 was postponed (2026-12-17) until outreach starts: the fixes

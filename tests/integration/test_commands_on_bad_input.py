@@ -246,7 +246,7 @@ class TestBuildArguments:
 
     def test_code_without_a_plan_is_refused_before_any_model_runs(self, project: Path) -> None:
         result = _run(project, "build", "code", "--cr", "CR-001")
-        assert result.exit_code == 1 and "no implementation_notes" in result.stderr
+        assert result.exit_code == 1 and "CR-001-Implementation-Plan.md is missing or empty" in result.stderr
 
 
 class TestInit:

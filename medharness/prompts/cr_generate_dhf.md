@@ -162,13 +162,15 @@ Then record the result on the CR in one update:
 
 - `affected_items` — every item you created or updated, not the CR itself.
   `medharness --dhf {{dhf}} verify impact --cr {{cr_id}}` compares this list with what the branch
-  changes, in both directions.
+  changes, in both directions. Its warnings also name items that changed together with yours
+  in past CRs: examine each, then change it or list it here with why it is unchanged.
 - `reviewed_items` — every item you examined and left unchanged that depends on a
   changed item or that a check may require. Each must have an `unchanged` entry.
 - `affected_risk_items` — every RISK and RCM item that is relevant, changed or not;
   `[]` when none. Do not omit it.
 - `impact_analysis` — the record of Steps 1–5 (shape below).
-- `implementation_notes` — the plan (format below).
+- `implementation_notes` — the CR's summary, three to eight sentences (below). The
+  plan itself goes in `docs/reviews/{{cr_id}}-Implementation-Plan.md`, not in the DHF.
 
       medharness --dhf {{dhf}} item update {{cr_id}} --data '{"affected_items": [...], "reviewed_items": [...], "affected_risk_items": [...], "impact_analysis": {...}, "implementation_notes": "..."}'
 
@@ -209,13 +211,18 @@ found in at least three words — `TODO`, `n/a` or `no effect` fails.
 
 ### implementation_notes
 
-The primary input for the `build code` session: write it so a developer can implement
-the CR without re-reading the source or re-deriving design decisions.
+The CR's summary, kept in the DHF and rendered in its specification: three to eight
+sentences saying what the CR changes and why, and which modules it touches. No file
+lists, steps or code: those are the plan's.
+
+### The implementation plan
+
+Write the plan to `docs/reviews/{{cr_id}}-Implementation-Plan.md`, beside the design
+review. It is the primary input for the `build code` session, reviewed with the design:
+write it so a developer can implement the CR without re-reading the source or
+re-deriving design decisions. It is not a DHF item.
 
 ```
-## Overview
-One paragraph: what this CR changes and why.
-
 ## Current State
 Describe the relevant existing code — modules involved, key types, current
 behaviour. Reference specific files and functions by name.
@@ -373,3 +380,4 @@ The options combine. Do **not** write YAML files directly.
 - Do not move the CR through its lifecycle; that is the project's to do.
 - Do not edit the CR item except: `triage_result`, only when rejecting (Step 2); `affected_items`,
   `reviewed_items`, `affected_risk_items`, `impact_analysis` and `implementation_notes` (Step 6).
+  The implementation plan is a file in `docs/reviews/`, not a field of the CR.

@@ -35,6 +35,8 @@ def test_the_code_prompt_shows_how_a_python_test_claims_a_requirement(tmp_path: 
     replace_placeholders(tmp_path, "Markers")
     CliRunner().invoke(main, ["--dhf", str(tmp_path / "DHF"), "item", "update", "CR-001", "--data",
                               '{"implementation_notes": "Follow the plan."}'])
+    (tmp_path / "docs" / "reviews").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "docs" / "reviews" / "CR-001-Implementation-Plan.md").write_text("1. Follow it.\n")
 
     result = CliRunner().invoke(main, ["--dhf", str(tmp_path / "DHF"), "build", "code", "--cr", "CR-001", "--prompt"])
 

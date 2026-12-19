@@ -36,6 +36,8 @@ def test_it_prints_what_the_ci_agent_is_given(dhf: Path, stage: str, assemble: s
     from medharness.services import prompt_assembly
 
     open_store(dhf).update_item("CR-001", {"implementation_notes": "Follow the plan."})
+    (dhf.parent / "docs" / "reviews").mkdir(parents=True, exist_ok=True)
+    (dhf.parent / "docs" / "reviews" / "CR-001-Implementation-Plan.md").write_text("1. Follow it.\n")
 
     r = CliRunner().invoke(main, ["--dhf", str(dhf), "build", stage, "--cr", "CR-001", "--prompt"])
 

@@ -68,6 +68,8 @@ CI runs exactly this in the job `Own DHF - all tests pass, every requirement ver
 | `build validation` | SRS-071 to SRS-074 | covered |
 | `verify impact` without `--cr`: a branch that needs a CR names one | SRS-075 | covered |
 | `verify dhf`, what the checks cannot see and configuration keys it does not read | SRS-076 and SRS-077 | covered |
+| `verify dhf`, a sentence that repeats its parent's | SRS-089 | covered |
+| `verify impact`, items that changed together in past CRs | SRS-090 | covered |
 | `build plan` and `build code`, the record each leaves on the CR (`ai_runs`) | SRS-079 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |
 

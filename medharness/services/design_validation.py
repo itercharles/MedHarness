@@ -19,7 +19,7 @@ import yaml
 
 from dhfkit.exceptions import DHFDataError, ValidationError
 from dhfkit.store import open_store
-from medharness.services.verify_dhf import ci_structural_gate
+from medharness.services.verify_dhf import ci_structural_gate, parent_repeats, repeat_fix, repeat_message
 
 
 
@@ -62,7 +62,7 @@ def cascade_children(config) -> dict[str, list[str]]:
 
 #: The findings of `verify dhf` that are not the fix pass's business: design still to be written,
 #: the project's config, which a model run cannot change, and how far the checks reach.
-_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields", "blind"})
+_ADVISORY_KINDS = frozenset({"verification", "placeholder", "cr-fields", "blind", "repeats"})
 
 
 def triage_rejected(cr_item: dict | None) -> bool:
@@ -259,7 +259,12 @@ def validate_generate_dhf(
                 ),
             })
 
-    errors.extend(_validate_cascade_completeness(created_ids, by_id, open_store(dhf_path).config))
+    config = open_store(dhf_path).config
+    # The whole-DHF warning is advisory; on the items this run wrote, a repeat is the run's to fix.
+    for r in parent_repeats(listed_items, config, only=set(ordered_changed_ids)):
+        errors.append({"field": f"{r['id']}.content", "issue": repeat_message(r),
+                       "fix": repeat_fix(r, f"medharness --dhf {dhf_path} item update")})
+    errors.extend(_validate_cascade_completeness(created_ids, by_id, config))
     errors.extend(impact_findings(dhf_path, cr_id, changed_items, code_changed))
     return errors
 
@@ -661,6 +666,63 @@ def check_near_duplicates(dhf_path: Path, changed_items: dict[str, list[str]]) -
                            f"update {closest[0]} instead if it is the same requirement.",
             })
     return warnings
+
+
+#: A hint needs this many past CRs that changed both, and at least this share of those that
+#: changed its source; one shared CR is chance. Measured on ContourLab's history (#555).
+HISTORY_MIN_CRS = 2
+HISTORY_MIN_SHARE = 0.5
+#: A CR that changed more code files than this is a sweep (a reformat, a rename): its pairs are noise.
+HISTORY_SWEEP_FILES = 60
+
+
+def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
+                  changed_items: dict[str, list[str]], code_changed: list[str]) -> list[dict]:
+    """Warnings for items that changed with this CR's items or files in past CRs, and that it neither changes nor reviews.
+
+    A co-change is evidence, not a dependency: it advises and never blocks.
+    """
+    from medharness.services import git
+
+    try:
+        store = open_store(dhf_path)
+        by_id = {item["id"]: item for item in store.list_items()}
+    except Exception:
+        return []
+    cr_code = next((dt.code for dt in store.config.doc_types if dt.role == "change_request"), "CR")
+    if git.is_shallow(repo_root):
+        return [{"code": "history_unread", "field": "history",
+                 "message": "history: the clone is shallow, so past CRs were not read for items that change together; "
+                            "a full clone (`fetch-depth: 0`) reads them."}]
+    bookkeeping = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect", "release")}
+    past = []
+    for cr, (items, code) in git.cr_history(repo_root, since_ref, dhf_path, cr_code).items():
+        if cr == cr_id or len(code) > HISTORY_SWEEP_FILES:
+            continue
+        past.append((cr, {i for i in items if i.rsplit("-", 1)[0] not in bookkeeping}, code))
+    if not past:
+        return []
+    changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
+    reviewed = set((by_id.get(cr_id) or {}).get("reviewed_items") or [])
+    best: dict[str, tuple[int, int, str, list[str]]] = {}
+    for source in sorted(changed) + sorted(code_changed):
+        with_source = [(cr, items) for cr, items, code in past if source in items or source in code]
+        together: dict[str, list[str]] = {}
+        for cr, items in with_source:
+            for uid in items - {source}:
+                together.setdefault(uid, []).append(cr)
+        for uid, crs in together.items():
+            if (uid in changed or uid in reviewed or uid not in by_id or len(crs) < HISTORY_MIN_CRS
+                    or len(crs) < HISTORY_MIN_SHARE * len(with_source)):
+                continue
+            if uid not in best or (len(crs), -len(with_source)) > (best[uid][0], -best[uid][1]):
+                best[uid] = (len(crs), len(with_source), source, sorted(crs))
+    return [
+        {"code": "history", "field": uid,
+         "message": f"{uid}: changed with {source} in {n} of {of} past CRs ({', '.join(crs)}); "
+                    f"{cr_id} neither changes nor reviews it"}
+        for uid, (n, of, source, crs) in sorted(best.items())
+    ]
 
 
 LARGE_EDIT_LINES = 40
