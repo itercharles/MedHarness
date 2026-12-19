@@ -160,3 +160,14 @@ def test_a_hint_does_not_change_the_exit_code(repo: Path, tmp_path: Path, monkey
     _branch(repo, ["SRS-001"])
     with_, answer = _verify(repo, monkeypatch)
     assert _hints(answer) and with_.exit_code == without.exit_code
+
+
+@pytest.mark.dhf_links("SRS-090")
+@pytest.mark.dhf_testing("T7")
+def test_a_soup_item_is_neither_named_nor_a_source(repo: Path, monkeypatch) -> None:
+    _change(repo, "CR-010: bump the pin", ["SOUP-001", "SWDD-001"], ["src/app.py"])
+    _change(repo, "CR-011: bump the pin again", ["SOUP-001", "SWDD-001"], ["src/app.py"])
+    _branch(repo, ["SOUP-001"], files=["src/app.py"])
+    _, answer = _verify(repo, monkeypatch)
+    assert [h.split(":")[0] for h in _hints(answer)] == ["SWDD-001"]
+    assert "with src/app.py" in _hints(answer)[0]
