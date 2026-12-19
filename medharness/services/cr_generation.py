@@ -68,7 +68,8 @@ def _code_paths(dhf_path: Path, repo_root: Path) -> tuple[str, ...]:
 
 
 def _validate_design(run: Run, name: str, items_changed: dict) -> list[dict]:
-    errors = design_validation.validate_generate_dhf(run.cr_id, run.dhf_path, items_changed, run.code_changed())
+    errors = design_validation.validate_generate_dhf(
+        run.cr_id, run.dhf_path, None if run.unreadable else items_changed, run.code_changed())
     run.steps.append(_step(name, "failed" if errors else "ok"))
     return errors
 

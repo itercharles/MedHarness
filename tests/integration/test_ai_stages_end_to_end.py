@@ -205,7 +205,9 @@ class TestBuildPlan:
         _plan(tmp_path, design=[{"run": DESIGN}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
 
         by_default = _report(_run("build", "plan", "--cr", "CR-001"))
-        assert any(e.startswith("diff: ") and "origin/main" in e for e in by_default["errors"])
+        # Alone: without a diff nothing says which items the run created, so none is called unchanged.
+        [only] = by_default["errors"]
+        assert only.startswith("diff: ") and "origin/main" in only
 
         _git(project, "checkout", "-q", "--", ".")
         _git(project, "clean", "-fdq", "--", "DHF", "docs")
