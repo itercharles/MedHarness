@@ -4,8 +4,8 @@ You are reviewing implementation code that was just generated for CR {{cr_id}}.
 
 Requirement-to-test coverage has already been verified mechanically by the
 harness before this review runs. Your job is the things a script cannot judge:
-completeness against the CR and its `implementation_notes`, test depth, and code
-quality.
+completeness against the CR and its implementation plan
+(`docs/reviews/{{cr_id}}-Implementation-Plan.md`), test depth, and code quality.
 
 ## Inputs
 
@@ -23,7 +23,8 @@ quality.
 
 3. Judge:
    - **Completeness** — does the code implement everything the CR and its
-     `implementation_notes` call for?
+     implementation plan call for? A deviation from the plan is fine when the CR's
+     `implementation_notes` says how and why.
    - **Test depth** — beyond the annotated tests, does coverage match the
      surface area of the change? Are edge cases addressed, not just the
      happy path?

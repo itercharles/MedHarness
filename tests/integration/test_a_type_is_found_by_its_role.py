@@ -58,6 +58,8 @@ def test_the_code_prompt_maps_modules_of_another_code(tmp_path: Path) -> None:
     dhf = _replace(tmp_path, "MODULE", "COMP", {"code: MODULE\n": "code: COMP\n"},
                    also={"swdd.yaml": ("  - MODULE\n", "  - COMP\n")})
     _edit(dhf, "CR-001", implementation_notes="Implement the change.")
+    (dhf.parent / "docs" / "reviews").mkdir(parents=True, exist_ok=True)
+    (dhf.parent / "docs" / "reviews" / "CR-001-Implementation-Plan.md").write_text("1. Follow it.\n")
 
     result = CliRunner().invoke(main, ["--dhf", str(dhf), "build", "code", "--cr", "CR-001", "--prompt"])
 
@@ -238,6 +240,8 @@ def _rename_field(root: Path, doc_type: str, uid: str, old: str, new: str) -> Pa
 def test_the_code_prompt_maps_modules_through_a_renamed_field(tmp_path: Path) -> None:
     dhf = _rename_field(tmp_path, "swdd", "SWDD-001", "module", "component")
     _edit(dhf, "CR-001", implementation_notes="Implement the change.")
+    (dhf.parent / "docs" / "reviews").mkdir(parents=True, exist_ok=True)
+    (dhf.parent / "docs" / "reviews" / "CR-001-Implementation-Plan.md").write_text("1. Follow it.\n")
 
     result = CliRunner().invoke(main, ["--dhf", str(dhf), "build", "code", "--cr", "CR-001", "--prompt"])
 

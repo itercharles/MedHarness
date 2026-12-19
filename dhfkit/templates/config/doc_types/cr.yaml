@@ -54,7 +54,9 @@ properties:
   label: Category
 - name: implementation_notes
   format: long_text
-  label: Implementation Notes
+  label: Summary
+  # What the CR changes and why, in a few sentences; `build plan` writes the plan itself to
+  # docs/reviews/<CR>-Implementation-Plan.md, outside the DHF.
 - name: triage_result
   label: Triage Result
   # {verdict, notes} written by `build plan` only when it rejects the CR (step 2); an accepted CR has none

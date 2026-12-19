@@ -69,6 +69,8 @@ class TestDevelopCrJsonContract:
         data = yaml.safe_load(cr.read_text())
         data.update(id="CR-200", implementation_notes="Implement the planned change.")
         cr.with_name("CR-200.yaml").write_text(yaml.safe_dump(data))
+        (tmp_path / "docs" / "reviews").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "docs" / "reviews" / "CR-200-Implementation-Plan.md").write_text("1. Implement it.\n")
         return tmp_path / "DHF"
 
     def test_json_payload_has_documented_keys(self, dhf):

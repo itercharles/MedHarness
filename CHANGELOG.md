@@ -11,6 +11,18 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- The build plan leaves the DHF. `build plan` writes it to
+  `docs/reviews/<CR>-Implementation-Plan.md`, beside the design review, and
+  `implementation_notes` becomes the CR's summary: a few sentences on what it changes and
+  why, rendered under "Summary" in the CR specification. `build code` follows the plan
+  file and refuses a CR without one, naming `build plan`; when the build differs from the
+  plan it says how in the summary. The design and code reviews read the plan file. The
+  plan was 40–67% of each recent ContourLab CR file, working material the code and its
+  pull request carry once built (#547). Existing CRs keep their notes; a CR designed
+  before this release gets its plan file from `build plan`. Design:
+  `docs/reviews/2026-12-19-implementation-plan-out-of-the-dhf-design.md`.
+
 ## [0.100.0] — 2026-12-17
 
 The first release since 1.0 was postponed (2026-12-17) until outreach starts: the fixes
