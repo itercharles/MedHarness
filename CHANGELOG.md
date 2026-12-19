@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.101.3] — 2026-12-19
+
+`build plan` stops failing a design on another CR's open follow-up. No action needed.
+
 ### Fixed
 - `build plan` no longer fails a design on what `verify dhf` only warns about. The open
   follow-up of a finished CR failed every new CR's design, and the fix pass could not clear
