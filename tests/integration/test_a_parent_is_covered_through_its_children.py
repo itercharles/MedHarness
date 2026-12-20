@@ -66,7 +66,7 @@ def test_one_child_failing_leaves_the_parents_uncovered_and_names_it(dhf: Path, 
     assert "SYS-001: covered through its children, but SRS-002 has no passing test" in answer["errors"]
     assert "CRS-001: covered through its children, but SRS-002 has no passing test" in answer["errors"]
     assert "coverage: 0 of 1 SYS covered by a passing test; uncovered: SYS-001" in answer["errors"]
-    assert answer["summary"] == "Failed: 1/4 requirement(s) covered by passing tests."
+    assert answer["summary"] == "Failed: 1/4 requirement(s) covered by passing tests; 1 test point(s) uncovered."
 
 
 @pytest.mark.dhf_links("SRS-005", "SRS-024")

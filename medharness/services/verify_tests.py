@@ -235,10 +235,13 @@ def ci_test_coverage_gate(
     else:
         warnings += [f"{f['error']} — pass --strict to block on this" for f in missing_findings]
 
+    summary = (f"{covered}/{total} requirement(s) covered by passing tests" if cr_id is None
+               else f"{cr_id}: {covered}/{total} requirement(s) it changed are covered by passing tests")
+    open_points = sum(len(tp["uncovered"]) for tp in testing_points)
+    if open_points:
+        summary += f"; {open_points} test point(s) uncovered"
     return gate_result(
-        "verify tests", not errors,
-        f"{covered}/{total} requirement(s) covered by passing tests." if cr_id is None
-        else f"{cr_id}: {covered}/{total} requirement(s) it changed are covered by passing tests.",
+        "verify tests", not errors, summary + ".",
         errors=errors, warnings=warnings,
         results=results,
         testing_points=testing_points,
