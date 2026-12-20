@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- `verify tests` counts its uncovered test points in the summary: it said every requirement was covered while failing on one (#619).
+
 ## [0.101.3] — 2026-12-19
 
 `build plan` stops failing a design on another CR's open follow-up. No action needed.
