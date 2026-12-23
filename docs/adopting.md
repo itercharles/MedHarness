@@ -19,7 +19,7 @@ Run `medharness init` as in the [README](../README.md#quick-start), then replace
 
 | Replace | Why |
 |---------|-----|
-| `DHF/items/` | The sample items. Delete them and add your own, or keep them while you learn the schema |
+| `DHF/items/` | The sample items. Keep them while you learn the schema, or start empty: `rm DHF/items/*/*.yaml`, before the first commit so that your items are numbered from 001 |
 | `DHF/config/global.yaml` | Check the project name. Anything else you set here overrides a default ([Configuration](configuration.md#changing-the-defaults)) |
 | `AGENTS.md` | Describe the product, so every coding agent, and the AI stages, reason about your domain |
 

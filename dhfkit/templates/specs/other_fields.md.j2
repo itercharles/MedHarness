@@ -1,0 +1,4 @@
+{% for field in fields if field.name not in shown and (item[field.name] or item[field.name] is sameas false) %}
+**{{ field.label }}**: {{ item[field.name] | listed }}
+
+{% endfor %}

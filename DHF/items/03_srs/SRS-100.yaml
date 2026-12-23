@@ -1,0 +1,11 @@
+id: SRS-100
+title: The released specifications say what the DHF holds, and nothing else
+risk: medium
+verification_method:
+- Test
+content: The specifications `build release` writes shall print every value recorded in an item of their type, the fields a project adds to the type included, and shall say nothing of the product that the DHF does not hold, so that a reviewer reads the project's own record. A field nobody filled shall not be printed as an empty value or counted as a zero.
+verification_criteria: A value set in each text field of each type is in that type's specification; no specification describes MedHarness or claims compliance; a blank field leaves no label behind, and a blank part of a risk's evaluation reads `Not recorded`.
+testing: |-
+  T1: No specification describes MedHarness or claims compliance.
+  T2: A value in every text field of every type, and in a field the project added, is in the specification.
+  T3: Blank fields leave no empty label or table, and an empty SOUP register says so.

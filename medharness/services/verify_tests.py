@@ -248,6 +248,8 @@ def ci_test_coverage_gate(
     open_points = sum(len(tp["uncovered"]) for tp in testing_points)
     if open_points:
         summary += f"; {open_points} test point(s) uncovered"
+    if errors and covered == total and not open_points:
+        summary += f"; {len(errors)} other error(s)"
     return gate_result(
         "verify tests", not errors, summary + ".",
         errors=errors, warnings=warnings,

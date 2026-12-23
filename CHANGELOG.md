@@ -11,6 +11,13 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- A specification says only what the DHF holds, and all of it. The customer requirement and architecture specifications no longer describe MedHarness itself; every field of an item is printed, among them `verification_criteria`, a module's `safety_class`, `segregation_rationale` and `paths`, and the fields a project adds; and what nobody recorded is not printed as an empty table or a zero. The empty signature block of the change request specification is gone: signatures are in the approval sheet. A template of your own in `DHF/documents/specs/` is used as before (SRS-100, #660).
+
+### Fixed
+- `build release` no longer crashes on a change request whose impact dimension lists no `items`, as in the update `verify impact` prints and in the tutorial (#659).
+- `verify tests` says how many other errors there are when it fails with every requirement covered, and the fix for an unevaluated risk names the values each field takes (#661).
+
 ## [0.106.0] — 2026-12-23
 
 A first run says what matters: the warnings every new project gets take a line each kind, not each item. `build validation` no longer fails at random on git's background maintenance.

@@ -284,11 +284,13 @@ _RISK_FIELDS = ("hazard", "effect", "severity_pre", "probability_pre", "severity
 
 
 def _unevaluated_risks(adapter) -> list[dict]:
-    """Per risk item, the fields of its evaluation that are blank."""
-    asked = {dt.code: [f for f in _RISK_FIELDS if any(isinstance(p, dict) and p.get("name") == f for p in dt.properties or [])]
+    """Per risk item, the fields of its evaluation that are blank, each with the values it takes."""
+    asked = {dt.code: {p["name"]: "|".join(p.get("options") or ["value"]) for p in dt.properties or []
+                       if isinstance(p, dict) and p.get("name") in _RISK_FIELDS}
              for dt in adapter.config.doc_types if dt.role == "risk"}
     return [{"id": item["id"], "fields": blank} for item in adapter.list_items()
-            if (blank := [f for f in asked.get(item.get("type"), []) if not str(item.get(f) or "").strip()])]
+            if (blank := {f: allowed for f, allowed in asked.get(item.get("type"), {}).items()
+                          if not str(item.get(f) or "").strip()})]
 
 
 #: A child sentence this close to one of its parent's repeats it; measured on ContourLab's DHF,
@@ -433,9 +435,9 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
             f"{update} {p['id']} --data '{json.dumps({f: '<the real text>' for f in p['fields']})}'")
     # A new check: a warning, even under --strict, until the next major.
     for r in results.get("unevaluated_risks", []):
-        add("risk", "warning", f"{r['id']}.{r['fields'][0]}",
+        add("risk", "warning", f"{r['id']}.{next(iter(r['fields']))}",
             f"{r['id']}: the risk is not evaluated: {', '.join(r['fields'])} {'is' if len(r['fields']) == 1 else 'are'} blank",
-            f"{update} {r['id']} --data '{json.dumps({f: '<value>' for f in r['fields']})}'")
+            f"{update} {r['id']} --data '{json.dumps({f: f'<{allowed}>' for f, allowed in r['fields'].items()})}'")
     # Work a finished change handed on: it stays in view until a CR takes it up, and never blocks.
     for open_ in results.get("open_follow_ups", []):
         add("follow-up", "warning", f"{open_['id']}.impact_analysis.{open_['dimension']}",

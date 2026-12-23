@@ -20,15 +20,7 @@
 
 ## 1. Introduction
 
-This document specifies the Risk Control Measures for {{ project_name }}. This specification is part of the Design History File (DHF) and provides comprehensive documentation of risk mitigation strategies for regulatory compliance.
-
-### 1.1 Purpose
-
-This document provides a comprehensive list of all risk control measures, their implementation status, and traceability to the risks they mitigate and system requirements they implement.
-
-### 1.2 Scope
-
-This specification covers all risk control measures defined in the MedHarness system as of {{ generation_date }}.
+This document lists the risk control measures in the Design History File (DHF) of {{ project_name }} on {{ generation_date }}: what each records and the items it links to.
 
 ---
 
@@ -63,13 +55,8 @@ This specification covers all risk control measures defined in the MedHarness sy
 {% endfor %}
 {% endif %}
 
-#### Control Classification
-
-| Attribute | Value |
-|-----------|-------|
-| **Control Type** | {{ item.control_type }} |
-| **Implementation Status** | {{ item.implementation_status }} |
-| **Status** | {{ item.status }} |
+{% set shown = ['id', 'title', 'content', 'status', 'control_type', 'implementation_status'] %}
+{% include "other_fields.md.j2" %}
 
 </div>
 
@@ -85,6 +72,7 @@ This specification covers all risk control measures defined in the MedHarness sy
 |--------|-------|
 | **Total RCMs** | {{ items | length }} |
 
+{% if items | selectattr('control_type') | list %}
 ### 3.2 Control Type Distribution
 
 | Control Type | Count |
@@ -93,12 +81,15 @@ This specification covers all risk control measures defined in the MedHarness sy
 | **Protective Measure** | {{ items | selectattr('control_type', 'equalto', 'Protective Measure') | list | length }} |
 | **Information for Safety** | {{ items | selectattr('control_type', 'equalto', 'Information for Safety') | list | length }} |
 
+{% endif %}
+{% if items | selectattr('implementation_status') | list %}
 ### 3.3 Implementation Status
 
 | Status | Count |
 |--------|-------|
 | **Implemented** | {{ items | selectattr('implementation_status', 'equalto', 'Implemented') | list | length }} |
 | **Planned** | {{ items | selectattr('implementation_status', 'equalto', 'Planned') | list | length }} |
+{% endif %}
 
 ---
 

@@ -14,6 +14,10 @@ _CODE = re.compile(r"^(`{3,}).*?^\1|(`+).+?\2", re.S | re.M)
 _TEMPLATE_TAG = re.compile(r"</?(?:div|span|br)\b[^<>]*>|<https?://[^<>\s]+>")
 
 
+#: Formats of the fields a person fills with a value; a specification prints each, by its label if by nothing better.
+_VALUES = {"short_text", "long_text", "select", "multiselect", "checkbox"}
+
+
 def escape_stray_html(markdown_content: str) -> str:
     """Escape every ``<`` outside code that does not open the templates' own markup.
 
@@ -73,6 +77,8 @@ class DocumentGenerator:
         return status.upper() if status else 'UNKNOWN'
 
     def _listed(self, value) -> str:
+        if isinstance(value, bool):
+            return 'Yes' if value else 'No'
         return ', '.join(map(str, value)) if isinstance(value, list) else str(value)
 
     def _format_date(self, date_str) -> str:
@@ -128,6 +134,8 @@ class DocumentGenerator:
             generation_date=datetime.now().isoformat()[:10],
             status='Draft',
             items=items,
+            fields=[{"name": p["name"], "label": p.get("label") or p["name"]} for p in doc_type_config.properties or []
+                    if isinstance(p, dict) and p.get("format") in _VALUES],
             notice=notice,
         )
 

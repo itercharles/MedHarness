@@ -20,10 +20,8 @@
 
 ## 1. Introduction
 
-This document defines the software module decomposition for {{ project_name }}. Each module entry
-describes the unit's responsibility, key interfaces, and internal structure. Detailed design
-decisions for individual software requirements within each module are recorded in the
-Software Detailed Design Document (SWDD-SPEC).
+This document defines the software module decomposition for {{ project_name }}. The detailed
+design of each software requirement within a module is in the SWDD specification.
 
 ### 1.1 Design Layer Relationships
 
@@ -44,6 +42,17 @@ Software Detailed Design Document (SWDD-SPEC).
 #### Description
 
 {{ item.content }}
+
+{% if item.paths %}
+#### Files
+
+{% for path in item.paths %}
+- `{{ path }}`
+{% endfor %}
+{% endif %}
+
+{% set shown = ['id', 'title', 'content', 'status'] %}
+{% include "other_fields.md.j2" %}
 
 </div>
 
