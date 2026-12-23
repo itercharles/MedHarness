@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- The test summary attached to a release is named after the release and gives its version; in 0.102.0 to 0.104.0 both were Ubuntu's (#643).
+
 ## [0.104.0] — 2026-12-23
 
 A first change is told everything at once. If you copied the CI recipe, copy the changed condition of its last `change-check` step.
