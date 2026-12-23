@@ -62,6 +62,7 @@ what. See [ADR-004](docs/adr/ADR-004-signed-approvals.md).
 | `dhfkit/templates/` | The defaults every DHF reads (`config/`, `specs/`), the sample items `init` copies, and the CI recipe the docs publish |
 | `DHF/` | MedHarness's own requirements (SRS only), checked by itself; see `docs/validation.md` |
 | `docs/` | Architecture docs and adopting guide |
+| `examples/` | The README's demo; `scripts/make_demo_clip.py` draws `docs/assets/pump-demo.gif` from what it prints |
 | `tests/unit/` | Unit tests — logic worth isolating: parsers, judges, mappings |
 | `tests/guards/` | Checks on the repo itself: import boundaries, documented commands, packaging, mock contracts |
 | `tests/integration/` | Interface tests — a command run against a real project, in a real repository |

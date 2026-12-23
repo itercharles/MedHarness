@@ -1,12 +1,59 @@
 # MedHarness
 
-**A change-control gate for medical-device software written with AI coding agents.
-Your agent writes the code and the design record that IEC 62304 asks for; ordinary
-code — never a model — checks that the two agree before a change can merge.**
+**Your AI agent says "no risk impact". Who checks?**
+
+MedHarness is a change-control gate for medical-device software written with AI coding agents.
+Your agent writes the code and the design record that IEC 62304 asks for; ordinary code, never a
+model, checks that the two agree before a change can merge.
 
 [![PyPI](https://img.shields.io/pypi/v/medharness)](https://pypi.org/project/medharness/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://python.org)
+
+![An agent raises an infusion pump's rate limit and records no risk impact; the check names the risk control and the risk it left out](https://raw.githubusercontent.com/itercharles/MedHarness/main/docs/assets/pump-demo.gif)
+
+## What it catches
+
+An agent raises the rate limit of a made-up infusion pump from 1200 to 1500 mL/h. It updates the
+requirements and the design, and records the risk as `not_required`: "only a limit value changes".
+That limit is what keeps the pump from over-infusing a patient. The check follows the links
+between the records and finds what the agent left out:
+
+```
+$ medharness verify impact --cr CR-001 --since-ref main
+FAIL [impact] RCM-001: depends on SYS-001, which this branch changes, but is neither changed nor listed in CR-001's reviewed_items.
+FAIL [impact] CR-001: RCM-001 controls SYS-001, which changed, but RCM-001 is not in `affected_risk_items`.
+FAIL [impact] CR-001: RISK-001 is mitigated by RCM-001, which controls SYS-001, but RISK-001 is not in `affected_risk_items`.
+```
+
+`CR-001` is the change request, `SYS-001` the system requirement that sets the limit, `RCM-001` the
+risk control and `RISK-001` the over-infusion risk. Each finding also prints how to fix it. Try it,
+with no AI and nothing to configure (Python 3.11 or newer, and git):
+
+```bash
+pip install medharness
+curl -fsSLO https://raw.githubusercontent.com/itercharles/MedHarness/main/examples/pump-demo.sh
+bash pump-demo.sh          # builds ./pump-demo and prints the commands to run
+```
+
+The same family of checks stops a changed file no change request explains, a requirement with no
+passing test, a link to an item that does not exist, and a third-party component missing from
+the register.
+
+**Status:** early. It is developed against one project, [ContourLab](https://github.com/itercharles/ContourLab),
+and no outside team has used it yet. If you would try it on a real repository,
+[start a discussion](https://github.com/itercharles/MedHarness/discussions).
+
+## How far to trust it
+
+The AI's analysis is not trusted: it is checked by code, which gives the same result for the same input.
+<!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
+The seeded-omission set stops 13 of 17 ways of leaving something out of a change.
+<!-- END GENERATED: seeded-count -->
+The four it misses: test points left unchanged and a risk control on a changed requirement's parent
+(warnings only), a new hazard linked to nothing, and a verifying test weakened. What each check
+compares, and what the reviewer reads in every change request, is in [trust.md](docs/trust.md); to run the set on your machine, see
+[validating your installation](docs/adopting.md#validating-your-installation).
 
 ## The problem
 
@@ -21,35 +68,6 @@ has two usual sources, and neither holds up:
 
 MedHarness keeps the DHF in your git repository, one YAML file per item, and checks it
 the way a build is checked: by code, on the branch, before the merge.
-
-## What it catches
-
-A change request (CR) declares what it changes. The check compares that with what the
-branch did. Here the branch edited a requirement the CR did not list, and a design that
-depends on it was neither updated nor reviewed:
-
-```
-$ medharness verify impact --cr CR-004
-FAIL [impact] CR-004: the branch changes SRS-001 since main, which it does not list in affected_items.
-    Fix: Add them: medharness item update CR-004 --data '{"affected_items": [...]}' — or revert the changes this CR should not make.
-FAIL [impact] SWDD-001: depends on SRS-001, which this branch changes, but is neither changed nor listed in CR-004's reviewed_items.
-    Fix: Update SWDD-001 to follow the change, or if it needs none run `medharness item update CR-004 --data '{"reviewed_items": [..., "SWDD-001"]}'`.
-```
-
-The same family of checks stops a requirement with no passing test, a link to an item
-that does not exist, and a SOUP component the register does not list. Every failure
-names the item and the field to fix.
-
-## How far to trust it
-
-The AI's analysis is not trusted: it is checked by code, which gives the same result for the same input.
-<!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
-The seeded-omission set stops 13 of 17 ways of leaving something out of a change.
-<!-- END GENERATED: seeded-count -->
-The four it misses: test points left unchanged and a risk control on a changed requirement's parent
-(warnings only), a new hazard linked to nothing, and a verifying test weakened. What each check
-compares, and what the reviewer reads in every change request, is in [trust.md](docs/trust.md); to run the set on your machine, see
-[validating your installation](docs/adopting.md#validating-your-installation).
 
 ## What you get
 
