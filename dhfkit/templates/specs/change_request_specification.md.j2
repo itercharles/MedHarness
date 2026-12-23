@@ -12,7 +12,6 @@
 |-------|-------|
 | Document ID | {{ doc_type_code }}-SPEC |
 | Version | {{ version }} |
-| Status | {{ status }} |
 | Last Updated | {{ generation_date }} |
 | Total Change Requests | {{ items|length }} |
 {% if notice %}
@@ -138,7 +137,7 @@ Content drafted by `medharness build plan` or `build code`. Human review is the 
 {% if item.target_release %}
 #### Target Release
 
-{{ item.target_release }}
+{{ item.target_release | listed }}
 {% endif %}
 
 {% set shown = ['id', 'title', 'content', 'status', 'priority', 'requested_by', 'assigned_to', 'description', 'justification', 'impact_assessment', 'implementation_notes'] %}
@@ -148,7 +147,7 @@ Content drafted by `medharness build plan` or `build code`. Human review is the 
 #### Traceability
 
 {% for link in item.links %}
-- {{ link }}
+- {{ link }}{{ ": " ~ titles[link] if titles[link] }}
 {% endfor %}
 {% endif %}
 

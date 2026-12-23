@@ -81,6 +81,28 @@ def test_every_recorded_value_is_in_the_specification_of_its_type(tmp_path: Path
 
 
 @pytest.mark.dhf_links("SRS-100")
+@pytest.mark.dhf_testing("T4")
+def test_a_linked_item_is_printed_with_its_title_and_a_design_with_its_files(tmp_path: Path) -> None:
+    releasable(tmp_path)
+    edit(tmp_path, "SYS-001", title="Alarm above 7 C")
+    edit(tmp_path, "RISK-001", title="Spoiled vaccine")
+    edit(tmp_path, "SWDD-001", paths=["src/alarm.py"])
+    edit(tmp_path, "MODULE-001", paths=["src/"])
+    (tmp_path / "src").mkdir(exist_ok=True)
+    (tmp_path / "src" / "alarm.py").write_text("LIMIT = 7\n")
+    specifications = _specifications(tmp_path)
+    assert "SYS-001: Alarm above 7 C" in specifications["SRS"] and "RISK-001: Spoiled vaccine" in specifications["RCM"]
+    assert "src/alarm.py" in specifications["SWDD"]
+
+
+@pytest.mark.dhf_links("SRS-100")
+@pytest.mark.dhf_testing("T5")
+def test_no_specification_states_a_status_of_its_own(tmp_path: Path) -> None:
+    releasable(tmp_path)
+    assert not [code for code, text in _specifications(tmp_path).items() if re.search(r"Status\s+Draft", text)]
+
+
+@pytest.mark.dhf_links("SRS-100")
 @pytest.mark.dhf_testing("T3")
 def test_what_is_not_recorded_is_not_printed_as_an_empty_value(tmp_path: Path) -> None:
     releasable(tmp_path)

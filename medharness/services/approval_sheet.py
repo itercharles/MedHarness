@@ -73,8 +73,8 @@ def _evidence_errors(manifest: dict, out_dir: Path) -> list[str]:
     path = out_dir / EVIDENCE_MANIFEST
     shown = f"{out_dir.name}/{EVIDENCE_MANIFEST}"
     if not path.is_file():
-        return [f"{shown}: not found, so the evidence cannot be checked against the hash the release signs. "
-                "Write the sheet into the folder `build release --write` wrote, as it was signed."]
+        return [f"{shown}: not found in {out_dir.resolve()}, so the evidence cannot be checked against the hash the release "
+                "signs. Unpack the release's evidence there, as `build release --write` wrote it, or point --out-dir at it."]
     if content_hash(path) != signed:
         return [f"{shown}: not the one the release signs ({signed}): the bundle is of another run of `build release`."]
     try:

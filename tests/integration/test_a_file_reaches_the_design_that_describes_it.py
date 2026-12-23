@@ -54,3 +54,31 @@ def test_it_is_silent_once_settled_or_once_the_code_changed(tmp_path: Path) -> N
     edit(tmp_path, "CR-001", reviewed_items=[])
     (tmp_path / "src" / "dose.py").write_text("VALUE = 2\n")
     assert _ahead(tmp_path) == []
+
+
+def _beside(root: Path) -> list[str]:
+    return [w for w in _impact(root)["warnings"] if "name none of the files changed" in w]
+
+
+@pytest.mark.dhf_links("SRS-104")
+@pytest.mark.dhf_testing("T1")
+def test_a_changed_design_that_names_no_changed_file_is_named(tmp_path: Path) -> None:
+    two_designs(tmp_path)
+    edit(tmp_path, "SWDD-002", content="Exports in the new unit.")
+    (tmp_path / "src" / "dose.py").write_text("VALUE = 2\n")
+    [warning] = _beside(tmp_path)
+    assert warning.startswith("SWDD-002: changed, but its `paths` name none") and "src/dose.py" in warning
+
+
+@pytest.mark.dhf_links("SRS-104")
+@pytest.mark.dhf_testing("T2")
+def test_a_design_whose_file_changed_or_that_names_none_is_not(tmp_path: Path) -> None:
+    two_designs(tmp_path)
+    edit(tmp_path, "SWDD-002", content="Exports in the new unit.")
+    assert _beside(tmp_path) == [], "no code changed yet"
+    for name in ("dose", "export"):
+        (tmp_path / "src" / f"{name}.py").write_text("VALUE = 2\n")
+    assert _beside(tmp_path) == []
+    git(tmp_path, "checkout", "--", "src/export.py")
+    edit(tmp_path, "SWDD-002", paths=[])
+    assert _beside(tmp_path) == []
