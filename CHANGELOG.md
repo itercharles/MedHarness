@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.108.0] — 2026-12-23
+
+A changed file asks only about the designs that describe it. A signed release cannot be published with its evidence unchecked, and an issued one stays valid when the rule on who signs changes. Naming the target release on a change request no longer blocks the next release.
+
 ### Added
 - An SWDD may list in `paths` the files of its module it describes. A changed file then reaches the SWDDs that name it and those that name none, instead of every SWDD of the module; a file none names still reaches them all. `verify dhf` warns about an entry outside the module or one that no longer exists (SRS-010, SRS-076, #664).
 - `verify impact` warns, when a branch changes an SWDD and none of its module's files yet, which items the code will reach (SRS-101, #664).
