@@ -15,6 +15,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - **A risk control may link to the software requirement that carries it out**, beside the system requirement it must still link to: `implements: [SYS-004, SRS-012]`. `verify impact` then fails a change to that SRS that leaves out the control or its risk; before, the link was refused and such a change passed (#621).
 - **`verify impact` and `build plan` warn when a CR passes over the risk controls above its change:** a requirement changed under one that has risk controls, and the CR names none of those controls or their risks. It never blocks (SRS-091, #621).
 
+### Changed
+- The README opens with a demo that runs: `examples/pump-demo.sh` builds a made-up infusion pump whose change leaves a risk out, and a clip shows the check finding it.
+
 ### Fixed
 - `verify impact` without `--cr` says what the branch changed, the DHF, code a module owns, or both: its summary said the DHF when only code had changed (#622).
 - `verify tests` counts its uncovered test points in the summary: it said every requirement was covered while failing on one (#619).
