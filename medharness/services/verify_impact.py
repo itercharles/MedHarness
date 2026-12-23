@@ -108,7 +108,8 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
         })
     changed = "; ".join(part for part in (
         f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)
-    return _failed(None, since_ref, f"The branch changes the DHF since {since_ref} and names no CR.",
+    what = " and ".join(part for part in ("the DHF" if items else "", "code a module owns" if files else "") if part)
+    return _failed(None, since_ref, f"The branch changes {what} since {since_ref} and names no CR.",
                    "cr", f"branch: changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR.format(dhf=dhf_path))
 
 
