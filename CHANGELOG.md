@@ -21,6 +21,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - `build approvals` refuses when `--out-dir` holds no `evidence-manifest.json` and the release signs one; it used to write the sheet and warn (SRS-087, #663).
 - `verify impact` asks about an item once, naming the changed files that reach it, instead of once per file (#664).
 
+### Fixed
+- A CR that names its `target_release` no longer makes `verify dhf`, and every later release, fail with a traceability cycle: records about a change are no part of the design graph. `verify impact --cr` no longer asks a CR to list a release recorded on its branch (SRS-038, #669).
+
 ## [0.107.0] — 2026-12-23
 
 The documents of a release hold your project's record, all of it, and no longer describe MedHarness. A first release no longer crashes on the impact record `verify impact` prints.

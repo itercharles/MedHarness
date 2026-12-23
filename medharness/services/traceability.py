@@ -170,6 +170,10 @@ def check_required_traceability(items: list[dict], config: Any) -> dict:
     }
 
 
+#: Records about a change, not part of the design; the impact graph leaves them out too.
+BOOKKEEPING_ROLES = ("change_request", "defect", "release")
+
+
 def find_link_cycles(items: list[dict], link_fields: Iterable[str]) -> list[list[str]]:
     """Find traceability links that form a cycle.
 
@@ -266,7 +270,9 @@ def check_traceability(items: list[dict], config: Any) -> dict:
 
     link_fields = config.relationship_fields()
     dangling = find_dangling_links(items, link_fields)
-    cycles = find_link_cycles(items, link_fields)
+    # A CR names its target release and the release names the CR: records about a change are no part of the design graph.
+    bookkeeping = {dt.code for dt in config.doc_types if dt.role in BOOKKEEPING_ROLES}
+    cycles = find_link_cycles([i for i in items if i.get("type") not in bookkeeping], link_fields)
     mistyped = find_mistyped_links(items, config)
     passed = (
         required_result["passed"]

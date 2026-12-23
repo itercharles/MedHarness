@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from medharness.services.envelope import gate_result
-from medharness.services.traceability import analyse
+from medharness.services.traceability import BOOKKEEPING_ROLES, analyse
 
 
 #: The CR fields `build plan` records and `build code` and the gates read; `cr.yaml` must declare them.
@@ -178,8 +178,6 @@ def _open_follow_ups(adapter) -> list[dict]:
             for name, reason in follow_ups(cr).items() if (cr["id"], name) not in taken]
 
 
-#: Records about a change, not part of the design; the impact graph leaves them out too.
-_BOOKKEEPING_ROLES = ("change_request", "defect", "release")
 
 
 def _list(ids: list[str], limit: int = 20) -> str:
@@ -230,7 +228,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
                                      f"--data '{{\"{link}\": [\"{module}\"]}}'"})
         found += _misplaced_design_paths(modules, dhf_path, update)
 
-    exempt = {dt.code for dt in config.doc_types if dt.role in _BOOKKEEPING_ROLES}
+    exempt = {dt.code for dt in config.doc_types if dt.role in BOOKKEEPING_ROLES}
     chain_types = {code for matrix in coverage_matrices(config) for code in matrix.path} - exempt
     linked = {end for pair in chain_links(items, config) for end in pair}
     isolated: dict[str, list[str]] = {}
