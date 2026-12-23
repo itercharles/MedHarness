@@ -115,7 +115,8 @@ def ci_structural_gate(
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
         results["blind_spots"] = _blind_spots(adapter, dhf_path)
         results["open_follow_ups"] = _open_follow_ups(adapter)
-        results["repeats"] = parent_repeats(adapter.list_items(), adapter.config)
+        unwritten = {p["id"] for p in results["placeholders"] if "content" in p["fields"]}
+        results["repeats"] = [r for r in parent_repeats(adapter.list_items(), adapter.config) if r["id"] not in unwritten]
     except Exception as exc:  # noqa: BLE001
         # An unread DHF must fail, not read as one with no gaps.
         results["verification_gaps_error"] = (

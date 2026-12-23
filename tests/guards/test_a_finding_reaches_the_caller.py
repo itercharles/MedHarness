@@ -82,6 +82,12 @@ def test_every_finding_in_the_log_is_in_the_answer(command: str, dhf: Path) -> N
         if not match:
             continue
         body = match.group("body").strip()
+        if shared := re.match(r"\d+ items (?:have no `(\w+)`|still hold (placeholder text)): (.+)", body):
+            # One line for several items: the answer has a finding about each.
+            said = shared.group(1) or shared.group(2)
+            missing = [uid for uid in shared.group(3).split(", ") if f"{uid}: {said}" not in answered]
+            assert not missing, f"{command} names {missing} for {said!r}, and a caller never receives it"
+            continue
         # Compare on the first clause: the log prefixes a tag and may append a
         # fix hint, but the substance has to be there.
         core = re.split(r" — | \(fix| \. ", body)[0].strip()[:40]

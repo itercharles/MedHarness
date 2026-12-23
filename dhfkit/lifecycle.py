@@ -158,6 +158,17 @@ def get_available_transitions(
     return available
 
 
+def blocked_by(transition: Dict[str, Any]) -> str:
+    """What one of `get_available_transitions` still needs, by the criteria's names and fields."""
+    by_id = {c.get("id"): c for c in transition.get("criteria", [])}
+    named = []
+    for blocking in transition["blocking_criteria"]:
+        criterion = by_id.get(blocking, {})
+        name, field = criterion.get("name", blocking), criterion.get("field")
+        named.append(f"{name} ({field})" if field else name)
+    return "; ".join(named)
+
+
 def unmet_criteria(config: ProjectConfig, item: Dict[str, Any], to_state: str,
                    listed_in: Optional[ListedIn] = None) -> List[Dict[str, Any]]:
     """The required criteria of the transition into *to_state* that *item* does not meet.
@@ -217,9 +228,6 @@ def execute_transition(
                else "it can move to no other state.")
         )
     if not transition["can_transition"]:
-        unmet = unmet_criteria(config, item, to_state, listed_in)
-        named = [f"{c['name']} ({c['field']})" if c["field"] else c["name"] for c in unmet]
-        reason = "; ".join(named) or ", ".join(transition["blocking_criteria"])
-        raise ValueError(f"{item_id} cannot move to '{to_state}': {reason}.")
+        raise ValueError(f"{item_id} cannot move to '{to_state}': {blocked_by(transition)}.")
 
     return update_item_fn(item_id, {"status": to_state})

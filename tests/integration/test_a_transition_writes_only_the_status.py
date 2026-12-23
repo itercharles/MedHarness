@@ -45,6 +45,22 @@ def _create_defect(dhf: Path) -> tuple[str, Path]:
 
 
 @pytest.mark.dhf_links("SRS-062")
+@pytest.mark.dhf_testing("T3")
+def test_the_moves_are_also_listed_for_a_person(dhf: Path) -> None:
+    assert _run(dhf, "item", "transition", "CR-001", "design").exit_code == 0
+    result = _run(dhf, "item", "transitions", "CR-001")
+    moves = {m["to_state"]: m["can_transition"] for m in json.loads(result.stdout)["transitions"]}
+    head, *lines = result.stderr.splitlines()
+    assert head == "CR-001 is design, and can move to:"
+    assert {line.split(":")[0].strip(): ": not yet, " not in line for line in lines} == moves
+    # REL-001 lists CR-001, which blocks its reopening from `completed` and says nothing of this move.
+    needs = "Implementation notes written (implementation_notes)"
+    assert f"  develop: not yet, {needs}" in lines
+    refused = _run(dhf, "item", "transition", "CR-001", "develop")
+    assert refused.exit_code == 1 and f"cannot move to 'develop': {needs}." in refused.stderr
+
+
+@pytest.mark.dhf_links("SRS-062")
 @pytest.mark.dhf_testing("T5")
 def test_a_transition_changes_only_the_status_line(dhf: Path) -> None:
     uid, path = _create_defect(dhf)
