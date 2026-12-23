@@ -1,5 +1,6 @@
 """`verify approval`: a release is signed by the roles that own its documents, over their current hashes (SRS-016 to SRS-023);
-a REL is released only once signed (SRS-080), and the plans are signed with it (SRS-081).
+a REL is released only once signed (SRS-080), the plans are signed with it (SRS-081),
+and once issued it is judged by the roles its manifest recorded (SRS-103).
 
 Each case signs with throwaway SSH keys, so it needs `ssh-keygen` as well as git.
 """
@@ -522,6 +523,83 @@ def plan_edited_after_the_manifest_fails(root: Path) -> None:
               for e in answer["errors"]), f"errors: {answer['errors']}")
 
 
+# --- SRS-103: an issued release is judged by the roles its manifest recorded ----------------------
+
+def signed_and_issued(root: Path) -> None:
+    """Release 1.0.0 signed by every role and released on `main`, and a new branch from there."""
+    approved(root)
+    _issue(project_in(root))
+
+
+def issued_with_no_roles_recorded(root: Path) -> None:
+    """The same, with the manifest MedHarness 0.107.0 and earlier wrote."""
+    approved(root)
+    project = project_in(root)
+    manifest = project.manifest()
+    for recorded in (manifest, *manifest["documents"].values()):
+        recorded.pop("roles", None)
+    del manifest["release_roles"]
+    (project.dhf / "releases" / "1.0.0" / "manifest.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+    _issue(project)
+
+
+def _issue(project: Project) -> None:
+    for who in SIGNERS:
+        _sign(project, who)
+    project.edit(_rel(project), status="released")
+    project.commit()
+    git(project.root, "checkout", "-q", "main")
+    git(project.root, "merge", "-q", "--ff-only", "feat")
+    git(project.root, "checkout", "-q", "-b", "next")
+
+
+def _srs_needs(project: Project, role: str) -> None:
+    config = project.dhf / "config" / "global.yaml"
+    data = yaml.safe_load(config.read_text(encoding="utf-8")) or {}
+    defaults = yaml.safe_load((DEFAULT_CONFIG_DIR / "global.yaml").read_text(encoding="utf-8"))["approval_roles"]
+    data["approval_roles"] = {**defaults, "SRS": [role]}
+    config.write_text(yaml.safe_dump(data), encoding="utf-8")
+
+
+def issued_release_keeps_its_rule(root: Path) -> None:
+    project = project_in(root)
+    _srs_needs(project, "quality-lead")
+    _passes(project.verify("--release", "1.0.0"))
+
+
+def role_changed_before_the_release_is_issued(root: Path) -> None:
+    project = project_in(root)
+    for who in SIGNERS:
+        _sign(project, who)
+    _passes(project.verify("--release", "1.0.0"))
+    _srs_needs(project, "quality-lead")
+    _fails(project.verify("--release", "1.0.0"),
+           "its manifest has SRS signed by software-lead, and the configuration by quality-lead")
+
+
+def role_struck_from_the_manifest(root: Path) -> None:
+    project = project_in(root)
+    path = project.dhf / "releases" / "1.0.0" / "manifest.yaml"
+    manifest = project.manifest()
+    manifest["documents"]["SRS"]["roles"] = []
+    path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+    for who in ("Pat", "Sam", "Quinn"):
+        _sign(project, who)
+    _fails(project.verify("--release", "1.0.0"), "its manifest has SRS signed by no one")
+    project.edit(_rel(project), status="released")
+    _fails(project.verify(), "its manifest has SRS signed by no one")
+
+
+def older_release_is_not_to_be_signed_again(root: Path) -> None:
+    project = project_in(root)
+    _passes(project.verify("--release", "1.0.0"))
+    _srs_needs(project, "quality-lead")
+    answer = project.verify("--release", "1.0.0")
+    _fails(answer, "the SRS document has no signature")
+    check("do not sign it again" in answer["errors"][0] and "item approve" not in answer["errors"][0],
+          f"the signer is told to sign again: {answer['errors']}")
+
+
 CASES = [
     Case("each_missing_role_is_named", "SRS-016", ("T1",), released, each_missing_role_is_named, TOOLS),
     Case("role_that_does_not_own_the_document", "SRS-016", ("T2",), released, role_that_does_not_own_the_document, TOOLS),
@@ -576,5 +654,10 @@ CASES = [
     Case("rel_of_a_lifecycle_without_released_does_not_move", "SRS-080", ("T7",), approved,
          rel_of_a_lifecycle_without_released_does_not_move, TOOLS),
     Case("plans_are_pinned_and_signed", "SRS-081", ("T1",), with_a_plan, plans_are_pinned_and_signed, TOOLS),
+    Case("issued_release_keeps_its_rule", "SRS-103", ("T1",), signed_and_issued, issued_release_keeps_its_rule, TOOLS),
+    Case("role_changed_before_the_release_is_issued", "SRS-103", ("T2",), released, role_changed_before_the_release_is_issued, TOOLS),
+    Case("role_struck_from_the_manifest", "SRS-103", ("T3",), released, role_struck_from_the_manifest, TOOLS),
+    Case("older_release_is_not_to_be_signed_again", "SRS-103", ("T4",), issued_with_no_roles_recorded,
+         older_release_is_not_to_be_signed_again, TOOLS),
     Case("plan_edited_after_the_manifest_fails", "SRS-081", ("T2",), with_a_plan, plan_edited_after_the_manifest_fails, TOOLS),
 ]

@@ -113,6 +113,7 @@ def test_a_document_nobody_owns_needs_no_signature_and_shows_none(project: Proje
     del roles["CR"]
     global_yaml = project.dhf / "config" / "global.yaml"
     global_yaml.write_text(global_yaml.read_text() + yaml.safe_dump({"approval_roles": roles}))
+    project.release()
     _sign_all(project)
 
     _sheet(project)

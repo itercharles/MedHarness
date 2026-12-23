@@ -15,7 +15,7 @@ from dhfkit.approvers import approvers_path
 
 from medharness.services import git
 from medharness.services.approval import RELEASE_ID, Approval, Standing, content_hash, read_standing
-from medharness.services.release_manifest import EVIDENCE_MANIFEST, PLAN, load_manifest, manifest_path, roles_for
+from medharness.services.release_manifest import EVIDENCE_MANIFEST, PLAN, load_manifest, manifest_path, required_roles
 from medharness.services.verify_approval import approval_gate, covering
 
 SHEET = "approval-sheet"
@@ -42,7 +42,7 @@ def _documents(standing: Standing, dhf_path: Path, version: str, manifest: dict)
     pinned.append((RELEASE_ID, content_hash(manifest_path(dhf_path, version)), f"releases/{version}/manifest.yaml", None))
     documents = []
     for code, hash_, file, file_hash in pinned:
-        roles = roles_for(config, code)
+        roles = required_roles(manifest, config, code)
         doc_type = config.get_doc_type(code)
         documents.append({
             "code": code, "name": "Release" if code == RELEASE_ID else "Plans" if code == PLAN else (doc_type.name if doc_type else code),

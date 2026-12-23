@@ -20,7 +20,7 @@ from medharness.services.approval import (
     read_standing,
 )
 from medharness.services.envelope import gate_result
-from medharness.services.release_manifest import documented, drift, load_manifest, manifest_path, plan_records, roles_for
+from medharness.services.release_manifest import documented, drift, load_manifest, manifest_path, plan_records, required_roles, roles_for
 
 GATE = "verify approval"
 #: The REL state that issues a release: reaching it needs the release signed.
@@ -74,7 +74,8 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
     else:
         summary = "no valid approval in the log" if errors else "no approval recorded yet, and none is needed"
     if release is not None:
-        release_errors, stale, signed, needed = _release(standing, dhf_path, release)
+        release_errors, stale, signed, needed = _release(standing, dhf_path, release, issued=any(
+            str(rel.get("version")) == release and _was_released(repo_root, since_ref, rel) for rel in _releases(standing)))
         errors += release_errors + stale
         summary = (f"release {release}: {len(stale)} item(s) edited since the manifest was written, so no signature "
                    f"covers what ships" if stale else f"release {release}: {signed} of {needed} signature(s) in place")
@@ -116,17 +117,9 @@ def _released_here(repo_root: Path, standing: Standing, dhf_path: Path, since_re
     Releases issued before the branch are not judged again: their signatures were judged on their own
     release branch, against the approvers list as it was then.
     """
-    release_types = {dt.code for dt in standing.store.config.doc_types if dt.role == "release"}
     found = []
-    for item in standing.store.list_items():
-        if item["type"] not in release_types or item.get("status") != RELEASED or str(item.get("version")) == judged:
-            continue
-        before = git.file_at_branch_point(repo_root, since_ref, os.path.relpath(Path(item["file_path"]).resolve(), repo_root.resolve()))
-        try:
-            was = (yaml.safe_load(before) or {}).get("status") if before else None
-        except yaml.YAMLError:
-            was = None
-        if was == RELEASED:
+    for item in _releases(standing):
+        if item.get("status") != RELEASED or str(item.get("version")) == judged or _was_released(repo_root, since_ref, item):
             continue
         version = str(item.get("version"))
         errors, stale, _, _ = _release(standing, dhf_path, version)
@@ -134,23 +127,50 @@ def _released_here(repo_root: Path, standing: Standing, dhf_path: Path, since_re
     return found
 
 
+def _releases(standing: Standing) -> list[dict]:
+    release_types = {dt.code for dt in standing.store.config.doc_types if dt.role == "release"}
+    return [item for item in standing.store.list_items() if item["type"] in release_types]
+
+
+def _was_released(repo_root: Path, since_ref: str, item: dict) -> bool:
+    """Whether the release was issued before the branch: its record already said so where the branch left the base."""
+    before = git.file_at_branch_point(repo_root, since_ref, os.path.relpath(Path(item["file_path"]).resolve(), repo_root.resolve()))
+    try:
+        return bool(before) and (yaml.safe_load(before) or {}).get("status") == RELEASED
+    except yaml.YAMLError:
+        return False
+
+
 def covering(approvals: list[Approval], version: str, doc_id: str, hash_: str, roles: list[str]) -> list[Approval]:
     """The approvals of release *version* that sign *doc_id* at *hash_* for one of *roles*."""
     return [a for a in approvals if a.release == version and a.hashes.get(doc_id) == hash_ and set(a.roles) & set(roles)]
 
 
-def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str], list[str], int, int]:
-    """Missing signatures, items edited since the manifest, and how many signatures stand of how many needed."""
+def _release(standing: Standing, dhf_path: Path, version: str, *, issued: bool = False) -> tuple[list[str], list[str], int, int]:
+    """Missing signatures, items edited since the manifest, and how many signatures stand of how many needed.
+
+    The roles are those the manifest recorded. Until the release is *issued* they must also be the configured
+    ones, so that editing the manifest cannot excuse a role.
+    """
     manifest, problem = load_manifest(dhf_path, version)
     if manifest is None:
         return [problem], [], 0, 0
     config = standing.store.config
-    wanted = [(code, entry["hash"]) for code, entry in manifest["documents"].items() if roles_for(config, code)]
+    wanted = [(code, entry["hash"]) for code, entry in manifest["documents"].items() if required_roles(manifest, config, code)]
     wanted.append((RELEASE_ID, content_hash(manifest_path(dhf_path, version))))
-    errors = []
+    errors = [] if issued else [
+        f"release {version}: its manifest has {doc_id} signed by {' or '.join(recorded) or 'no one'}, and the configuration "
+        f"by {' or '.join(configured) or 'no one'}. Rerun `medharness build release --release {version} --write`."
+        for doc_id in (*manifest["documents"], RELEASE_ID)
+        if (recorded := required_roles(manifest, config, doc_id)) != (configured := roles_for(config, doc_id))]
+    what_to_do = (
+        "It was issued before MedHarness recorded who had to sign, so this is today's rule: if it was complete when "
+        "issued, do not sign it again; check it with the MedHarness version that built it."
+        if issued and "release_roles" not in manifest
+        else f"They run `medharness item approve --release {version} --key <KEY>`.")
     signed = 0
     for doc_id, hash_ in wanted:
-        roles = roles_for(config, doc_id)
+        roles = required_roles(manifest, config, doc_id)
         if covering(standing.approvals, version, doc_id, hash_, roles):
             signed += 1
             continue
@@ -158,7 +178,7 @@ def _release(standing: Standing, dhf_path: Path, version: str) -> tuple[list[str
         errors.append(
             f"release {version}: the {'release' if doc_id == RELEASE_ID else doc_id + ' document'} has no signature over its current "
             f"content. It needs one from {' or '.join(roles)}: {', '.join(names) if names else 'no one on approvers.yaml holds it yet'}. "
-            f"They run `medharness item approve --release {version} --key <KEY>`.")
+            f"{what_to_do}")
     items = documented(standing.store.list_items(), config) + plan_records(standing.store)
     return errors, drift(manifest, dhf_path, items), signed, len(wanted)
 

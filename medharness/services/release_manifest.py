@@ -44,6 +44,12 @@ def roles_for(config, doc_id: str) -> list[str]:
     return [config.release_role] if doc_id == RELEASE_ID else config.approval_roles.get(doc_id, [])
 
 
+def required_roles(manifest: dict, config, doc_id: str) -> list[str]:
+    """The roles *manifest* recorded for a document; the configured ones for a manifest that recorded none."""
+    recorded = manifest.get("release_roles") if doc_id == RELEASE_ID else manifest["documents"][doc_id].get("roles")
+    return roles_for(config, doc_id) if recorded is None else recorded
+
+
 def digest(pairs: Iterable[tuple[str, str]]) -> str:
     lines = "\n".join(f"{uid}:{hash_}" for uid, hash_ in sorted(pairs))
     return "sha256:" + hashlib.sha256(lines.encode("utf-8")).hexdigest()
@@ -66,7 +72,7 @@ def item_hashes(items: list[dict]) -> dict[str, str]:
     return {item["id"]: content_hash(Path(item["file_path"])) for item in items}
 
 
-def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[dict], out_dir: Path,
+def build_manifest(dhf_path: Path, version: str, config, items: list[dict], specs: list[dict], out_dir: Path,
                    rendered_plans: list[dict]) -> dict:
     hashes = item_hashes(items)
     documents = {}
@@ -87,6 +93,8 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
         documents[PLAN] = {"file": "plans/", "file_hash": None, "items": [
             {"id": uid, "hash": hash_, "file": files[uid].relative_to(out_dir).as_posix(), "file_hash": content_hash(files[uid])}
             for uid, hash_ in plans], "hash": digest(plans)}
+    for code, entry in documents.items():
+        entry["roles"] = roles_for(config, code)
     approvers = approvers_path(dhf_path)
     evidence = out_dir / EVIDENCE_MANIFEST
     return {
@@ -97,6 +105,8 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
         "approvers_hash": content_hash(approvers) if approvers.is_file() else None,
         # The bundle's own manifest hashes every other file in it, so signing this signs the evidence too.
         "evidence_hash": content_hash(evidence) if evidence.is_file() else None,
+        # Who has to sign: a later change of the configuration or its defaults does not reopen an issued release.
+        "release_roles": roles_for(config, RELEASE_ID),
         "documents": documents,
     }
 
@@ -112,7 +122,9 @@ def load_manifest(dhf_path: Path, version: str) -> tuple[dict | None, str | None
         documents = data["documents"]
         ok = isinstance(data["dhf_hash"], str) and all(
             isinstance(entry["hash"], str) and all(isinstance(i["id"], str) and isinstance(i["hash"], str) for i in entry["items"])
-            for entry in documents.values())
+            for entry in documents.values()) and all(
+            roles is None or isinstance(roles, list) and all(isinstance(r, str) for r in roles)
+            for roles in (data.get("release_roles"), *(entry.get("roles") for entry in documents.values())))
     except (yaml.YAMLError, UnicodeDecodeError, KeyError, TypeError, AttributeError):
         ok = False
     if not ok:
@@ -207,7 +219,7 @@ def changes_markdown(manifest: dict, previous: dict | None, crs: dict[str, list[
 def write_release_files(dhf_path: Path, version: str, store, specs: list[dict], plans: list[dict], out_dir: Path,
                         cr_ids: list[str]) -> None:
     items = store.list_items()
-    manifest = build_manifest(dhf_path, version, documented(items, store.config) + plan_records(store), specs, out_dir,
+    manifest = build_manifest(dhf_path, version, store.config, documented(items, store.config) + plan_records(store), specs, out_dir,
                               plans)
     change_types = {dt.code for dt in store.config.doc_types if dt.role == "change_request"}
     crs: dict[str, list[str]] = defaultdict(list)
