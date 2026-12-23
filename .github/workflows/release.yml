@@ -147,14 +147,15 @@ jobs:
           uv export --frozen --no-hashes --no-emit-project --no-dev --extra docs \
             --no-header --no-annotate > "evidence/medharness-${VERSION}-tested-with.txt"
           mv test-results/junit.xml "evidence/medharness-${VERSION}-junit.xml"
-          . /etc/os-release
+          # In a subshell: os-release sets VERSION too.
+          OS_NAME=$(. /etc/os-release && echo "$PRETTY_NAME")
           {
             echo "medharness ${VERSION}"
             echo "tag: ${GITHUB_REF_NAME}"
             echo "commit: $(git rev-parse HEAD)"
             echo "pytest: $(tail -n 1 test-results/pytest-output.txt)"
             echo "python: $(uv run --no-sync python --version)"
-            echo "runner: ubuntu-24.04 (${PRETTY_NAME})"
+            echo "runner: ubuntu-24.04 (${OS_NAME})"
           } > "evidence/medharness-${VERSION}-test-summary.txt"
 
       # What `build validation` compares an installation against, carried in the wheel

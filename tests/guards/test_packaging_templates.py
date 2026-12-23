@@ -15,6 +15,7 @@ between policy and payload is visible.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +24,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 from dhfkit.paths import DEFAULTS_DIR as _TEMPLATES_DIR
 
@@ -206,3 +208,21 @@ class TestEveryPullRequestIsChecked:
     def test_tests_wait_for_a_cr(self) -> None:
         gated = [s for s in self._steps() if "verify tests" in s.get("run", "") or "test_command" in s.get("run", "")]
         assert gated and all(s.get("if", "").startswith("steps.cr.outputs.id != ''") for s in gated)
+
+
+def test_the_release_evidence_is_named_after_the_release(tmp_path: Path) -> None:
+    """`os-release` sets `VERSION` too, and the test summary took its name from there (#643)."""
+    workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+    script = next(step["run"] for job in workflow["jobs"].values() for step in job["steps"]
+                  if step.get("name") == "Record the tested configuration")
+    (tmp_path / "os-release").write_text('PRETTY_NAME="Some Linux 9"\nVERSION="9 (Nine)"\n', encoding="utf-8")
+    (tmp_path / "test-results").mkdir()
+    for name in ("junit.xml", "pytest-output.txt"):
+        (tmp_path / "test-results" / name).write_text("1 passed\n", encoding="utf-8")
+    stubs = "uv() { echo stub; }\ngit() { echo stub; }\n"
+    subprocess.run(["bash", "-ec", stubs + script.replace("/etc/os-release", "./os-release")], cwd=tmp_path, check=True,
+                   env={**os.environ, "GITHUB_REF_NAME": "v1.2.3"})
+    assert sorted(p.name for p in (tmp_path / "evidence").iterdir()) == [
+        "medharness-1.2.3-junit.xml", "medharness-1.2.3-test-summary.txt", "medharness-1.2.3-tested-with.txt"]
+    summary = (tmp_path / "evidence" / "medharness-1.2.3-test-summary.txt").read_text(encoding="utf-8")
+    assert summary.startswith("medharness 1.2.3\n") and "(Some Linux 9)" in summary
