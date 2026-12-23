@@ -106,6 +106,17 @@ def starter(root: Path, name: str) -> None:
     (root / ".gitignore").write_text("results/\n", encoding="utf-8")
 
 
+def edit_on_main(root: Path, uid: str, **fields) -> None:
+    """Change an item on the base, so that it is not a change of the branch."""
+    git(root, "stash", "-u", "-q")
+    git(root, "checkout", "-q", "main")
+    edit(root, uid, **fields)
+    git(root, "commit", "-aqm", f"{uid} on main")
+    git(root, "checkout", "-q", "feat")
+    git(root, "rebase", "-q", "main")
+    git(root, "stash", "pop", "-q")
+
+
 def commit_base(root: Path, branch: str = "feat") -> None:
     """Commit what is there as `main` and start *branch* from it."""
     git(root, "init", "-q", "-b", "main")

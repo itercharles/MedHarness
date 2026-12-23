@@ -1,6 +1,6 @@
 """`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015, SRS-075).
 
-The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6, SRS-075 T5.
+The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2 and T3, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6, SRS-075 T5.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, dimensions, edit, git, item_path, starter
+from medharness.validation.project import commit_base, dimensions, edit, edit_on_main, git, item_path, starter
 
 REVIEWED = ["CRS-001", "SRS-001", "SYSARCH-001", "RCM-001"]
 
@@ -149,23 +149,12 @@ def deleted_file_reaches_its_module(root: Path) -> None:
     check(answer["errors"][0].startswith("src/dose.py: "), f"errors: {answer['errors']}")
 
 
-def _paths_on_main(root: Path, *paths: str) -> None:
-    """Change MODULE-001's paths on the base, so the module itself is not a change of the branch."""
-    git(root, "stash", "-u", "-q")
-    git(root, "checkout", "-q", "main")
-    edit(root, "MODULE-001", paths=list(paths))
-    git(root, "commit", "-aqm", "paths")
-    git(root, "checkout", "-q", "feat")
-    git(root, "rebase", "-q", "main")
-    git(root, "stash", "pop", "-q")
-
-
 def directory_and_glob_own_their_files(root: Path) -> None:
     (root / "src" / "export.py").write_text("EXPORT = 1\n", encoding="utf-8")
     _review(root, ["SWDD-001", "SRS-001"])
     _fails(root, "src/export.py: changed, but it belongs to no module")
     for paths in (["src/"], ["src/*.py"]):
-        _paths_on_main(root, *paths)
+        edit_on_main(root, "MODULE-001", paths=paths)
         _passes(root)
 
 

@@ -1,0 +1,14 @@
+id: SRS-091
+title: verify impact names a requirement above a change whose risk controls the CR passes over
+risk: medium
+content: |-
+  `verify impact --cr` shall warn, once for each requirement that is above a requirement the branch created or updated, at any distance, and that the branch did not change, when it has a risk control and the CR neither changes nor lists in `affected_risk_items` or `reviewed_items` any of its controls or the risks they mitigate. A control that also links to a requirement below that one shall not cause the warning by itself, since a change to what it links to is refused. The warning shall name the requirement, what changed under it and the controls, and shall never block.
+verification_criteria: The warning is given when no control or risk of the unchanged parent or grandparent is named; it is not given when one is named, when the parent changed, or when every control links to a requirement below; the exit code is what it is without the warning.
+testing: |-
+  T1: An SRS changed under a controlled SYS, which the CR lists as reviewed with no control or risk named: a warning naming the SYS, the SRS and the control, and exit code 0.
+  T2: The control or the risk it mitigates is named by the CR: no warning.
+  T3: The SYS changed too: no warning.
+  T4: Every control of the SYS also links to an SRS under it: no warning when another SRS under it changes; one control without such a link: a warning naming only that control.
+  T5: A control on a CRS two links above the changed SRS: a warning naming the CRS.
+verification_method:
+- Test

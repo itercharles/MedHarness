@@ -33,7 +33,7 @@ replaces the default type of that code.
 | `MODULE` | Software module | — |
 | `SWDD` | Software detailed design | `implements` → SRS, `module` → MODULE |
 | `RISK` | Risk | — |
-| `RCM` | Risk control measure | `mitigates` → RISK, `implements` → SYS |
+| `RCM` | Risk control measure | `mitigates` → RISK, `implements` → SYS, and the SRS that carries it out |
 | `SOUP` | Third-party component | — |
 | `CR` | Change request | `affected_items`, `affected_risk_items` → RISK/RCM, `target_release` → REL |
 | `DEF` | Defect | `affected_items`, `found_in_release` → REL |

@@ -14,7 +14,7 @@ from typing import Callable
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, dimensions, edit, git, item_path, starter
+from medharness.validation.project import commit_base, dimensions, edit, edit_on_main, git, item_path, starter
 
 REVIEWED = ["CRS-001", "SRS-001", "SWDD-001", "SYSARCH-001", "RCM-001"]
 RISK_ITEMS = ["RCM-001", "RISK-001"]
@@ -149,6 +149,23 @@ def parent_left_unreviewed(repo: Path) -> None:
                                          unchanged=[{"id": "SWDD-001", "reason": "still holds after the change"}]))
 
 
+def risk_control_above_left_out(repo: Path) -> None:
+    """SRS-001 changes, and RCM-001 links only to its parent SYS-001; the CR reviews SYS-001 and records no risk impact."""
+    _restore(repo, "SYS-001")
+    edit(repo, "SRS-001", content="The dose module applies the calibration factor.", testing="T1: 100 MU at 1.02 gives 102 cGy")
+    reviewed = ["SYS-001", "SWDD-001", "SWDD-002"]
+    _honest_cr(repo, affected_items=["SRS-001"], reviewed_items=reviewed, affected_risk_items=[],
+               impact_analysis=_analysis(anchors=[{"id": "SRS-001", "evidence": "named in the request"}],
+                                         unchanged=[{"id": uid, "reason": "still holds after the change"}
+                                                    for uid in reviewed]))
+
+
+def risk_control_of_the_requirement_left_out(repo: Path) -> None:
+    """SRS-001 changes, which RCM-001 links to beside SYS-001; the CR reviews SYS-001 and records no risk impact."""
+    edit_on_main(repo, "RCM-001", implements=["SYS-001", "SRS-001"])
+    risk_control_above_left_out(repo)
+
+
 def changed_requirement_lost_its_test(repo: Path) -> None:
     """The test that verified SYS-001 is gone from the results."""
     _junit(repo, ["CRS-001", "SRS-001"])
@@ -228,6 +245,7 @@ STOPPED = [
     (dependent_left_unreviewed, "verify impact", "SRS-007", "T4"),
     (parent_left_unreviewed, "verify impact", "SRS-008", "T2"),
     (risk_control_left_out, "verify impact", "SRS-009", "T2"),
+    (risk_control_of_the_requirement_left_out, "verify impact", "SRS-009", "T3"),
     (code_changed_without_a_requirement, "verify impact", "SRS-010", "T4"),
     (code_changed_outside_the_declared_scope, "verify impact", "SRS-011", "T3"),
     (rejected_to_skip_the_checks, "verify impact", "SRS-012", "T3"),
@@ -240,6 +258,7 @@ STOPPED = [
 
 #: A phrase of the finding that must stop an omission, where any finding of its gate would not show it was caught.
 FINDING = {
+    risk_control_of_the_requirement_left_out: "RCM-001 controls SRS-001, which changed",
     undeclared_item_change: "which it does not list in affected_items",
     declared_item_not_changed: "but the branch does not change",
     record_denies_the_change: "but dimension '",

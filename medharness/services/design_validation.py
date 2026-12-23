@@ -677,6 +677,64 @@ def check_near_duplicates(dhf_path: Path, changed_items: dict[str, list[str]]) -
     return warnings
 
 
+def check_risk_controls_above(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]]) -> list[dict]:
+    """Warnings for unchanged requirements above a changed one whose risk controls the CR passes over entirely.
+
+    One line per requirement, and only when the CR names none of its controls or their risks: naming
+    every control above a change is mostly neighbours (#621). A control that also links to a requirement
+    below is left out, since `verify impact` blocks on that link when what it names changes.
+    """
+    from medharness.services.impact import parents
+
+    try:
+        store = open_store(dhf_path)
+        items = store.list_items()
+    except Exception:
+        return []
+    config = store.config
+    by_id = {it["id"]: it for it in items}
+    up = parents(items, config)
+
+    def above(uid: str) -> set[str]:
+        seen: set[str] = set()
+        frontier = [uid]
+        while frontier:
+            frontier = [p for node in frontier for p in up.get(node, []) if p in by_id and p not in seen]
+            seen.update(frontier)
+        return seen
+
+    def role(uid: str) -> str:
+        doc_type = config.doc_type_of(uid)
+        return (doc_type.role if doc_type else None) or ""
+
+    links = {it["id"]: it.get("all_linked_ids") or [] for it in items if role(it["id"]) == "risk_control"}
+    requirement_types = set(config.requirement_types())
+    changed = {uid for bucket in ("created", "updated") for uid in changed_items.get(bucket, [])}
+    changed_below: dict[str, list[str]] = {}
+    for uid in sorted(changed):
+        doc_type = config.doc_type_of(uid)
+        if doc_type is not None and doc_type.code in requirement_types:
+            for requirement in above(uid) - changed:
+                changed_below.setdefault(requirement, []).append(uid)
+
+    cr_item = by_id.get(cr_id) or {}
+    named = changed | set(cr_item.get("affected_risk_items") or []) | set(cr_item.get("reviewed_items") or [])
+    warnings = []
+    for requirement, sources in sorted(changed_below.items()):
+        controls = {c for c, linked in links.items() if requirement in linked}
+        risks = {uid for c in controls for uid in links[c] if role(uid) == "risk"}
+        loose = sorted(c for c in controls if not any(requirement in above(uid) for uid in links[c]))
+        if loose and not (controls | risks) & named:
+            warnings.append({
+                "code": "risk_controls_above",
+                "field": requirement,
+                "message": f"{requirement}: {', '.join(sources)} changed under it, and {cr_id} names none of its risk "
+                           f"controls ({', '.join(loose)}) or their risks. List those the change touches in "
+                           f"`affected_risk_items`; link a control to the requirement below that carries it out.",
+            })
+    return warnings
+
+
 #: A hint needs this many past CRs that changed both, and at least this share of those that
 #: changed its source; one shared CR is chance. Measured on ContourLab's history (#555).
 HISTORY_MIN_CRS = 2

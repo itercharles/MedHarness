@@ -20,6 +20,7 @@ properties:
   format: relationship
   target_types:
   - SYS
+  - SRS
   label: Implemented By
 - name: control_type
   format: select
