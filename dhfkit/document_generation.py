@@ -118,10 +118,9 @@ class DocumentGenerator:
         # startswith("SYS") is true.
         prefix = doc_type_config.prefix
         link_fields = self.config.link_properties(doc_type_code)
+        everything = [item.model_dump(by_alias=True, exclude_none=True) for item in self.loader.load_all()]
         items = sorted(
-            ({**data, 'links': self._links(data, link_fields)}
-             for data in (item.model_dump(by_alias=True, exclude_none=True)
-                          for item in self.loader.load_all() if item.uid.startswith(prefix))),
+            ({**data, 'links': self._links(data, link_fields)} for data in everything if data['id'].startswith(prefix)),
             key=lambda x: x['id'],
         )
         template = self.jinja_env.get_template(spec_config.get('source') or spec_config['template'])
@@ -132,8 +131,8 @@ class DocumentGenerator:
             project_name=self.config.project_name,
             version=version,
             generation_date=datetime.now().isoformat()[:10],
-            status='Draft',
             items=items,
+            titles={data['id']: data.get('title') or data.get('name') for data in everything},
             fields=[{"name": p["name"], "label": p.get("label") or p["name"]} for p in doc_type_config.properties or []
                     if isinstance(p, dict) and p.get("format") in _VALUES],
             notice=notice,

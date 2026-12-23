@@ -94,6 +94,16 @@ class Approval:
     signed_at: str
     statement: str
     key: str
+    unproven: str | None
+
+
+def unproven_presence(approver: Approver, public_key: str) -> str | None:
+    """Why a signature with this key does not show that a person touched it; None for a hardware key taken at its word."""
+    if approver.no_touch_required:
+        return "a key marked no_touch_required"
+    if not public_key.startswith("sk-"):
+        return "an ordinary key, which cannot require a touch"
+    return None
 
 
 def check_signature(record: dict, path: Path, roster: Roster) -> tuple[Approver | None, str | None]:
@@ -162,7 +172,8 @@ def evaluate(dhf_path: Path, roster: Roster) -> tuple[list[Approval], list[str]]
             problems.append(f"approvals: {problem}. It counts for nothing; an approver records a new approval with `medharness item approve`.")
             continue
         valid.append(Approval(uid, record.get("release"), tuple(record["roles"]), hashes, approver,
-                              str(record.get("signed_at") or ""), str(record.get("statement") or ""), record["key"]))
+                              str(record.get("signed_at") or ""), str(record.get("statement") or ""), record["key"],
+                              unproven_presence(*roster.by_fingerprint[record["key"]])))
     return valid, problems
 
 

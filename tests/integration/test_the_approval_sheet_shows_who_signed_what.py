@@ -241,7 +241,7 @@ def test_a_folder_without_the_bundle_gets_no_sheet(project: Project) -> None:
     result, report = _sheet(project, "--out-dir", str(elsewhere))
 
     assert result.exit_code == 1 and report.path is None and not (elsewhere / "approval-sheet.html").exists()
-    assert any(e.startswith("elsewhere/evidence-manifest.json: not found") for e in report.errors)
+    assert any(e.startswith("elsewhere/evidence-manifest.json: not found in ") and str(elsewhere) in e for e in report.errors)
 
 
 @pytest.mark.dhf_links("SRS-087")

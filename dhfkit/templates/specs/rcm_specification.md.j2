@@ -9,7 +9,6 @@
 | **Document ID** | {{ doc_type_code }}-SPEC |
 | **Version** | {{ version }} |
 | **Generated** | {{ generation_date }} |
-| **Status** | {{ status }} |
 | **Project** | {{ project_name }} |
 {% if notice %}
 
@@ -43,7 +42,7 @@ This document lists the risk control measures in the Design History File (DHF) o
 #### Mitigates Risks
 
 {% for risk in item.mitigates %}
-- {{ risk }}
+- {{ risk }}{{ ": " ~ titles[risk] if titles[risk] }}
 {% endfor %}
 {% endif %}
 
@@ -51,7 +50,7 @@ This document lists the risk control measures in the Design History File (DHF) o
 #### Implemented By Requirements
 
 {% for req in item.implements %}
-- {{ req }}
+- {{ req }}{{ ": " ~ titles[req] if titles[req] }}
 {% endfor %}
 {% endif %}
 

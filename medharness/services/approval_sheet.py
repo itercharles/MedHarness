@@ -14,7 +14,7 @@ from pathlib import Path
 from dhfkit.approvers import approvers_path
 
 from medharness.services import git
-from medharness.services.approval import RELEASE_ID, Approval, Standing, content_hash, read_standing
+from medharness.services.approval import RELEASE_ID, Approval, Standing, content_hash, read_standing, unproven_presence
 from medharness.services.release_manifest import EVIDENCE_MANIFEST, PLAN, load_manifest, manifest_path, required_roles
 from medharness.services.verify_approval import approval_gate, covering
 
@@ -31,7 +31,7 @@ def _signature(approval: Approval) -> dict:
     return {
         "id": approval.id, "signer": _text(approval.approver.name), "roles": ", ".join(approval.roles),
         "signed_at": _text(approval.signed_at), "statement": _text(approval.statement), "key": approval.key,
-        "unproven_presence": approval.approver.no_touch_required,
+        "unproven": approval.unproven,
     }
 
 
@@ -54,8 +54,9 @@ def _documents(standing: Standing, dhf_path: Path, version: str, manifest: dict)
 
 def _approvers(standing: Standing) -> list[dict]:
     return [{
-        "name": _text(a.name), "roles": ", ".join(a.roles), "no_touch_required": a.no_touch_required,
-        "fingerprints": [fp for fp, (owner, _) in standing.roster.by_fingerprint.items() if owner.name == a.name],
+        "name": _text(a.name), "roles": ", ".join(a.roles),
+        "signing_keys": [(fp, unproven_presence(owner, line)) for fp, (owner, line) in standing.roster.by_fingerprint.items()
+                 if owner.name == a.name],
     } for a in standing.roster.approvers]
 
 
@@ -73,8 +74,8 @@ def _evidence_errors(manifest: dict, out_dir: Path) -> list[str]:
     path = out_dir / EVIDENCE_MANIFEST
     shown = f"{out_dir.name}/{EVIDENCE_MANIFEST}"
     if not path.is_file():
-        return [f"{shown}: not found, so the evidence cannot be checked against the hash the release signs. "
-                "Write the sheet into the folder `build release --write` wrote, as it was signed."]
+        return [f"{shown}: not found in {out_dir.resolve()}, so the evidence cannot be checked against the hash the release "
+                "signs. Unpack the release's evidence there, as `build release --write` wrote it, or point --out-dir at it."]
     if content_hash(path) != signed:
         return [f"{shown}: not the one the release signs ({signed}): the bundle is of another run of `build release`."]
     try:

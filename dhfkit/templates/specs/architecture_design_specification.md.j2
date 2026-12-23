@@ -9,7 +9,6 @@
 | **Document ID** | {{ doc_type_code }}-SPEC |
 | **Version** | {{ version }} |
 | **Generated** | {{ generation_date }} |
-| **Status** | {{ status }} |
 | **Project** | {{ project_name }} |
 {% if notice %}
 
@@ -43,7 +42,7 @@ This document lists the system architecture items in the Design History File (DH
 #### Linked Items
 
 {% for link in item.links %}
-- {{ link }}
+- {{ link }}{{ ": " ~ titles[link] if titles[link] }}
 {% endfor %}
 {% endif %}
 

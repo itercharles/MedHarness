@@ -11,6 +11,17 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Added
+- `verify impact` warns when a changed SWDD that lists `paths` names none of the files changed in its module: a file two designs share may be listed in only one (SRS-104, #672).
+
+### Changed
+- A signature made with an ordinary key, not only one marked `no_touch_required`, is reported as made without proven presence. The approval sheet used to say "touch required" of such a key. It stays valid (SRS-064, #675).
+- Specifications print the title of each linked item, and the files a design describes. They no longer say `Status: Draft`, which they said of a signed release too (SRS-100, #670).
+
+### Fixed
+- A mistake in `global.yaml`, a doc type or `approvers.yaml` is said in one line per file, naming the fields, instead of a validation dump; an item file that cannot be read is reported once, not three times. `docs/ci.md` shows what `approvers.yaml` looks like (#674).
+- `build approvals` names the folder it searched and says to unpack the evidence there (#671).
+
 ## [0.108.0] — 2026-12-23
 
 A changed file asks only about the designs that describe it. A signed release cannot be published with its evidence unchecked, and an issued one stays valid when the rule on who signs changes. Naming the target release on a change request no longer blocks the next release.

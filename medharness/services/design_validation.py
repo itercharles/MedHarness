@@ -103,9 +103,9 @@ def _validate_schema_and_traceability(dhf_path: Path, *, require_readable: bool 
         }]
     findings = gate["details"]["findings"]
     if require_readable:
-        unchecked = next((f for f in findings if f["kind"] == "unchecked"), None)
-        if unchecked is not None:
-            raise DHFDataError(unchecked["issue"])
+        results = gate["details"]["results"]
+        if unchecked := results.get("verification_gaps_error") or results.get("traceability_error"):
+            raise DHFDataError(unchecked)
     return [
         {"field": f["field"], "issue": f["issue"], "fix": f["fix"]}
         for f in findings
@@ -371,6 +371,37 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
                "with the reason in `impact_analysis.unchanged`.",
     } for item, (paths, owners) in reached.items())
     return findings
+
+
+def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, list[str]], code_changed: list[str]) -> list[dict]:
+    """Warnings for a changed design item that names none of the changed files of its module: a file it shares may be listed only elsewhere."""
+    from medharness.services.impact import module_reach, owns
+
+    try:
+        store = open_store(dhf_path)
+        modules = module_reach(store.list_items(), store.config)
+    except Exception:
+        return []
+    if store.config.impact_depth < 1:
+        return []
+    changed = {uid for bucket in ("created", "updated") for uid in changed_items.get(bucket, [])}
+    beside: dict[str, list[str]] = {}
+    for module in modules.values():
+        files = [path for path in sorted(code_changed) if any(owns(e, path) for e in module["paths"])]
+        for design in sorted(changed & set(module["designs"])):
+            entries = module["designs"][design]["paths"]
+            if entries and files:
+                beside.setdefault(design, []).extend(files)
+                if any(owns(e, path) for e in entries for path in files):
+                    beside.pop(design)
+                    changed.discard(design)
+    return [{
+        "code": "design_beside_the_change",
+        "field": f"{design}.paths",
+        "message": f"{design}: changed, but its `paths` name none of the files changed in its module: "
+                   f"{', '.join(files[:5])}{f' and {len(files) - 5} more' if len(files) > 5 else ''}. If it describes one of "
+                   f"them too, list that file in {design} as well.",
+    } for design, files in beside.items()]
 
 
 def _with_others(paths: list[str], limit: int = 4) -> str:

@@ -37,7 +37,7 @@ def test_no_specification_reports_states_its_items_cannot_have(store) -> None:
 
 def test_a_requirement_lists_the_items_it_links_to(store) -> None:
     md = _render(store, "SRS")
-    assert "#### Linked Items" in md and "- SYS-001" in md
+    assert "#### Linked Items" in md and "- SYS-001: " in md
 
 
 @pytest.mark.parametrize("code", ["CRS", "SYS", "SRS"])
@@ -49,7 +49,7 @@ def test_a_verification_method_is_printed_as_text(store, code: str) -> None:
 def test_the_cr_specification_summarises_the_statuses_the_crs_have(store) -> None:
     md = _render(store, "CR")
     assert "- **NEW**: 1 change request(s)" in md
-    assert "| Status | Draft |" in md
+    assert "Draft" not in md, "a specification cannot say whether its release is approved; the approval sheet does"
 
 
 def test_a_specification_for_a_type_of_its_own_keeps_the_defaults(tmp_path: Path) -> None:

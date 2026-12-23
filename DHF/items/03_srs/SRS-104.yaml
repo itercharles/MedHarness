@@ -1,0 +1,10 @@
+id: SRS-104
+title: verify impact names a changed design that describes none of the changed files
+risk: low
+verification_method:
+- Test
+content: When the branch changes a design item that lists `paths`, and files of its module but none it lists, `verify impact` shall warn, naming the design item and the files, since a file two designs share may be listed in only one. The warning shall not fail the check.
+verification_criteria: The warning names the design item and the changed files; there is none when a listed file changed, when the design lists no files, or when no file of the module changed.
+testing: |-
+  T1: A changed design that lists none of the changed files is named with them.
+  T2: A design whose own file changed, that lists none, or whose module has no changed file is not.

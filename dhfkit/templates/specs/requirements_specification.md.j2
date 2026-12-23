@@ -9,7 +9,6 @@
 | **Document ID** | {{ doc_type_code }}-SPEC |
 | **Version** | {{ version }} |
 | **Generated** | {{ generation_date }} |
-| **Status** | {{ status }} |
 | **Project** | {{ project_name }} |
 {% if notice %}
 
@@ -45,7 +44,7 @@ This document lists the {{ doc_type_name }} items in the Design History File (DH
 #### Linked Items
 
 {% for link in item.links %}
-- {{ link }}
+- {{ link }}{{ ": " ~ titles[link] if titles[link] }}
 {% endfor %}
 {% endif %}
 
@@ -59,6 +58,14 @@ This document lists the {{ doc_type_name }} items in the Design History File (DH
 #### Testing
 
 {{ item.testing }}
+{% endif %}
+
+{% if item.paths %}
+#### Files
+
+{% for path in item.paths %}
+- `{{ path }}`
+{% endfor %}
 {% endif %}
 
 {% set shown = ['id', 'title', 'content', 'status', 'reviewer', 'review_date', 'category', 'verification_method', 'verification_criteria', 'testing'] %}

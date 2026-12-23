@@ -156,7 +156,7 @@ def upstream_rule_without_a_field_is_rejected(root: Path) -> None:
     _global(root, "required_traceability:\n- source_type: SRS\n  direction: upstream\n  target_type: SYS\n")
     code, answer, stderr = _verify(root)
     check(code == 1 and not answer, f"exited {code} with gate report: {answer}")
-    check("required_traceability.0" in stderr and "field is required for upstream traceability rules" in stderr,
+    check("required_traceability[0]" in stderr and "field is required for upstream traceability rules" in stderr,
           f"the configuration error does not name the rule and field: {stderr!r}")
 
 

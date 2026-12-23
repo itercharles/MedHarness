@@ -58,8 +58,8 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
         raise ApprovalError(git.FILES_IN_GIT.format(command=GATE, store=standing.store.store_type))
 
     errors = list(standing.problems) + _unreachable_release(standing.store.config)
-    warnings = [f"approvals: {a.id} was signed with a key marked no_touch_required: made without proven presence."
-                for a in standing.approvals if a.approver.no_touch_required]
+    warnings = [f"approvals: {a.id} was signed with {a.unproven}: made without proven presence."
+                for a in standing.approvals if a.unproven]
 
     errors += _append_only(repo_root, dhf_path, since_ref)
 

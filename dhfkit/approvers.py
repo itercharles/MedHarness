@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic import ValidationError as SchemaError
 
-from dhfkit.exceptions import DHFDataError
+from dhfkit.exceptions import DHFDataError, schema_message
 
 APPROVERS_FILE = "approvers.yaml"
 
@@ -55,10 +55,14 @@ def parse_approvers(text: str, source: str) -> List[Approver]:
         raise DHFDataError(f"{source} is not valid YAML: {exc}") from exc
     if not isinstance(data, list):
         raise DHFDataError(f"{source} must be a list of approvers, each with name, principal, roles and keys")
-    try:
-        return [Approver.model_validate(entry) for entry in data]
-    except SchemaError as exc:
-        raise DHFDataError(f"{source} is not a valid approvers list: {exc}") from exc
+    approvers = []
+    for number, entry in enumerate(data, 1):
+        try:
+            approvers.append(Approver.model_validate(entry))
+        except SchemaError as exc:
+            who = entry.get("name") if isinstance(entry, dict) else None
+            raise DHFDataError(f"{source} is not a valid approvers list: {who or f'entry {number}'}: {schema_message(exc)}") from exc
+    return approvers
 
 
 def load_approvers(dhf_root: Path | str) -> List[Approver] | None:

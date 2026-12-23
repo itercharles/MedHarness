@@ -76,6 +76,10 @@ Under pytest with `--junit-xml` the markers become JUnit properties, written by 
 
 A test tags the requirement it verifies, not the ones above it. A CRS or SYS that declares no test points and has no test of its own is covered through its children: when every child requirement that needs a test is covered, with each test point it declares. Give a parent test points only for what no child checks, such as an end-to-end workflow; it is then tested directly.
 
+## What is a plan, not an item
+
+The intended use, the intended users and the use environment of the product describe it as a whole, so no item type holds them, and the customer requirement specification does not state them. Write them, like your development, validation and risk management plans, as Markdown in `DHF/documents/plans/`. A release renders each plan, and its signatures cover them.
+
 ## What to adopt, in what order
 
 Start with the AI development, and add the checks that make it trustworthy. Each step is useful on its own.
