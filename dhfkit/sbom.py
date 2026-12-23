@@ -165,8 +165,8 @@ def _component(item: dict) -> dict[str, Any]:
         properties.append({"name": "dhfkit:ecosystem", "value": ecosystem})
     accepted = item.get("accepted_vulns") or []
     for entry in accepted:
-        vuln_id = entry.get("id") if isinstance(entry, dict) else str(entry)
-        if vuln_id:
+        ids = (entry.get("ids") or [entry.get("id")]) if isinstance(entry, dict) else [entry]
+        for vuln_id in filter(None, ids):
             properties.append({"name": "dhfkit:accepted_vuln", "value": str(vuln_id)})
     component["properties"] = properties
 

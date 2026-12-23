@@ -3,6 +3,8 @@ role: risk
 name: Risk Analysis
 prefix: RISK-
 directory: 10_risk
+# Severity S1 (negligible) to S5 (catastrophic), probability P1 (improbable) to P5 (frequent); define the
+# steps in your risk management plan.
 properties:
 - id
 - name: title

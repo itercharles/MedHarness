@@ -1,0 +1,11 @@
+id: SRS-097
+title: build release lists correct hashes, and names files it did not write, when its folder is not empty
+risk: medium
+verification_method:
+- Test
+content: The `evidence-manifest.json` `build release` writes shall hash every other file of the bundle as it stands when the release ends, and never itself, also when the folder holds an earlier run. A file that was in the folder already, and that the release neither wrote nor was given as test results, shall be named in a warning, so that leftovers are not taken for its evidence.
+verification_criteria: After a second run into the same folder every listed hash matches its file; a leftover file is kept, hashed and named in the report and in `evidence-summary.json`.
+testing: |-
+  T1: After two runs into one folder, every hash in the manifest matches and the manifest does not list itself.
+
+  T2: A file from before the run is named in a warning and kept; the test results given are not.

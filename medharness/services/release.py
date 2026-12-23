@@ -26,7 +26,7 @@ from dhfkit.lifecycle import get_initial_state
 from dhfkit.store import open_store
 from medharness.services import bundle_index, git
 from medharness.services.approval import ApprovalError
-from medharness.services.release_manifest import write_release_files
+from medharness.services.release_manifest import EVIDENCE_MANIFEST, write_release_files
 from medharness.services.soup_sync import _KNOWN_MANIFESTS, _dispatch_parser, without_resolved_ranges
 from medharness.services.traceability import coverage_matrices
 from medharness.services.verify_release import (
@@ -293,6 +293,27 @@ def _copy_test_results(junit_paths: list[Path], out_dir: Path) -> list[str]:
     return copied
 
 
+def _written_at(out_dir: Path) -> dict[Path, int]:
+    """When each file of *out_dir* was last written, to tell afterwards which ones this release did not write."""
+    return {p: p.stat().st_mtime_ns for p in out_dir.rglob("*") if p.is_file() and not p.name.startswith(".")}
+
+
+def _left_over(out_dir: Path, before: dict[Path, int], junit_paths: list[Path], version: str) -> list[str]:
+    """A warning naming the files that were in *out_dir* already, and that this release neither wrote nor was given."""
+    given = [Path(j).resolve() for j in junit_paths]
+    # Written after this is asked, but for the SBOM, which is left as it is when its content has not changed.
+    its_own = {"sbom.cdx.json", "evidence-summary.json", "RELEASE-REFUSED.txt", bundle_index.INDEX, EVIDENCE_MANIFEST}
+    left = sorted(str(p.relative_to(out_dir)) for p, written in before.items()
+                  if p.is_file() and p.stat().st_mtime_ns == written
+                  and str(p.relative_to(out_dir)) not in its_own
+                  and not any(p.resolve().is_relative_to(g) for g in given))
+    if not left:
+        return []
+    shown = ", ".join(left[:_SHOWN]) + (f", and {len(left) - _SHOWN} more" if len(left) > _SHOWN else "")
+    return [f"release {version}: {len(left)} file(s) already in {out_dir.name}/ were not written by this release, but its "
+            f"evidence manifest covers them: {shown}. Build into an empty folder, or remove them and rerun, if they are not evidence."]
+
+
 def _tool_version() -> str:
     try:
         from importlib.metadata import version as pkg_version
@@ -314,7 +335,7 @@ def _ci_run() -> str | None:
 
 def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
     written = {p.name + ("/" if p.is_dir() else "") for p in out_dir.iterdir() if not p.name.startswith(".")}
-    top = sorted(written | {"evidence-manifest.json"})
+    top = sorted(written | {EVIDENCE_MANIFEST})
     verdict = ("Passed." if provenance["passed"]
                else "Refused. This bundle is evidence of the refusal, not of a release; see `RELEASE-REFUSED.txt`.")
     (out_dir / bundle_index.INDEX).write_text(
@@ -325,7 +346,7 @@ def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
         f"- Verdict: {verdict}\n"
         f"- MedHarness: {tool_version}\n"
         f"- Generated: {provenance['generated_at']}\n\n"
-        "`evidence-manifest.json` hashes every file here, this one included.\n\n"
+        "`evidence-manifest.json` hashes every other file here.\n\n"
         f"{bundle_index.render_index(top)}\n", encoding="utf-8")
 
 
@@ -354,12 +375,14 @@ def build_evidence_bundle(
     checks: dict[str, dict],
     errors: list[str],
     warnings: list[str],
+    before: dict[Path, int],
 ) -> dict[str, Any]:
     """Write the specifications, traceability and test evidence, then a manifest.
 
     Records the verdict it is given rather than reaching its own, so a refused release's bundle says it
-    was refused. The manifest hashes every file in ``out_dir``, so whatever was written there before
-    this runs is covered too. Returns the manifest, and the specifications it rendered.
+    was refused. The manifest hashes every other file in ``out_dir``, so whatever was written there before
+    this runs is covered too; what is still as *before* (:func:`_written_at`) found it was not written by
+    this release, and is a warning. Returns the manifest, the specifications and the warnings.
     """
     adapter = open_store(dhf_path)
 
@@ -371,6 +394,7 @@ def build_evidence_bundle(
     )
 
     artifacts["junit_files"] = _copy_test_results(junit_paths, out_dir)
+    warnings = [*warnings, *_left_over(out_dir, before, junit_paths, version)]
 
     provenance = {
         "version": version,
@@ -397,7 +421,7 @@ def build_evidence_bundle(
 
     files: list[dict] = []
     for candidate in sorted(out_dir.rglob("*")):
-        if not candidate.is_file() or candidate.name.startswith("."):
+        if not candidate.is_file() or candidate.name.startswith(".") or candidate == out_dir / EVIDENCE_MANIFEST:
             continue
         files.append({
             "path": str(candidate.relative_to(out_dir)),
@@ -405,10 +429,11 @@ def build_evidence_bundle(
             "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
         })
     manifest = {**provenance, "files": files}
-    (out_dir / "evidence-manifest.json").write_text(
+    (out_dir / EVIDENCE_MANIFEST).write_text(
         json.dumps(manifest, indent=2, default=str) + "\n", encoding="utf-8"
     )
-    return {**manifest, "specifications": artifacts["specifications"], "plans": artifacts["plans"]}
+    return {**manifest, "specifications": artifacts["specifications"], "plans": artifacts["plans"],
+            "warnings": warnings}
 
 
 # ---------------------------------------------------------------------------
@@ -744,6 +769,7 @@ def build_release(
     from medharness.services.verify_soup import soup_gate
     from medharness.services.verify_tests import ci_test_coverage_gate
 
+    before = _written_at(out_dir)
     gate = ci_structural_gate(dhf, strict=True)
     # Every requirement, not only those the included CRs touched: a release with no CR in it
     # would otherwise ship on no test evidence at all.
@@ -765,7 +791,9 @@ def build_release(
     manifest = build_evidence_bundle(
         dhf, out_dir, version=version, junit_paths=list(junit_paths), doc_format=doc_format,
         checks={"verify dhf": gate, "verify tests": tests, "verify soup": soup}, errors=list(errors), warnings=list(warnings),
+        before=before,
     )
+    warnings = manifest["warnings"]
     rel_id: Optional[str] = None
     if write and not errors:
         try:

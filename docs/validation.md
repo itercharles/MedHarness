@@ -58,7 +58,7 @@ CI runs the same suite split across parallel jobs, each test once, and the job `
 | `verify tests` | SRS-024 to SRS-029 | covered |
 | `verify impact`, the branch against `affected_items` | SRS-030 to SRS-034 | covered |
 | `verify dhf` | SRS-035 to SRS-042 | covered |
-| `build release` | SRS-043 to SRS-050, SRS-078, SRS-082, SRS-083, SRS-093, SRS-094 | covered |
+| `build release` | SRS-043 to SRS-050, SRS-078, SRS-082, SRS-083, SRS-093, SRS-094, SRS-097 | covered |
 | `verify soup` | SRS-051 to SRS-054 | covered |
 | `item create` / `update` | SRS-055 to SRS-059 | covered |
 | `item transition` | SRS-060 to SRS-062, with SRS-080 for a REL reaching `released` | covered |
@@ -69,6 +69,7 @@ CI runs the same suite split across parallel jobs, each test once, and the job `
 | `verify impact` without `--cr`: a branch that needs a CR names one | SRS-075 | covered |
 | `verify dhf`, what the checks cannot see and configuration keys it does not read | SRS-076 and SRS-077 | covered |
 | `verify dhf`, a sentence that repeats its parent's | SRS-089 | covered |
+| `verify dhf`, a risk that is not evaluated | SRS-096 | covered |
 | `verify impact`, items that changed together in past CRs | SRS-090 | covered |
 | `verify impact`, risk controls above a changed requirement | SRS-091 | covered |
 | `verify impact`, all findings at once with one update that answers them | SRS-095 | covered |

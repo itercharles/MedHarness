@@ -108,13 +108,55 @@ def osv_vuln(vuln_id: str) -> dict:
         return {}
 
 
-def _vuln_detail(vuln_id: str, batch_entry: dict, *, fetch: bool,
+def _package_key(name: str) -> str:
+    return name.lower().replace("_", "-").replace(".", "-")
+
+
+def _fixed_in(detail: dict, package: str) -> list[str]:
+    """The versions of *package* the record says fix it, one per affected release line; commits are left out."""
+    return list(dict.fromkeys(
+        str(event["fixed"])
+        for affected in detail.get("affected") or []
+        if _package_key(str((affected.get("package") or {}).get("name") or "")) == _package_key(package)
+        for span in affected.get("ranges") or [] if span.get("type") != "GIT"
+        for event in span.get("events") or [] if event.get("fixed")))
+
+
+def _one_per_vulnerability(entries: list[dict]) -> list[dict]:
+    """Merge the records that share an ID: OSV lists one vulnerability under its GHSA, CVE and PYSEC IDs.
+
+    Each entry is a :func:`_vuln_detail`; the merged one keeps the first record's ID and whatever it lacked.
+    """
+    merged: list[dict] = []
+    for entry in entries:
+        same = [m for m in merged if m["names"] & entry["names"]]
+        if not same:
+            merged.append(dict(entry))
+            continue
+        into = same[0]
+        for other in (*same[1:], entry):
+            into["names"] = into["names"] | other["names"]
+            for field in ("summary", "severity", "fixed"):
+                into[field] = into[field] or other[field]
+        merged = [m for m in merged if not any(m is s for s in same[1:])]
+    return merged
+
+
+def _finding(item: dict, v: dict) -> str:
+    also = sorted(v["names"] - {v["id"]})
+    return (f"{item['soup_id']}: {item['name']}@{item['version']} has {v['id']}"
+            + (f" (also {', '.join(also)})" if also else "") + " — "
+            + (f"[{v['severity']}] " if v["severity"] else "") + (v["summary"] or v["url"] or "see osv.dev")
+            + (f" (fixed in {', '.join(v['fixed'])})" if v["fixed"] else ""))
+
+
+def _vuln_detail(vuln_id: str, batch_entry: dict, package: str, *, fetch: bool,
                  lookup: Callable[[str], dict]) -> dict:
-    """Build a reportable vulnerability record for *vuln_id*.
+    """Build a reportable vulnerability record for *vuln_id* in *package*.
 
     osv.dev's ``querybatch`` returns only ``id`` and ``modified`` — summary and
     severity live on the per-vulnerability endpoint — so a batch entry alone
-    cannot describe what is wrong. Look that detail up when *fetch* is set, and
+    cannot describe what is wrong, nor name its other IDs. Look that detail up when *fetch* is set, and
     always emit a URL so the finding stays actionable if the lookup fails.
     """
     summary = batch_entry.get("summary") or ""
@@ -123,14 +165,17 @@ def _vuln_detail(vuln_id: str, batch_entry: dict, *, fetch: bool,
         or (batch_entry.get("severity") or [{}])[0].get("score", "")
     )
 
-    if fetch and vuln_id and not summary:
+    detail: dict = {}
+    if fetch and vuln_id:
         # An empty record leaves summary empty; the URL below still identifies it.
         detail = lookup(vuln_id)
-        summary = detail.get("summary") or (detail.get("details") or "").split("\n")[0]
+        summary = summary or detail.get("summary") or (detail.get("details") or "").split("\n")[0]
         severity = severity or detail.get("database_specific", {}).get("severity") or ""
 
     return {
         "id": vuln_id,
+        "names": {vuln_id, *(detail.get("aliases") or [])},
+        "fixed": _fixed_in(detail, package),
         "summary": summary.strip()[:200],
         "severity": severity,
         "url": f"https://osv.dev/vulnerability/{vuln_id}" if vuln_id else "",
@@ -319,21 +364,28 @@ def soup_gate(
         vulns_raw = result.get("vulns") or []
         if not vulns_raw:
             continue
-        blocking = []
+        records: list[dict] = []
         for v in vulns_raw:
             vuln_id = v.get("id", "")
-            rationale = meta["accepted"].get(vuln_id)
-            if rationale is not None:
+            if any(vuln_id in r["names"] for r in records):
+                continue
+            # An ID accepted as it stands needs no look at its record.
+            look = vuln_id not in meta["accepted"]
+            records.append(_vuln_detail(vuln_id, v, meta["name"], fetch=look and detail_budget > 0, lookup=lookup))
+            detail_budget -= look
+        blocking = []
+        for record in _one_per_vulnerability(records):
+            vuln_id = next((i for i in meta["accepted"] if i in record["names"]), None)
+            if vuln_id is not None:
                 accepted_found.append({
                     "soup_id": meta["soup_id"],
                     "name": meta["name"],
                     "version": meta["version"],
                     "vuln_id": vuln_id,
-                    "rationale": rationale,
+                    "rationale": meta["accepted"][vuln_id],
                 })
                 continue
-            blocking.append(_vuln_detail(vuln_id, v, fetch=detail_budget > 0, lookup=lookup))
-            detail_budget -= 1
+            blocking.append(record)
         if blocking:
             vulnerable.append({
                 "soup_id": meta["soup_id"],
@@ -359,10 +411,7 @@ def soup_gate(
         # included — so the CLI renders the envelope instead of rebuilding the
         # same line beside it.
         errors=[
-            f"{item['soup_id']}: {item['name']}@{item['version']} has {v['id']} — "
-            + (f"[{v['severity']}] " if v.get("severity") else "")
-            + (v.get("summary") or v.get("url") or "see osv.dev")
-            for item in vulnerable for v in item["vulns"]
+            _finding(item, v) for item in vulnerable for v in item["vulns"]
         ] + refused,
         warnings=[
             f"{a['soup_id']}: {a['vuln_id']} accepted — {a['rationale']}"
