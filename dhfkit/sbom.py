@@ -45,7 +45,7 @@ _NAMESPACE_SEPARATORS = {"maven": ":", "npm": "/"}
 
 
 #: A version that is not one: a purl carrying a range (`^34.15.1`) matches nothing in a registry.
-_NOT_A_VERSION = re.compile(r"[\^~*<>|\s]|(?:^|\.)[xX](?:\.|$)|^(?:latest|next)$")
+_NOT_A_VERSION = re.compile(r"[\^~*<>!|\s]|(?:^|\.)[xX](?:\.|$)|^(?:latest|next)$")
 
 
 def _quote(text: str) -> str:
@@ -202,9 +202,12 @@ def merge_release_components(
             str(entry.get("version") or "").strip(),
         )
 
+    registered = {key(item)[:2] for item in soup_items}
     merged: dict[tuple[str, str, str], dict] = {}
     for pkg in manifest_packages:
-        merged[key(pkg)] = pkg
+        # A range is not a second component: the register says which version it is.
+        if not (is_a_range(key(pkg)[2]) and key(pkg)[:2] in registered):
+            merged[key(pkg)] = pkg
     for item in soup_items:
         merged[key(item)] = item  # documented beats inferred
     return list(merged.values())

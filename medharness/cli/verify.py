@@ -142,7 +142,7 @@ def register(main):
                        "Omitted, the command only decides whether the branch needs one.")
     @click.option("--since-ref", default=None, metavar="REF",
                   help="What the branch is compared against: its changes since it left this ref. "
-                       "Default: the branch origin's HEAD points at, else origin/main. "
+                       "Default: the branch origin's HEAD points at, else origin/main; with no remote, local main or master. "
                        "Needs enough history to reach the fork.")
     @click.option("--code-path", "code_paths", multiple=True, metavar="PATH",
                   help="Also require a change to at least one file under PATH (repeatable). "
@@ -192,7 +192,7 @@ def register(main):
     @verify.command("approval")
     @click.option("--since-ref", default=None, metavar="REF",
                   help="What the branch is compared against: its changes since it left this ref. "
-                       "Default: the branch origin's HEAD points at, else origin/main. "
+                       "Default: the branch origin's HEAD points at, else origin/main; with no remote, local main or master. "
                        "Needs enough history to reach the fork.")
     @click.option("--release", "release", default=None, metavar="VERSION",
                   help="Also check that release VERSION is signed: every document of its manifest by the role "

@@ -72,7 +72,7 @@ def test_password_length_validation(): ...
 test("rejects short password @links:SRS-012 @testing:T1", () => { ... });
 ```
 
-Under pytest with `--junit-xml` the markers become JUnit properties; other runners carry the tags in the test name; a tag may list several IDs or points, comma-separated (`@links:SYS-004,SRS-012 @testing:T1,T2`). `medharness --dhf DHF verify tests --junit test-results` fails when a requirement, or a declared test point, has no covering test.
+Under pytest with `--junit-xml` the markers become JUnit properties, written by a plugin in the `medharness` package, so install it in the environment that runs pytest (not only with `pipx`); other runners carry the tags in the test name; a tag may list several IDs or points, comma-separated (`@links:SYS-004,SRS-012 @testing:T1,T2`). `medharness --dhf DHF verify tests --junit test-results` fails when a requirement, or a declared test point, has no covering test.
 
 A test tags the requirement it verifies, not the ones above it. A CRS or SYS that declares no test points and has no test of its own is covered through its children: when every child requirement that needs a test is covered, with each test point it declares. Give a parent test points only for what no child checks, such as an end-to-end workflow; it is then tested directly.
 

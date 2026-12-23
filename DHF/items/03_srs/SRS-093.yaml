@@ -1,0 +1,10 @@
+id: SRS-093
+title: The traceability report's chains start at the first item type the project uses
+risk: medium
+verification_method:
+- Test
+content: The traceability reports `build release` writes shall leave out of a chain's path a type the project omits, and a type at its top that has no items, so that linked items below it are shown as the chains `verify dhf` accepts and not as orphans.
+verification_criteria: A project with no UC and linked CRS, SYS, SRS and SWDD has one complete chain and no orphan in the requirements report.
+testing: |-
+  T1: UC omitted in `global.yaml`, or in use but with no items: the path starts at CRS and the linked chain is complete.
+  T2: A type with items at the top stays, and an item it does not reach is still an orphan.

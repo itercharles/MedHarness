@@ -125,9 +125,10 @@ Two ways to run it:
 Python 3.11 or newer.
 
 ```bash
-pip install medharness     # or `pipx install medharness`, to keep it out of the project's environment
-mkdir my-device && cd my-device
+pip install medharness     # in the environment that runs your tests: a pytest plugin links them to requirements
+mkdir my-device && cd my-device && git init -b main
 medharness init            # writes DHF/ with sample items, and AGENTS.md for your agent
+git add -A && git commit -m "Start the DHF"
 ```
 
 To run it without installing: `uvx medharness init`, then `uvx medharness verify dhf`.

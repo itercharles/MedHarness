@@ -69,10 +69,9 @@ class TestParseRequirementsTxt:
         assert len(pkgs) == 1
         assert pkgs[0]["name"] == "numpy"
 
-    def test_non_pinned_skipped(self, tmp_path):
+    def test_non_pinned_keeps_its_range(self, tmp_path):
         path = _req_txt(tmp_path, "requests>=2.0\nfoo\nbar!=1.0\n")
-        pkgs = parse_requirements_txt(path)
-        assert pkgs == []
+        assert [p["version"] for p in parse_requirements_txt(path)] == [">=2.0", "*", "!=1.0"]
 
     def test_multiple_packages(self, tmp_path):
         path = _req_txt(tmp_path, "click==8.1.7\nrich==13.7.0\n")

@@ -11,6 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- In a repository with no remote, `verify impact`, `verify approval`, `build plan` and `build code` compare the branch with the local `main` (or `master`) instead of failing on `origin/main` (SRS-092, #635).
+
+### Fixed
+- `build soup`, `verify soup` and `build release` no longer leave out a Python dependency that has no exact version: it is registered with its range as written, or `*`, named in the new `warnings` of `build soup`, and listed in the SBOM without a `purl`. `requirements.txt` files included with `-r` are read. A version you record on the SOUP item is kept (SRS-069, #633).
+- The requirements traceability report no longer shows every item as an orphan when a project has no use cases: its chains start at the first item type the project uses (SRS-093, #627).
+- The change request specification prints each CR's impact analysis; it said "Impact assessment pending." for every CR (SRS-094, #629).
+- `verify tests` says so when no test result names an item, and points at the usual cause, medharness missing from the environment that runs pytest. The README no longer suggests `pipx` (#632).
+- The tutorial assesses the risk control of the requirement it changes (#631).
+
 ## [0.102.0] — 2026-12-23
 
 A risk control can link to the software requirement that carries it out, and a change that passes over the risk controls above it is warned about.

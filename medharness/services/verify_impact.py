@@ -99,8 +99,7 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
     except git.DiffUnavailable as exc:
         return _failed(None, since_ref, f"Could not read the diff against {since_ref}.", "diff_unavailable",
                        f"diff: could not diff against {since_ref}: {exc}.",
-                       f"Fetch it (`git fetch origin main`), or pass --since-ref with a ref that exists here. "
-                       f"A shallow clone or a repo with no remote has no {since_ref}.")
+                       git.how_to_reach(repo_root, since_ref))
     if not items and not files:
         return envelope_from("verify impact", {
             "cr_id": None, "since_ref": since_ref, "passed": True,
@@ -139,8 +138,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         return _failed(
             cr_id, since_ref, f"{cr_id}: could not read the diff against {since_ref}.", "diff_unavailable",
             f"diff: could not diff against {since_ref}: {exc}.",
-            f"Fetch it (`git fetch origin main`), or pass --since-ref with a ref that exists here. "
-            f"A shallow clone or a repo with no remote has no {since_ref}.",
+            git.how_to_reach(repo_root, since_ref),
         )
 
     findings = [

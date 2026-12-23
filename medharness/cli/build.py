@@ -133,7 +133,7 @@ def register(main):
     @click.option("--since-ref", "since_ref", default=None, metavar="REF",
                   help="What the branch is compared against: its changes since it left this ref. "
                        "Default: the base branch of the --pr, else the branch origin's HEAD points at, "
-                       "else origin/main.")
+                       "else origin/main; with no remote, local main or master.")
     @click.option("--prompt", "print_prompt", is_flag=True, default=False,
                   help="Print the stage's instructions, with this CR's DHF context, for an "
                        "agent that is already running, instead of starting a model.")
@@ -190,7 +190,7 @@ def register(main):
     @click.option("--since-ref", "since_ref", default=None, metavar="REF",
                   help="What the branch is compared against: its changes since it left this ref. "
                        "Default: the base branch of the --pr, else the branch origin's HEAD points at, "
-                       "else origin/main.")
+                       "else origin/main; with no remote, local main or master.")
     @click.option("--prompt", "print_prompt", is_flag=True, default=False,
                   help="Print the stage's instructions, with this CR's DHF context, for an "
                        "agent that is already running, instead of starting a model.")
@@ -302,7 +302,7 @@ def register(main):
                   show_default=True, help="Format of the sheet. PDF needs medharness[docs] plus cairo/pango.")
     @click.option("--since-ref", default=None, metavar="REF",
                   help="What the branch is compared against: its changes since it left this ref. "
-                       "Default: the branch origin's HEAD points at, else origin/main. "
+                       "Default: the branch origin's HEAD points at, else origin/main; with no remote, local main or master. "
                        "Needs enough history to reach the fork.")
     @click.pass_context
     def build_approvals(ctx, version, out_dir, doc_format, since_ref) -> None:
@@ -389,6 +389,8 @@ def register(main):
                    f"{result['packages_found']} package(s) read.")
         click.echo(json.dumps({"passed": not result["errors"], "summary": summary, **result}))
         click.echo(summary, err=True)
+        for warning in result["warnings"]:
+            click.echo(f"  WARN: {warning}", err=True)
         for err in result["errors"]:
             click.echo(f"  FAIL: {err}", err=True)
         if result["errors"]:

@@ -66,7 +66,8 @@ class TestAnAutoCreatedItemRecordsItsOrigin:
                 n.value for n in ast.walk(ast.parse(inspect.getsource(fn)))
                 if isinstance(n, ast.Constant) and isinstance(n.value, str)
             }
-            if "source" not in literals:
+            # The Python parsers share `_python_requirement`, which sets it.
+            if "source" not in literals and "_python_requirement(" not in inspect.getsource(fn):
                 missing.append(name)
         assert not missing, f"parsers that drop the manifest path: {missing}"
 

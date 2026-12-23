@@ -125,6 +125,7 @@ class SoupReport(Shape):
     updated: list[SoupUpdated] = Field(description="SOUP items whose recorded version it set to the one that ships")
     not_shipped: list[SoupNotShipped] = Field(
         description="SOUP items no manifest resolves. Reported and left in the register: removing one is a design change")
+    warnings: list[str] = Field(description="Packages registered with no exact version, which `verify soup` cannot scan")
     errors: list[str] = Field(description="Manifests or commands that could not be read; any exits 1")
 
 

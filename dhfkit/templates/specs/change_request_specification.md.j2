@@ -66,9 +66,43 @@ This document provides a comprehensive specification of all Change Requests (CRs
 
 {{ item.justification|default('No justification provided.') }}
 
-#### Impact Assessment
+#### Impact Analysis
 
-{{ item.impact_assessment|default('Impact assessment pending.') }}
+{% if item.impact_assessment %}
+{{ item.impact_assessment }}
+
+{% endif %}
+{% set analysis = item.impact_analysis if item.impact_analysis is mapping else {} %}
+{% if analysis.dimensions %}
+| Dimension | Verdict | Reason | Items |
+|-----------|---------|--------|-------|
+{% for row in analysis.dimensions if row is mapping %}
+| {{ row.dimension }} | {{ row.verdict|default('')|replace('_', ' ') }} | {{ row.reason|default('')|string|replace('\n', ' ')|replace('|', '\\|') }} | {{ (row['items']|default([], true))|join(', ') }} |
+{% endfor %}
+
+{% endif %}
+{% for heading, key, field in [('Where the change starts', 'anchors', 'evidence'), ('Reviewed and left unchanged', 'unchanged', 'reason')] %}
+{% if analysis[key] %}
+**{{ heading }}**
+
+{% for entry in analysis[key] if entry is mapping %}
+- {{ entry.id }}: {{ entry[field] }}
+{% endfor %}
+
+{% endif %}
+{% endfor %}
+{% if analysis.assumptions %}
+**Assumptions**
+
+{% for assumption in analysis.assumptions %}
+- {{ assumption }}
+{% endfor %}
+
+{% endif %}
+{% if not analysis and not item.impact_assessment %}
+No impact analysis is recorded.
+
+{% endif %}
 
 {% if item.affected_items %}
 #### Affected Items

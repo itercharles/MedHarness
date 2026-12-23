@@ -89,10 +89,14 @@ def traceability_matrix(
     to it through a field its type declares for that parent's type, the same
     definition `verify dhf` judges coverage by. An item no chain reaches from the top
     gets its own row, marked orphan at its level.
+
+    A type the project omits is no column, nor is one at the top that has no items: the
+    chains then start at the first type the project uses, as `verify dhf` judges them.
     """
+    prefix_by_code = {t.get("code", "OTHER"): t.get("prefix") for t in item_types}
+    doc_types = [code for code in doc_types if code in prefix_by_code]
     if not doc_types:
         return {"columns": [], "rows": []}
-    prefix_by_code = {t.get("code", "OTHER"): t.get("prefix") for t in item_types}
 
     def code_of(item_id: str) -> str:
         for code, prefix in prefix_by_code.items():
@@ -104,6 +108,8 @@ def traceability_matrix(
     for item in items:
         by_code.setdefault(code_of(item["id"]), []).append(item)
 
+    top = next((i for i, code in enumerate(doc_types) if by_code.get(code)), 0)
+    doc_types = doc_types[top:]
     chains: list[dict] = []
 
     def row(chain: dict, *, orphan: str | None = None) -> dict:
@@ -134,8 +140,8 @@ def traceability_matrix(
         for child in skipping:
             walk(level + 2, {**chain, doc_types[level + 2]: child})
 
-    for top in by_code.get(doc_types[0], []):
-        walk(0, {doc_types[0]: top})
+    for first in by_code.get(doc_types[0], []):
+        walk(0, {doc_types[0]: first})
 
     reached = {chain[code]["id"] for chain in chains for code in chain}
     rows = [row(chain) for chain in chains]

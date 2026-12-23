@@ -5,20 +5,15 @@ content: '`build soup` shall record for each package the version its lockfile in
   keep a range as written only when no lockfile in the repository lists the package,
   and shall not register the project itself, so that the register names what actually
   ships.'
-verification_criteria: A dependency declared as a range is recorded at the lockfile's
-  version; one the lockfile does not list keeps its range; a lockfile above the repository
-  root is not read; a scoped npm package keeps its scope; the project a uv lockfile
-  lists is not created as SOUP.
-testing: 'T1: A range is recorded at the version the lockfile beside it installs,
-  for a workspace member too.
-
+verification_criteria: A dependency declared as a range is recorded at the lockfile's version; one the lockfile does not list keeps its range; a lockfile above the repository root is not read; a scoped npm package keeps its scope; the project a uv lockfile lists is not created as SOUP. A Python dependency without an exact version is registered with its range, or `*`, and named in `warnings`.
+testing: |-
+  T1: A range is recorded at the version the lockfile beside it installs, for a workspace member too.
   T2: A dependency no lockfile lists keeps its range as written.
-
   T3: A lockfile above the repository root is not read.
-
   T4: A scoped npm package keeps its scope.
-
-  T5: The project a uv lockfile lists is not SOUP.'
+  T5: The project a uv lockfile lists is not SOUP.
+  T6: A Python dependency with a range or no version, in requirements.txt (a file it includes too) or pyproject.toml, is registered as written, named in `warnings`, and appears in the release's SBOM without a purl.
+  T7: A version a person recorded for such a package is kept on the next run, and a lockfile's version replaces a range.
 risk: medium
 verification_method:
 - Test

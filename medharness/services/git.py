@@ -38,9 +38,13 @@ def _branch_point(repo_root: Path, since_ref: str) -> str:
 
 def resolve_since_ref(repo_root: Path, explicit: str | None = None) -> str:
     """What the branch is compared against: what the caller named, else the branch
-    ``origin``'s HEAD points at, else ``origin/main``."""
+    ``origin``'s HEAD points at, else ``origin/main``; in a repository with no remote, the
+    local ``main`` or ``master``. A remote that was not fetched is not replaced by a local
+    branch, which may be behind it."""
     if explicit:
         return explicit
+    if _remotes(repo_root) == []:
+        return next((b for b in ("main", "master") if commit_of(repo_root, f"refs/heads/{b}")), DEFAULT_SINCE_REF)
     try:
         done = subprocess.run(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
                               capture_output=True, text=True, cwd=str(repo_root), check=False)
@@ -48,6 +52,26 @@ def resolve_since_ref(repo_root: Path, explicit: str | None = None) -> str:
         return DEFAULT_SINCE_REF
     ref = done.stdout.strip()
     return ref if done.returncode == 0 and ref else DEFAULT_SINCE_REF
+
+
+def _remotes(repo_root: Path) -> list[str] | None:
+    """The repository's remotes; None outside a repository or without git."""
+    try:
+        done = subprocess.run(["git", "remote"], capture_output=True, text=True, cwd=str(repo_root), check=False)
+    except FileNotFoundError:
+        return None
+    return done.stdout.split() if done.returncode == 0 else None
+
+
+def how_to_reach(repo_root: Path, since_ref: str) -> str:
+    """What to do when the diff against *since_ref* could not be read."""
+    remotes = _remotes(repo_root)
+    if remotes is None:
+        return "Work in a git repository: `git init -b main`, commit the DHF, and start a branch for the change."
+    if not remotes:
+        return "Pass --since-ref with the branch the work started from; it needs at least one commit."
+    return (f"Fetch it (`git fetch origin main`), or pass --since-ref with a ref that exists here. "
+            f"A shallow clone may not reach {since_ref}.")
 
 
 def compute_diff(

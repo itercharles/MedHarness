@@ -754,7 +754,8 @@
       "packages_found": "integer",
       "passed": "boolean",
       "summary": "string",
-      "updated": "list of SoupUpdated"
+      "updated": "list of SoupUpdated",
+      "warnings": "list of strings"
     },
     "SoupUpdated": {
       "id": "string",
