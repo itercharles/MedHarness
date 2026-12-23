@@ -1,0 +1,10 @@
+id: SRS-101
+title: verify impact says at design time what the code will reach
+risk: low
+verification_method:
+- Test
+content: When the branch changes a design item and no file of its module, `verify impact` shall warn which items the code that design describes will reach and the CR has not settled, so that the impact record is decided with the design instead of being reopened after it.
+verification_criteria: The warning names the module, the changed design items and the unsettled items, narrowed by the design's `paths` as the findings are; it never fails the check, and is gone once the items are settled or a file of the module changed.
+testing: |-
+  T1: A changed design item gives a warning naming what its files reach, and no more.
+  T2: Settled items, or changed code, give none.

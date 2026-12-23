@@ -93,6 +93,14 @@ def _needing_a_cr(store, repo_root: Path, dhf_path: Path, since_ref: str) -> tup
     return items, files
 
 
+def _without_releases(store, cr_item: dict, changes: dict[str, list[str]]) -> dict[str, list[str]]:
+    """The changed items less the release records, which no CR has to account for; one the CR lists stays."""
+    releases = {dt.code for dt in store.config.doc_types if dt.role == "release"}
+    listed = set(cr_item.get("affected_items") or [])
+    return {bucket: [uid for uid in ids if uid in listed or (dt := store.config.doc_type_of(uid)) is None or dt.code not in releases]
+            for bucket, ids in changes.items()}
+
+
 def _list(names: list[str], limit: int = 5) -> str:
     return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
@@ -133,7 +141,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         return _failed(cr_id, since_ref, f"{cr_id}: not in the DHF.", "cr_item",
                        f"{cr_id}: not in the DHF.", f"Create {cr_id}, or name the CR the branch is for.")
     try:
-        changed = git.collect_dhf_item_changes(repo_root, since_ref, dhf_path)
+        changed = _without_releases(store, cr_item, git.collect_dhf_item_changes(repo_root, since_ref, dhf_path))
         code_changed = git.collect_code_changes(repo_root, since_ref, dhf_path)
         code_changes = git.collect_path_changes(repo_root, since_ref, *code_paths) if code_paths else {
             "created": [], "updated": [], "deleted": [],
@@ -155,6 +163,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         *design_validation.check_verification_quality(dhf_path, changed),
         *design_validation.check_near_duplicates(dhf_path, changed),
         *design_validation.check_risk_controls_above(dhf_path, cr_id, changed),
+        *design_validation.check_code_ahead(dhf_path, cr_id, changed, code_changed),
         *design_validation.check_history(repo_root, dhf_path, cr_id, since_ref, changed, code_changed),
         *design_validation.check_large_edits(repo_root, since_ref, dhf_path),
         *design_validation.check_test_points_follow_requirements(repo_root, dhf_path, since_ref),

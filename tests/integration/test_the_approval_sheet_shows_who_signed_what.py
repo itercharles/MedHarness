@@ -113,6 +113,7 @@ def test_a_document_nobody_owns_needs_no_signature_and_shows_none(project: Proje
     del roles["CR"]
     global_yaml = project.dhf / "config" / "global.yaml"
     global_yaml.write_text(global_yaml.read_text() + yaml.safe_dump({"approval_roles": roles}))
+    project.release()
     _sign_all(project)
 
     _sheet(project)
@@ -233,14 +234,14 @@ def test_the_bundle_of_another_run_gets_no_sheet(project: Project) -> None:
 
 @pytest.mark.dhf_links("SRS-087")
 @pytest.mark.dhf_testing("T3")
-def test_a_sheet_outside_the_bundle_says_the_bundle_was_not_checked(project: Project) -> None:
+def test_a_folder_without_the_bundle_gets_no_sheet(project: Project) -> None:
     _sign_all(project)
     elsewhere = project.root / "elsewhere"
 
     result, report = _sheet(project, "--out-dir", str(elsewhere))
 
-    assert result.exit_code == 0 and (elsewhere / "approval-sheet.html").is_file()
-    assert any(w.startswith("elsewhere/evidence-manifest.json: not found") for w in report.warnings)
+    assert result.exit_code == 1 and report.path is None and not (elsewhere / "approval-sheet.html").exists()
+    assert any(e.startswith("elsewhere/evidence-manifest.json: not found") for e in report.errors)
 
 
 @pytest.mark.dhf_links("SRS-087")

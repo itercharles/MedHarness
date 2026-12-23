@@ -174,6 +174,16 @@ def no_cycle_reported(root: Path) -> None:
     check(code == 0 and not any("cycle" in e.lower() for e in answer["errors"]), f"exited {code}: {answer['errors']}")
 
 
+def records_about_a_change_close_no_cycle(root: Path) -> None:
+    rel = {"id": "REL-001", "version": "1.0.0", "included_items": ["CR-001"], "known_anomalies": ["DEF-001"], "status": "draft"}
+    folder = item_path(root, "CR-001").parent.parent / "08_rel"
+    folder.mkdir(exist_ok=True)
+    (folder / "REL-001.yaml").write_text(yaml.safe_dump(rel), encoding="utf-8")
+    edit(root, "CR-001", target_release=["REL-001"])
+    edit(root, "DEF-001", found_in_release=["REL-001"])
+    no_cycle_reported(root)
+
+
 # --- SRS-039: states -----------------------------------------------------------------------------
 
 def status_that_is_no_state(root: Path) -> None:
@@ -334,6 +344,8 @@ CASES = [
     Case("reversed_chain", "SRS-038", ("T1",), as_init_writes_it, reversed_chain, tools=()),
     Case("no_cycle_reported", "SRS-038", ("T2",), as_init_writes_it, no_cycle_reported, tools=()),
     Case("status_that_is_no_state", "SRS-039", ("T1",), starter_text_kept, status_that_is_no_state, tools=()),
+    Case("records_about_a_change_close_no_cycle", "SRS-038", ("T3",), starter_text_kept,
+         records_about_a_change_close_no_cycle, tools=()),
     Case("lifecycle_takes_only_its_own_states", "SRS-039", ("T2",), starter_text_kept,
          lifecycle_takes_only_its_own_states, tools=()),
     Case("no_lifecycle_takes_the_global_states", "SRS-039", ("T3",), starter_text_kept,

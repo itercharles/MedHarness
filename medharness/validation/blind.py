@@ -83,6 +83,18 @@ def mapped_project_has_none(root: Path) -> None:
     check(lines == [], f"a mapped project has [blind] lines: {lines}")
 
 
+def design_path_that_names_nothing(root: Path) -> None:
+    (root / "src").mkdir()
+    (root / "src" / "dose.py").write_text("DOSE = 1\n", encoding="utf-8")
+    edit(root, "MODULE-001", paths=["src/"])
+    edit(root, "SWDD-001", paths=["src/dose.py"])
+    check(_blind(root)[2] == [], f"a right path is reported: {_blind(root)[2]}")
+    edit(root, "SWDD-001", paths=["src/dose.py", "lib/dose.py", "src/moved.py"])
+    _, _, lines = _blind(root)
+    _says(lines, "SWDD-001: describes lib/dose.py, which its module does not own",
+          "SWDD-001: describes src/moved.py, which does not exist")
+
+
 CASES = [
     Case("code_is_not_checked", "SRS-076", ("T1",), verified_starter, code_is_not_checked, tools=()),
     Case("module_reaches_nothing", "SRS-076", ("T2",), verified_starter, module_reaches_nothing, tools=()),
@@ -91,4 +103,5 @@ CASES = [
     Case("dependents_are_not_checked", "SRS-076", ("T5",), verified_starter, dependents_are_not_checked, tools=()),
     Case("blind_spots_never_block", "SRS-076", ("T6",), verified_starter, never_blocks_under_strict, tools=()),
     Case("mapped_project_has_none", "SRS-076", ("T7",), verified_starter, mapped_project_has_none, tools=()),
+    Case("design_path_that_names_nothing", "SRS-076", ("T8",), verified_starter, design_path_that_names_nothing, tools=()),
 ]

@@ -1,13 +1,14 @@
 id: SRS-038
 title: verify dhf refuses a cycle in the traceability links
 risk: high
-content: '`verify dhf` shall fail, with or without --strict, when the typed links
-  form a cycle, so that an item with no origin in a directed V-model is not accepted.'
+content: |-
+  `verify dhf` shall fail, with or without --strict, when the typed links form a cycle, so that an item with no origin in a directed V-model is not accepted. Links of change requests, defects and releases are not design links and close no cycle.
 verification_criteria: 'The exit code is 1 and `errors` holds `links: traceability
   cycle A → B → A`, naming the items on the path.'
-testing: 'T1: A link that reverses an existing chain fails, naming the items on the
-  cycle.
+testing: |-
+  T1: A link that reverses an existing chain fails, naming the items on the cycle.
+  T2: A DHF with no cycle is not reported as having one.
 
-  T2: A DHF with no cycle is not reported as having one.'
+  T3: A CR and a defect that name a release which names them are not reported as a cycle.
 verification_method:
 - Test
