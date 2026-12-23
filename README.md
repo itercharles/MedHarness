@@ -27,8 +27,9 @@ FAIL [impact] CR-001: RISK-001 is mitigated by RCM-001, which controls SYS-001, 
 ```
 
 `CR-001` is the change request, `SYS-001` the system requirement that sets the limit, `RCM-001` the
-risk control and `RISK-001` the over-infusion risk. Each finding also prints how to fix it. Try it,
-with no AI and nothing to configure (Python 3.11 or newer, and git):
+risk control and `RISK-001` the over-infusion risk. The check also prints how to fix what it finds,
+ending with one command that records it all. Try it, with no AI and nothing to configure (Python 3.11
+or newer, and git):
 
 ```bash
 pip install medharness

@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- The README's demo clip shows what the check prints now, and `scripts/make_demo_clip.py` can draw it again (#649).
+
 ## [0.105.0] — 2026-12-23
 
 Risks that are not evaluated are named, and a vulnerability OSV lists under several IDs is one finding. If you accepted one under each of its IDs, one is now enough.

@@ -46,6 +46,9 @@ def output(command: str, cwd: Path) -> list[tuple[str, str]]:
     """What *command* prints for a person: the JSON a script reads is on stdout, and left out."""
     done = subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True)
     text = done.stderr if "medharness" in command else done.stdout
+    text, update, _ = text.partition("\nTo record all of it at once")
+    if update:
+        text += "[then one command that records all of it]"
     lines = [ln for ln in text.splitlines() if not ln.startswith(("diff ", "index ", "--- ", "+++ ", "@@"))]
     return [(part, color(line)) for line in lines
             for part in textwrap.wrap(line, 92, subsequent_indent="    ", drop_whitespace=True) or [""]]
