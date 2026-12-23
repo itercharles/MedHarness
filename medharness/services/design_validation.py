@@ -103,9 +103,9 @@ def _validate_schema_and_traceability(dhf_path: Path, *, require_readable: bool 
         }]
     findings = gate["details"]["findings"]
     if require_readable:
-        unchecked = next((f for f in findings if f["kind"] == "unchecked"), None)
-        if unchecked is not None:
-            raise DHFDataError(unchecked["issue"])
+        results = gate["details"]["results"]
+        if unchecked := results.get("verification_gaps_error") or results.get("traceability_error"):
+            raise DHFDataError(unchecked)
     return [
         {"field": f["field"], "issue": f["issue"], "fix": f["fix"]}
         for f in findings
