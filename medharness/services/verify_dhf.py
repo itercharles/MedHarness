@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import textwrap
 from pathlib import Path
 from typing import Any
@@ -191,7 +192,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
     from medharness.services.traceability import coverage_matrices
 
     config, items = adapter.config, adapter.list_items()
-    update = f"medharness --dhf {dhf_path} item update"
+    update = f"medharness --dhf {shlex.quote(str(dhf_path))} item update"
     found: list[dict] = []
     if config.impact_depth < 1:
         found.append({"field": "config.impact_depth",
@@ -349,7 +350,7 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     this list, so a finding added here reaches all of them. ``fix`` is a command with the
     real ``--dhf`` path where one exists.
     """
-    update = f"medharness --dhf {dhf_path} item update"
+    update = f"medharness --dhf {shlex.quote(str(dhf_path))} item update"
     found: list[dict] = []
 
     def add(kind: str, severity: str, field: str, issue: str, fix: str) -> None:

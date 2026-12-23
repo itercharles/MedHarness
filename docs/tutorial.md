@@ -26,15 +26,19 @@ medharness verify impact --cr CR-002 --since-ref main
 ```
 
 It exits 1 and says on stderr what the branch did that the CR does not account for, with
-a `Fix:` line under each (run it again after every fix; the findings change):
+a `Fix:` line under each:
 
 ```text
 WARN [impact] SYS-001: SRS-001 changed under it, and CR-002 names none of its risk controls (RCM-001) or their risks. List those the change touches in `affected_risk_items`; link a control to the requirement below that carries it out.
 WARN [impact] SRS-001: changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
 FAIL [impact] CR-002: the branch changes SRS-001 since main, which it does not list in affected_items.
 FAIL [impact] SWDD-001: depends on SRS-001, which this branch changes, but is neither changed nor listed in CR-002's reviewed_items.
-FAIL [impact] CR-002: has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.
+FAIL [impact] CR-002: has no `impact_analysis`: what was assessed across the nine dimensions, and why.
+FAIL [impact] CR-002: SRS-001 changed but its parent SYS-001 is neither changed nor in `reviewed_items`.
 ```
+
+Under them it prints one `item update` command that answers all of it, with `TODO` for each verdict and reason. On your
+own change, complete that and run it once; the check refuses a `TODO` left in. The steps below do the same by hand, to show what each part is for.
 
 ## Fix it, one finding at a time
 **1. Follow the requirement in the design.** What implements a changed requirement must change too, or be declared unaffected.
@@ -65,7 +69,7 @@ medharness item update CR-002 --data - <<'EOF'
   {"dimension": "usability", "verdict": "not_required", "reason": "what the user sees is unchanged"}]}}
 EOF
 ```
-**4. Review the parent and its risk control.** The check now says `SRS-001 changed but its parent SYS-001 is neither changed nor in reviewed_items`, and warns that the change names none of SYS-001's risk controls. Name what you looked at.
+**4. Review the parent and its risk control.** The check said that SRS-001's parent, SYS-001, is neither changed nor reviewed, and warned that the change names none of SYS-001's risk controls. Name what you looked at.
 ```bash
 medharness item update CR-002 --data '{"reviewed_items": ["SYS-001", "RCM-001"], "affected_risk_items": ["RISK-001", "RCM-001"]}'
 ```

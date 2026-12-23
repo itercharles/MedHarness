@@ -8,12 +8,15 @@ which `build plan` cannot: it writes that list from the branch afterwards.
 
 from __future__ import annotations
 
+import json
+import shlex
 from pathlib import Path
 
 from dhfkit.store import open_store
 from medharness.services import design_validation, git
 from medharness.services.impact import owns, module_reach
 from medharness.services.envelope import envelope_from
+from medharness.services.impact_update import as_command, proposed_update, unowned_files
 
 
 def _failed(cr_id: str | None, since_ref: str, summary: str, field: str, issue: str, fix: str) -> dict:
@@ -67,7 +70,8 @@ def judge_branch(
             "field": "dhf_branch",
             "issue": f"{cr_id}: the branch changes {', '.join(unlisted)} since {since_ref}, "
                      f"which it does not list in affected_items.",
-            "fix": f"Add them: medharness --dhf {dhf} item update {cr_id} --data '{{\"affected_items\": [...]}}' "
+            "fix": f"Add them: medharness --dhf {dhf} item update {cr_id} --data "
+                   f"'{json.dumps({'affected_items': sorted((changed | promised) - {cr_id})})}' "
                    f"— or revert the changes this CR should not make.",
         })
     return findings
@@ -109,7 +113,7 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
         f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)
     what = " and ".join(part for part in ("the DHF" if items else "", "code a module owns" if files else "") if part)
     return _failed(None, since_ref, f"The branch changes {what} since {since_ref} and names no CR.",
-                   "cr", f"branch: changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR.format(dhf=dhf_path))
+                   "cr", f"branch: changes {changed} since {since_ref}, and names no CR.", _NAME_THE_CR.format(dhf=shlex.quote(str(dhf_path))))
 
 
 def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_ref: str | None = None,
@@ -143,7 +147,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
 
     findings = [
         *([] if design_validation.triage_rejected(cr_item)
-          else judge_branch(cr_id, cr_item, changed, code_changes, since_ref=since_ref, dhf=str(dhf_path),
+          else judge_branch(cr_id, cr_item, changed, code_changes, since_ref=since_ref, dhf=shlex.quote(str(dhf_path)),
                         code_paths=code_paths)),
         *design_validation.impact_findings(dhf_path, cr_id, changed, code_changed),
     ]
@@ -163,4 +167,20 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         "errors": [f["issue"] for f in findings],
         "warnings": [w["message"] for w in warnings],
         "findings": findings,
+        "to_record": _to_record(store, dhf_path, cr_item, changed, code_changed) if findings else "",
     })
+
+
+def _to_record(store, dhf_path: Path, cr_item: dict, changed: dict[str, list[str]], code_changed: list[str]) -> str:
+    """The rest of the findings as one update a person completes, so they are not met one run at a time."""
+    if design_validation.triage_rejected(cr_item):
+        return ""
+    parts = []
+    if update := proposed_update(store, cr_item, changed, code_changed):
+        parts.append("To record all of it at once: first edit the items that do have to change and run this again. "
+                     "Then replace every TODO, and run\n" + as_command(dhf_path, cr_item["id"], update))
+    if files := unowned_files(store, cr_item, changed, code_changed):
+        paths = json.dumps([*store.config.unowned_paths, *files])
+        parts.append(f"If a changed file is not described by any design, such as a test, exempt it in {dhf_path}/config/global.yaml. "
+                     f"Leave product code out: it needs a MODULE. This replaces the default list; a directory ends in \"/\":\nunowned_paths: {paths}")
+    return "\n\n".join(parts)

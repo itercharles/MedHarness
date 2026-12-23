@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 from pathlib import Path
 
 import click
@@ -183,9 +184,14 @@ def register(main):
             click.echo(f"PASS [impact] {payload['summary']}" if cr_id is None
                        else f"PASS [impact] {cr_id}: its impact record holds for the branch.", err=True)
             return
+        last_fix = None
         for finding in details(payload).get("findings", []):
             click.echo(f"FAIL [impact] {finding['issue']}", err=True)
-            click.echo(f"    Fix: {finding['fix']}", err=True)
+            if finding["fix"] != last_fix:
+                click.echo(f"    Fix: {finding['fix']}", err=True)
+            last_fix = finding["fix"]
+        if to_record := details(payload).get("to_record"):
+            click.echo(f"\n{to_record}\n", err=True)
         click.echo(payload["summary"], err=True)
         raise click.exceptions.Exit(1)
 
@@ -284,7 +290,7 @@ def register(main):
         render_envelope(result, "soup-vuln")
         if details(result).get("drift", {}).get("undocumented") or \
                 details(result).get("drift", {}).get("misversioned"):
-            click.echo(f"    Fix: medharness --dhf {ctx.obj['dhf']} build soup, then commit. "
+            click.echo(f"    Fix: medharness --dhf {shlex.quote(str(ctx.obj['dhf']))} build soup, then commit. "
                        "Pass --strict to block the build on this.", err=True)
         click.echo(result["summary"], err=True)
         if not result["passed"]:

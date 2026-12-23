@@ -11,6 +11,13 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- `verify impact --cr` says everything it finds at once: an unreviewed parent and a risk control left out are reported even when the CR has no `impact_analysis` yet (#625).
+- After its findings it prints one `item update` command that names every item the CR leaves out and keeps what the CR already records. The reasons and verdicts are `TODO`, which the check refuses, so pasting it unread does not pass (#625).
+
+### Fixed
+- `verify impact`: a changed file no MODULE owns is told about `unowned_paths`; the fixes for `affected_risk_items` no longer undo each other; the `Fix:` commands quote a DHF path with spaces (#625).
+
 ## [0.103.0] — 2026-12-23
 
 Fixes what a new project met first. If a manifest gives only version ranges, run `build soup` after upgrading: those packages now need a SOUP item.

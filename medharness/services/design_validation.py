@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from pathlib import Path
 
 import yaml
@@ -119,7 +120,7 @@ def _list_items(dhf_path: Path, field: str) -> tuple[list[dict], list[dict]]:
         return [], [{
             "field": field,
             "issue": f"items: could not enumerate the DHF items to verify expectations: {exc}",
-            "fix": f"Run `medharness --dhf {dhf_path} item list` locally to debug.",
+            "fix": f"Run `medharness --dhf {shlex.quote(str(dhf_path))} item list` locally to debug.",
         }]
 
 
@@ -272,7 +273,7 @@ def validate_generate_dhf(
     # The whole-DHF warning is advisory; on the items this run wrote, a repeat is the run's to fix.
     for r in parent_repeats(listed_items, config, only=set(ordered_changed_ids)):
         errors.append({"field": f"{r['id']}.content", "issue": repeat_message(r),
-                       "fix": repeat_fix(r, f"medharness --dhf {dhf_path} item update")})
+                       "fix": repeat_fix(r, f"medharness --dhf {shlex.quote(str(dhf_path))} item update")})
     errors.extend(_validate_cascade_completeness(created_ids, by_id, config))
     errors.extend(impact_findings(dhf_path, cr_id, changed_items, code_changed))
     return errors
@@ -300,7 +301,7 @@ def impact_findings(dhf_path: Path, cr_id: str, changed_items: dict[str, list[st
     return [
         *findings,
         *_unreviewed_code(dhf_path, cr_id, changed_items, code_changed or []),
-        *_check_impact_analysis(by_id.get(cr_id), items, store.config, changed_items, str(dhf_path)),
+        *_check_impact_analysis(by_id.get(cr_id), items, store.config, changed_items, shlex.quote(str(dhf_path))),
     ]
 
 
@@ -332,8 +333,8 @@ def _unreviewed_impact(dhf_path: Path, cr_id: str, changed_items: dict[str, list
         "field": f"impact.{dependent}",
         "issue": f"{dependent}: depends on {', '.join(origins)}, which this branch changes, "
                  f"but is neither changed nor listed in {cr_id}'s reviewed_items.",
-        "fix": f"Update {dependent} to follow the change, or if it needs none run "
-               f"`medharness --dhf {dhf_path} item update {cr_id} --data '{{\"reviewed_items\": [..., \"{dependent}\"]}}'`.",
+        "fix": f"Update {dependent} to follow the change, or if it needs none add it to {cr_id}'s `reviewed_items`, "
+               "with the reason in `impact_analysis.unchanged`.",
     } for dependent, origins in unreviewed.items()]
 
 
@@ -353,15 +354,16 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
             findings.append({
                 "field": f"code.{path}",
                 "issue": f"{path}: changed, but it belongs to no module: no MODULE's `paths` matches it.",
-                "fix": f"Add {path} to the `paths` of the MODULE that owns it, or create that MODULE.",
+                "fix": f"Add {path} to the `paths` of the MODULE whose design describes it, creating one if there is none. "
+                       "If no design describes it (a test, a tool), exempt it in `unowned_paths`.",
             })
         for module, unsettled in modules.items():
             findings.extend({
                 "field": f"code.{path}",
                 "issue": f"{path}: changed in {module}, whose design reaches {item}, "
                          f"but {item} is neither changed nor listed in {cr_id}'s reviewed_items.",
-                "fix": f"Update {item} to follow the change, or if it needs none run "
-                       f"`medharness --dhf {dhf_path} item update {cr_id} --data '{{\"reviewed_items\": [..., \"{item}\"]}}'`.",
+                "fix": f"Update {item} to follow the change, or if it needs none add it to {cr_id}'s `reviewed_items`, "
+                       "with the reason in `impact_analysis.unchanged`.",
             } for item in unsettled)
     return findings
 
@@ -439,6 +441,12 @@ _ROLE_DIMENSION = {
 _MIN_WORDS = 3
 
 
+def dimension_of(uid: str, config) -> str | None:
+    """The dimension that must list *uid* when it changes; None when its type has none."""
+    doc_type = config.doc_type_of(uid)
+    return _ROLE_DIMENSION.get((doc_type.role if doc_type else None) or "")
+
+
 def _text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
@@ -457,7 +465,7 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str) -> list[dict]:
     fix = _IA_FIX.format(cr=cr_id, dhf=dhf)
     if not isinstance(ia, dict):
         return [{"field": "impact_analysis",
-                 "issue": f"{cr_id}: has no `impact_analysis` mapping; Steps 1-5 record it and it was not written.",
+                 "issue": f"{cr_id}: has no `impact_analysis`: what was assessed across the nine dimensions, and why.",
                  "fix": fix}]
     errors = []
 
@@ -515,8 +523,6 @@ def follow_ups(cr_item: dict | None) -> dict[str, str]:
 def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
                                    changed_items: dict[str, list[str]], dhf: str) -> list[dict]:
     """What a well-formed `impact_analysis` still leaves unsaid about the items this run changed."""
-    from medharness.services.impact import parents
-
     cr_id = cr_item["id"]
     ia = cr_item["impact_analysis"]
     by_id = {it["id"]: it for it in items}
@@ -579,13 +585,9 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
                     f"reviewed or in `affected_risk_items`.",
                     f"Drop {uid} from the dimension, or review it ({update(reviewed_items=['...', uid])}).")
 
-    def role(uid: str) -> str:
-        doc_type = config.doc_type_of(uid)
-        return (doc_type.role if doc_type else None) or ""
-
     by_dimension = {d.get("dimension"): d for d in dimensions}
     for uid in changed:
-        name = _ROLE_DIMENSION.get(role(uid))
+        name = dimension_of(uid, config)
         entry = by_dimension.get(name)
         if entry is None:
             continue
@@ -607,18 +609,34 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
             err("reasons", f"{where} says nothing: {text.strip()!r}.",
                 f"Write what you found, in at least {_MIN_WORDS} words; a placeholder is not a reason.")
 
+    return errors
+
+
+def unsettled_scope(cr_item: dict, items: list[dict], config,
+                    changed_items: dict[str, list[str]]) -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """What the change reaches that the CR's lists do not name, whatever its `impact_analysis` says.
+
+    ``([(changed requirement, parent)], {risk item missing from affected_risk_items: why})``.
+    """
+    from medharness.services.impact import parents
+
+    by_id = {it["id"]: it for it in items}
+    changed = [uid for bucket in ("created", "updated") for uid in changed_items.get(bucket, []) if uid != cr_item["id"]]
+    settled = set(cr_item.get("affected_items") or []) | set(changed) | set(cr_item.get("reviewed_items") or [])
+    risk_items = set(cr_item.get("affected_risk_items") or [])
+
+    def role(uid: str) -> str:
+        doc_type = config.doc_type_of(uid)
+        return (doc_type.role if doc_type else None) or ""
+
     # Only a changed requirement can stop its parent holding; a design item does not
     # change the requirements it designs.
     up = parents(items, config)
     requirement_types = set(config.requirement_types())
-    for uid in changed:
-        doc_type = config.doc_type_of(uid)
-        if doc_type is None or doc_type.code not in requirement_types:
-            continue
-        for parent in up.get(uid, []):
-            if parent in by_id and parent not in affected | reviewed:
-                err("parents", f"{uid} changed but its parent {parent} is neither changed nor in `reviewed_items`.",
-                    f"Update {parent} to follow the change, or list it in `reviewed_items` with an `unchanged` entry.")
+    unsettled_parents = [
+        (uid, parent) for uid in changed
+        if (doc_type := config.doc_type_of(uid)) is not None and doc_type.code in requirement_types
+        for parent in up.get(uid, []) if parent in by_id and parent not in settled]
 
     missing_risk: dict[str, str] = {}
     for uid in changed:
@@ -632,10 +650,23 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
             for linked in control.get("all_linked_ids") or []:
                 if role(linked) == "risk" and linked not in risk_items:
                     missing_risk.setdefault(linked, f"{linked} is mitigated by {control['id']}, which controls {uid}")
-    for uid, why in sorted(missing_risk.items()):
-        err("risk", f"{why}, but {uid} is not in `affected_risk_items`.",
-            update(affected_risk_items=sorted(risk_items | {uid})))
-    return errors
+    return unsettled_parents, dict(sorted(missing_risk.items()))
+
+
+def _scope_errors(cr_item: dict, items: list[dict], config, changed_items: dict[str, list[str]], dhf: str) -> list[dict]:
+    cr_id = cr_item["id"]
+    unsettled_parents, missing_risk = unsettled_scope(cr_item, items, config, changed_items)
+    # One command for all of them: `item update` replaces the list, so one per item would undo the last.
+    risk_items = sorted({*(cr_item.get("affected_risk_items") or []), *missing_risk})
+    return [{
+        "field": "impact_analysis.parents",
+        "issue": f"{cr_id}: {uid} changed but its parent {parent} is neither changed nor in `reviewed_items`.",
+        "fix": f"Update {parent} to follow the change, or list it in `reviewed_items` with an `unchanged` entry.",
+    } for uid, parent in unsettled_parents] + [{
+        "field": "impact_analysis.risk",
+        "issue": f"{cr_id}: {why}, but {uid} is not in `affected_risk_items`.",
+        "fix": f"medharness --dhf {dhf} item update {cr_id} --data '{json.dumps({'affected_risk_items': risk_items})}'",
+    } for uid, why in missing_risk.items()]
 
 
 def _check_impact_analysis(cr_item: dict | None, items: list[dict], config,
@@ -644,7 +675,8 @@ def _check_impact_analysis(cr_item: dict | None, items: list[dict], config,
     if cr_item is None:
         return []
     errors = impact_analysis_shape_errors(cr_item["id"], cr_item.get("impact_analysis"), dhf)
-    return errors or impact_analysis_closure_errors(cr_item, items, config, changed_items, dhf)
+    errors = errors or impact_analysis_closure_errors(cr_item, items, config, changed_items, dhf)
+    return errors + _scope_errors(cr_item, items, config, changed_items, dhf)
 
 
 def check_near_duplicates(dhf_path: Path, changed_items: dict[str, list[str]]) -> list[dict]:
