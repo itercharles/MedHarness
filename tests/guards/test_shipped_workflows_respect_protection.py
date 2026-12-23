@@ -84,3 +84,14 @@ class TestTheReleaseJobCanDoWhatItNeeds:
             "--quiet; then ... fi` so an empty change set pushes nothing"
         )
         assert "if git diff --cached --quiet; then" in script
+
+
+def test_only_a_design_branch_skips_the_closing_check() -> None:
+    """A CR in `design` cannot close, so `verify tests --cr` fails every design pull request (#628)."""
+    steps = yaml.safe_load(_text(ROOT / "dhfkit/templates/github/workflows/dhf.yml"))["jobs"]["change-check"]["steps"]
+    by_command = {command: step["if"] for step in steps for command in ("verify tests --cr", "verify impact --cr")
+                  if command in str(step.get("run", ""))}
+    assert by_command == {
+        "verify impact --cr": "steps.cr.outputs.id != ''",
+        "verify tests --cr": "steps.cr.outputs.id != '' && !startsWith(github.head_ref, 'design/')",
+    }

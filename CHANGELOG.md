@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- The CI recipe no longer runs `verify tests --cr` on a `design/CR-NNN` pull request, where it always failed because a CR in `design` cannot close. If you copied the recipe, copy the changed `if:` too (#628).
+
 ## [0.103.0] — 2026-12-23
 
 Fixes what a new project met first. If a manifest gives only version ranges, run `build soup` after upgrading: those packages now need a SOUP item.

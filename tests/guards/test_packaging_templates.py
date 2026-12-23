@@ -205,4 +205,4 @@ class TestEveryPullRequestIsChecked:
 
     def test_tests_wait_for_a_cr(self) -> None:
         gated = [s for s in self._steps() if "verify tests" in s.get("run", "") or "test_command" in s.get("run", "")]
-        assert gated and all(s.get("if") == "steps.cr.outputs.id != ''" for s in gated)
+        assert gated and all(s.get("if", "").startswith("steps.cr.outputs.id != ''") for s in gated)
