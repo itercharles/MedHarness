@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.107.0] — 2026-12-23
+
+The documents of a release hold your project's record, all of it, and no longer describe MedHarness. A first release no longer crashes on the impact record `verify impact` prints.
+
 ### Changed
 - A specification says only what the DHF holds, and all of it. The customer requirement and architecture specifications no longer describe MedHarness itself; every field of an item is printed, among them `verification_criteria`, a module's `safety_class`, `segregation_rationale` and `paths`, and the fields a project adds; and what nobody recorded is not printed as an empty table or a zero. The empty signature block of the change request specification is gone: signatures are in the approval sheet. A template of your own in `DHF/documents/specs/` is used as before (SRS-100, #660).
 
