@@ -1,0 +1,12 @@
+id: SRS-096
+title: verify dhf names what a risk leaves unevaluated
+risk: medium
+verification_method:
+- Test
+content: |-
+  `verify dhf` shall warn about each risk item whose hazard, effect, severity, probability or acceptability is blank, before or after its controls, so that a risk is not taken for assessed on its title alone. A risk type the project defines is held only to those of these fields it declares.
+verification_criteria: One warning per risk names every blank field; the exit code does not change, under --strict either; a fully evaluated risk gives none.
+testing: |-
+  T1: A risk with only a title, and one with a single blank field, are warned about by field name, and --strict still exits 0.
+
+  T2: A project's own risk type is held only to the fields it declares.

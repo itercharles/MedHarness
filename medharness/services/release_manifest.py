@@ -95,7 +95,7 @@ def build_manifest(dhf_path: Path, version: str, items: list[dict], specs: list[
         "commit": git.head(dhf_path.resolve().parent),
         "dhf_hash": digest(hashes.items()),
         "approvers_hash": content_hash(approvers) if approvers.is_file() else None,
-        # The bundle's own manifest hashes every file in it, so signing this signs the evidence too.
+        # The bundle's own manifest hashes every other file in it, so signing this signs the evidence too.
         "evidence_hash": content_hash(evidence) if evidence.is_file() else None,
         "documents": documents,
     }

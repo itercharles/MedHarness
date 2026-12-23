@@ -11,7 +11,16 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Added
+- `verify dhf` warns about a risk whose hazard, effect, severity, probability or acceptability is blank, and names the fields. It never blocks, even under `--strict`; it becomes an error in the next major version. The severity and probability scales are defined in `docs/configuration.md` (SRS-096, #630).
+- `build release` warns about files that were already in `--out-dir` and that it did not write; its manifest still covers them (SRS-097, #634).
+
+### Changed
+- `verify soup` and `build release` report a vulnerability once when OSV lists it under several IDs, with all of them and the version that fixes it. Accepting any one of its IDs accepts it (#626).
+
 ### Fixed
+- `evidence-manifest.json` no longer lists itself, with a wrong hash, when `build release` runs again into the same folder (#634).
+- The SBOM lists every vulnerability accepted with `ids`, not only those accepted with `id` (#645).
 - The test summary attached to a release is named after the release and gives its version; in 0.102.0 to 0.104.0 both were Ubuntu's (#643).
 
 ## [0.104.0] — 2026-12-23

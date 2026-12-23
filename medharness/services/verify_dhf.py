@@ -110,6 +110,7 @@ def ci_structural_gate(
                                  "criterion to verify against",
                     })
         results["placeholders"] = _placeholders(adapter)
+        results["unevaluated_risks"] = _unevaluated_risks(adapter)
         results["invalid_statuses"] = _invalid_statuses(adapter)
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
         results["blind_spots"] = _blind_spots(adapter, dhf_path)
@@ -276,6 +277,19 @@ def _placeholders(adapter) -> list[dict]:
     return found
 
 
+#: What a risk evaluation consists of; a project's own RISK type is held only to those it declares.
+_RISK_FIELDS = ("hazard", "effect", "severity_pre", "probability_pre", "severity_post", "probability_post",
+                "risk_acceptability")
+
+
+def _unevaluated_risks(adapter) -> list[dict]:
+    """Per risk item, the fields of its evaluation that are blank."""
+    asked = {dt.code: [f for f in _RISK_FIELDS if any(isinstance(p, dict) and p.get("name") == f for p in dt.properties or [])]
+             for dt in adapter.config.doc_types if dt.role == "risk"}
+    return [{"id": item["id"], "fields": blank} for item in adapter.list_items()
+            if (blank := [f for f in asked.get(item.get("type"), []) if not str(item.get(f) or "").strip()])]
+
+
 #: A child sentence this close to one of its parent's repeats it; measured on ContourLab's DHF,
 #: where every restatement scored 0.88 or more and nothing else above 0.78 (#541).
 REPEAT_RATIO = 0.85
@@ -416,6 +430,11 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
         add("placeholder", "error" if strict else "warning", f"{p['id']}.{p['fields'][0]}",
             f"{p['id']}: placeholder text in {', '.join(p['fields'])}",
             f"{update} {p['id']} --data '{json.dumps({f: '<the real text>' for f in p['fields']})}'")
+    # A new check: a warning, even under --strict, until the next major.
+    for r in results.get("unevaluated_risks", []):
+        add("risk", "warning", f"{r['id']}.{r['fields'][0]}",
+            f"{r['id']}: the risk is not evaluated: {', '.join(r['fields'])} {'is' if len(r['fields']) == 1 else 'are'} blank",
+            f"{update} {r['id']} --data '{json.dumps({f: '<value>' for f in r['fields']})}'")
     # Work a finished change handed on: it stays in view until a CR takes it up, and never blocks.
     for open_ in results.get("open_follow_ups", []):
         add("follow-up", "warning", f"{open_['id']}.impact_analysis.{open_['dimension']}",

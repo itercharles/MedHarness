@@ -594,3 +594,63 @@ def test_an_ids_entry_that_names_no_list_of_ids_accepts_nothing(tmp_path: Path, 
 
     assert result["passed"] is False and result["details"]["accepted"] == []
     assert result["details"]["acceptance_problems"], result["details"]
+
+
+# One vulnerability as osv.dev gives it: a record per database, each naming the others (#626).
+_ALIASED = {
+    "GHSA-9hjg-9r4m-mvj7": {
+        "summary": "Leaks .netrc credentials", "aliases": ["CVE-2024-47081", "PYSEC-2026-1872"],
+        "affected": [
+            {"package": {"name": "Requests"}, "ranges": [
+                {"type": "GIT", "events": [{"introduced": "0"}, {"fixed": "c45d7c49"}]},
+                {"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "2.32.4"}]}]},
+            {"package": {"name": "another"}, "ranges": [{"type": "ECOSYSTEM", "events": [{"fixed": "9.9"}]}]}]},
+    "PYSEC-2026-1872": {"details": "The same", "aliases": ["CVE-2024-47081", "GHSA-9hjg-9r4m-mvj7"]},
+    "GHSA-j8r2-6x86-q33q": {"summary": "Leaks a proxy header", "aliases": None},
+}
+
+
+def _aliased(tmp_path: Path, accepted: list | None = None, lookup=_ALIASED.__getitem__, order=1) -> dict:
+    dhf = _make_dhf(tmp_path)
+    _write_soup(dhf, "SOUP-001", "requests", "2.19.0", ecosystem="PyPI", accepted_vulns=accepted)
+    return soup_gate(dhf, query=_found(*[{"id": i} for i in list(_ALIASED)[::order]]), lookup=lookup)
+
+
+@pytest.mark.dhf_links("SRS-051")
+@pytest.mark.dhf_testing("T8")
+@pytest.mark.parametrize("order", [1, -1], ids=["as given", "reversed"])
+def test_one_vulnerability_under_several_ids_is_one_finding(tmp_path: Path, order: int) -> None:
+    result = _aliased(tmp_path, order=order)
+    assert result["passed"] is False and len(result["errors"]) == 2
+    netrc = next(e for e in result["errors"] if "CVE-2024-47081" in e)
+    assert "GHSA-9hjg-9r4m-mvj7" in netrc and "PYSEC-2026-1872" in netrc
+    if order == 1:
+        assert netrc == ("SOUP-001: requests@2.19.0 has GHSA-9hjg-9r4m-mvj7 (also CVE-2024-47081, PYSEC-2026-1872) — "
+                         "Leaks .netrc credentials (fixed in 2.32.4)")
+
+
+@pytest.mark.dhf_links("SRS-051")
+@pytest.mark.dhf_testing("T9")
+@pytest.mark.parametrize("vuln_id", ["GHSA-9hjg-9r4m-mvj7", "PYSEC-2026-1872", "CVE-2024-47081"])
+@pytest.mark.parametrize("order", [1, -1], ids=["as given", "reversed"])
+def test_accepting_any_of_its_ids_accepts_it_and_nothing_else(tmp_path: Path, vuln_id: str, order: int) -> None:
+    result = _aliased(tmp_path, [{"id": vuln_id, "rationale": "We read no netrc."}], order=order)
+    assert [a["vuln_id"] for a in result["details"]["accepted"]] == [vuln_id]
+    assert result["passed"] is False and len(result["errors"]) == 1 and "GHSA-j8r2-6x86-q33q" in result["errors"][0]
+
+
+@pytest.mark.dhf_links("SRS-051")
+@pytest.mark.dhf_testing("T9")
+def test_an_alias_that_could_not_be_read_still_blocks(tmp_path: Path) -> None:
+    result = _aliased(tmp_path, [{"id": "GHSA-9hjg-9r4m-mvj7", "rationale": "We read no netrc."}], lookup=lambda v: {})
+    assert result["passed"] is False and any("PYSEC-2026-1872" in e for e in result["errors"])
+
+
+@pytest.mark.dhf_links("SRS-051")
+@pytest.mark.dhf_testing("T8")
+def test_records_joined_only_by_a_third_are_one(tmp_path: Path) -> None:
+    dhf = _make_dhf(tmp_path)
+    _write_soup(dhf, "SOUP-001", "x", "1", ecosystem="PyPI")
+    aliases = {"A-1": ["C-1"], "B-1": ["C-2"], "D-1": ["C-1", "C-2"]}
+    result = soup_gate(dhf, query=_found(*[{"id": i} for i in aliases]), lookup=lambda v: {"aliases": aliases[v]})
+    assert len(result["errors"]) == 1 and "has A-1 (also B-1, C-1, C-2, D-1)" in result["errors"][0]

@@ -20,7 +20,7 @@ Every software change leaves its design-control record in the same review as the
 | `release-baseline.json` | Release baseline: included change requests, commit, tool version, release notes, and the known anomalies, each with the reason it ships open | Change control; configuration management; problem resolution |
 | `software-bom.json` | Software bill of materials: the SOUP register and the dependency files' packages | Management of SOUP; configuration management |
 | `sbom.cdx.json` | The same components in CycloneDX format | Management of SOUP; configuration management |
-| `evidence-manifest.json` | Hash of every file in the folder | Configuration management |
+| `evidence-manifest.json` | Hash of every other file in the folder | Configuration management |
 | `approval-sheet.*` | Signed approval sheet, added by `build approvals`: each document, its hashes, every signature over it | Change control; configuration management |
 <!-- END GENERATED: records -->
 

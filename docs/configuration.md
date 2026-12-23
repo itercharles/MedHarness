@@ -64,6 +64,8 @@ Everything reads this: `verify dhf`, `item create|update` (they refuse a link to
 
 **Say what belongs at each level.** A type's `description` is your definition of its tier: what belongs there, what does not, one example. `build plan` gives it to the model, which decides from it where a new item sits. The defaults say it for a typical product; in your own copy of a type, write it in your words.
 
+**Severity and probability of a risk.** The shipped RISK type uses two five-step scales, where 1 is the least and 5 the worst: `S1` negligible to `S5` catastrophic, and `P1` improbable to `P5` frequent. `_pre` is before the risk controls, `_post` with them. MedHarness attaches no more meaning to a step than its order and does not derive `risk_acceptability` from them: define each step and your acceptance criteria in your risk management plan. To use other scales, override the RISK type and change the `options`. `verify dhf` warns about a risk with a blank hazard, effect, severity, probability or acceptability.
+
 ## What `verify impact` reads
 
 - The CR's `affected_items`: the branch's DHF changes must be exactly that list, apart from the CR itself. `--code-path PATH` also requires a change under PATH.

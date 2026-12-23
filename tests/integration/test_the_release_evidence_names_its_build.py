@@ -168,3 +168,45 @@ def test_the_summary_carries_every_warning_of_its_checks_and_paths_inside_the_bu
     assert set(dhf["warnings"]) <= set(summary["warnings"]) and set(dhf["warnings"]) <= set(report["warnings"])
     paths = [s for s in _strings(summary["artifacts"]) if "/" in s]
     assert paths and all((project / "artifacts" / p).exists() for p in paths), paths
+
+
+def _wrong_hashes(out: Path) -> list[str]:
+    files = json.loads((out / "evidence-manifest.json").read_text())["files"]
+    return [f["path"] for f in files if hashlib.sha256((out / f["path"]).read_bytes()).hexdigest() != f["sha256"]]
+
+
+@pytest.mark.dhf_links("SRS-097")
+@pytest.mark.dhf_testing("T1")
+def test_a_second_run_into_the_same_folder_lists_no_wrong_hash(project: Path) -> None:
+    for _ in range(2):
+        code, report, _ = invoke(project, "build", "release", "--release", "1.0.0", "--out-dir", str(project / "out"),
+                                 "--junit", str(project / "results" / "junit.xml"))
+        assert code == 0 and not [w for w in report["warnings"] if "not written by this release" in w]
+        assert _wrong_hashes(project / "out") == []
+        assert "evidence-manifest.json" not in report["files"]
+    assert "hashes every other file" in (project / "out" / "README.md").read_text()
+
+
+@pytest.mark.dhf_links("SRS-097")
+@pytest.mark.dhf_testing("T2")
+def test_a_file_the_release_did_not_write_is_named_and_kept(project: Path) -> None:
+    out = _release(project)
+    (out / "specifications" / "old.html").write_text("an earlier run", encoding="utf-8")
+    code, report, _ = invoke(project, "build", "release", "--release", "1.0.0", "--out-dir", str(out),
+                             "--junit", str(project / "results" / "junit.xml"))
+    named = [w for w in report["warnings"] if "not written by this release" in w]
+    assert code == 0 and len(named) == 1
+    assert named[0].startswith("release 1.0.0: 1 file(s) already in out/") and "specifications/old.html" in named[0]
+    assert named == [w for w in json.loads((out / "evidence-summary.json").read_text())["warnings"] if w in named]
+    assert (out / "specifications" / "old.html").is_file() and _wrong_hashes(out) == []
+
+
+@pytest.mark.dhf_links("SRS-097")
+@pytest.mark.dhf_testing("T2")
+def test_the_results_it_was_given_are_not_left_over(project: Path) -> None:
+    out = project / "out"
+    out.mkdir()
+    given = out / "junit.xml"
+    given.write_bytes((project / "results" / "junit.xml").read_bytes())
+    code, report, _ = invoke(project, "build", "release", "--release", "1.0.0", "--out-dir", str(out), "--junit", str(given))
+    assert code == 0 and not [w for w in report["warnings"] if "not written by this release" in w]

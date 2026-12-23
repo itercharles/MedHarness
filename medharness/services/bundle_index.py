@@ -36,7 +36,7 @@ RECORDS = (
     Record("software-bom.json", "Software bill of materials: the SOUP register and the dependency files' packages",
            "Management of SOUP; configuration management"),
     Record("sbom.cdx.json", "The same components in CycloneDX format", "Management of SOUP; configuration management"),
-    Record("evidence-manifest.json", "Hash of every file in the folder", "Configuration management"),
+    Record("evidence-manifest.json", "Hash of every other file in the folder", "Configuration management"),
     Record("approval-sheet.*",
            "Signed approval sheet, added by `build approvals`: each document, its hashes, every signature over it",
            "Change control; configuration management"),

@@ -102,6 +102,14 @@ class TestDocumentValidatesAgainstTheSpec:
         }], project_name="Trial", tool_version="1.0.0")
         self._validate(validator, document)
 
+    def test_every_accepted_vulnerability_is_listed(self, validator) -> None:
+        document = build_sbom([{"id": "SOUP-001", "name": "x", "version": "1.0", "accepted_vulns": [
+            {"id": "GHSA-x", "rationale": "r"}, {"ids": ["CVE-1", "CVE-2"], "rationale": "r"}]}],
+            project_name="Trial", tool_version="1.0.0")
+        self._validate(validator, document)
+        assert [p["value"] for p in document["components"][0]["properties"] if p["name"] == "dhfkit:accepted_vuln"] == [
+            "GHSA-x", "CVE-1", "CVE-2"]
+
     def test_a_bare_component_validates(self, validator) -> None:
         """Only name and version are guaranteed present on a SOUP item."""
         document = build_sbom(

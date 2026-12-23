@@ -68,7 +68,7 @@ accepted_vulns:
     rationale: "Redirect handling is not reachable: we never follow cross-host redirects. Assessed in CR-018."
 ```
 
-Both keys are required; without a `rationale` the vulnerability keeps blocking. A new vulnerability in the same package still fails, because acceptance is per ID. Accepted ones stay visible in the output.
+Both keys are required; without a `rationale` the vulnerability keeps blocking. A new vulnerability in the same package still fails, because acceptance is per ID. OSV often lists one vulnerability under several IDs (GHSA, CVE, PYSEC): it is reported once, naming all of them and the version that fixes it, and accepting any one of them accepts it. Accepted ones stay visible in the output.
 
 Many vulnerabilities assessed for the same reason, such as the kernel headers of a container base image, share one entry and one rationale:
 
