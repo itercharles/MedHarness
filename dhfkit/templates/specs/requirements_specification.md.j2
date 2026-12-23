@@ -43,7 +43,7 @@ This specification covers all {{ doc_type_name }}s defined in the MedHarness sys
 {% if item.reviewer %}**Reviewer**: {{ item.reviewer }}  {% endif %}
 {% if item.review_date %}**Review Date**: {{ item.review_date | format_date }}  {% endif %}
 {% if item.category %}**Category**: {{ item.category }}  {% endif %}
-{% if item.verification_method %}**Verification Method**: {{ item.verification_method }}  {% endif %}
+{% if item.verification_method %}**Verification Method**: {{ item.verification_method | listed }}  {% endif %}
 
 #### Description
 

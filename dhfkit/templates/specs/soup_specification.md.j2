@@ -79,7 +79,7 @@ does not block the build. One that is not listed does.
 {% if item.verification_method %}
 #### Verification
 
-{{ item.verification_method }}
+{{ item.verification_method | listed }}
 {% endif %}
 
 ---

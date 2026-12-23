@@ -164,6 +164,7 @@ def test_dependency_deviations_are_listed_and_the_report_carries_the_requirement
     assert {d["name"]: d["status"] for d in report["dependencies"]} == {"click": "different", "no-such-dependency": "missing"}
     assert report["result"] == "incomplete" and not any("click" in e or "dependency" in e for e in report["errors"])
     html = (out / "validation-report.html").read_text(encoding="utf-8")
+    assert '<div class="page-header">MedHarness</div>' in html and "{{" not in html
     assert "verify impact names a dependent" in html and "a | b" in html and "a \\| b" not in html
 
 

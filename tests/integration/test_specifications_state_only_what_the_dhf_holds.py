@@ -40,6 +40,12 @@ def test_a_requirement_lists_the_items_it_links_to(store) -> None:
     assert "#### Linked Items" in md and "- SYS-001" in md
 
 
+@pytest.mark.parametrize("code", ["CRS", "SYS", "SRS"])
+def test_a_verification_method_is_printed_as_text(store, code: str) -> None:
+    store.update_item(f"{code}-001", {"verification_method": ["Test", "Inspection"]})
+    assert "**Verification Method**: Test, Inspection" in _render(store, code)
+
+
 def test_the_cr_specification_summarises_the_statuses_the_crs_have(store) -> None:
     md = _render(store, "CR")
     assert "- **NEW**: 1 change request(s)" in md

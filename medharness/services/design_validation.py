@@ -865,15 +865,21 @@ def check_test_points_follow_requirements(repo_root: Path, dhf_path: Path, since
     """Warnings for requirements whose statement or criteria changed while `testing` did not.
 
     A changed expectation edits its test point, and a new case adds one; leaving
-    `testing` alone means the tests are still held to the old behaviour.
+    `testing` alone means the tests are still held to the old behaviour. A requirement
+    with no test points is tested through its children, when it has any that need a test.
     """
     import yaml
 
+    from dhfkit.testing_points import parse_testing_points
     from medharness.services import git
+    from medharness.services.traceability import requirement_children
+    from medharness.services.verify_tests import _needs_a_test
 
     try:
         requirement_types = _verifiable_types(dhf_path)
-        by_id = {it["id"]: it for it in open_store(dhf_path).list_items()}
+        store = open_store(dhf_path)
+        by_id = {it["id"]: it for it in store.list_items()}
+        children = requirement_children(list(by_id.values()), store.config)
         updated = git.collect_path_changes(repo_root, since_ref, f"{dhf_path.resolve().name}/items/")["updated"]
     except Exception:
         return []
@@ -881,6 +887,9 @@ def check_test_points_follow_requirements(repo_root: Path, dhf_path: Path, since
     for path in sorted(updated):
         uid = Path(path).stem
         if by_id.get(uid, {}).get("type") not in requirement_types:
+            continue
+        if (not parse_testing_points(by_id[uid].get("testing") or "")
+                and any(_needs_a_test(child) for child in children.get(uid, []))):
             continue
         try:
             before = yaml.safe_load(git.file_at_branch_point(repo_root, since_ref, path) or "") or {}

@@ -15,6 +15,7 @@ from dhfkit.store import open_store
 from dhfkit.testing_points import parse_testing_points
 from medharness.validation import CASES
 from medharness.validation.case import Case, run_cases
+from medharness.validation.project import commit_base, starter
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -61,3 +62,14 @@ def test_the_cases_pass_when_the_validation_runs_on_a_release_tag(tmp_path: Path
     assert len(release) == 2
     outcomes = run_cases(release, tmp_path)
     assert all(o.status in ("passed", "not_run") for o in outcomes), [o.message for o in outcomes]
+
+
+def test_git_does_not_repack_a_project_in_the_background(tmp_path, monkeypatch) -> None:
+    """A repack while a case copies the project makes objects vanish from under the copy (#656)."""
+    trace = tmp_path / "trace"
+    monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    (tmp_path / "repo").mkdir()
+    starter(tmp_path / "repo", "Copied")
+    commit_base(tmp_path / "repo")
+    commands = trace.read_text(encoding="utf-8")
+    assert '"commit"' in commands and '"maintenance","run"' not in commands

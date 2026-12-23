@@ -16,6 +16,12 @@ def git(repo: Path, *args: str) -> None:
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
 
 
+def init_repo(root: Path) -> None:
+    """A repository on `main`. A case copies it, so git must not repack it in the background meanwhile."""
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "maintenance.auto", "false")
+
+
 def item_path(repo: Path, uid: str) -> Path:
     return next((repo / "DHF" / "items").rglob(f"{uid}.yaml"))
 
@@ -119,7 +125,7 @@ def edit_on_main(root: Path, uid: str, **fields) -> None:
 
 def commit_base(root: Path, branch: str = "feat") -> None:
     """Commit what is there as `main` and start *branch* from it."""
-    git(root, "init", "-q", "-b", "main")
+    init_repo(root)
     git(root, "config", "user.email", "validation@medharness.invalid")
     git(root, "config", "user.name", "validation")
     git(root, "add", "-A")

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import medharness.validation as validation_package
 from dhfkit.store import open_store
-from medharness.scaffold import scaffold_dhf
+from medharness.scaffold import replace_placeholders, scaffold_dhf
 from medharness.validation import CASES
 from medharness.validation.case import Outcome, run_cases
 
@@ -185,6 +185,7 @@ def build_validation(out_dir: Path, doc_format: str = "html", jobs: int = 1) -> 
         report["report_hash"] = hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest()
         path = out_dir / f"{REPORT}.{doc_format}"
         scaffold_dhf(Path(tmp) / "render")
+        replace_placeholders(Path(tmp) / "render", "MedHarness")
         try:
             open_store(Path(tmp) / "render" / "DHF").render_document(TEMPLATE, report, doc_format, path)
         except RuntimeError as exc:

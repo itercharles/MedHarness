@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, edit, git, item_path, junit, scaffolded, starter, verify_the_starter
+from medharness.validation.project import commit_base, edit, git, init_repo, item_path, junit, scaffolded, starter, verify_the_starter
 
 CLOSED = {"status": "completed", "implementation_notes": "Scale the dose by the calibration factor.",
           "affected_risk_items": [], "affected_items": ["SRS-001"]}
@@ -339,7 +339,7 @@ def manifest_hashes_the_test_results(root: Path) -> None:
 
 
 def baseline_names_the_build(root: Path) -> None:
-    git(root, "init", "-q", "-b", "main")
+    init_repo(root)
     git(root, "config", "user.email", "validation@medharness.invalid")
     git(root, "config", "user.name", "validation")
     git(root, "add", "-A")
@@ -378,7 +378,7 @@ def manifest_hashes_everything_but_releases(root: Path) -> None:
 
 
 def manifest_names_the_commit(root: Path) -> None:
-    git(root, "init", "-q", "-b", "main")
+    init_repo(root)
     git(root, "config", "user.email", "validation@medharness.invalid")
     git(root, "config", "user.name", "validation")
     git(root, "add", "-A")

@@ -48,5 +48,7 @@ def test_the_imported_items_are_linked_and_verify_dhf_has_no_error(tmp_path: Pat
     assert verify.returncode == 0, verify.stderr
     report = json.loads(verify.stdout)
     assert report["errors"] == []
+    gaps = [w for w in report["warnings"] if w.startswith("coverage: ")]
+    assert len(gaps) == 3 and all(f"`{gap}`" in DOC.read_text(encoding="utf-8") for gap in gaps)
     imported = set(ids.values())
     assert not [w for w in report["warnings"] if w.split(":")[0] in imported and "placeholder" in w]

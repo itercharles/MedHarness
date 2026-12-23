@@ -11,7 +11,17 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- `verify dhf` names the items of the same warning on one line when three or more are placeholders or have no `verification_criteria`. The JSON answer and the errors keep one per item (SRS-098, #651).
+- `item transitions` also says on stderr where the item can move, and what each move still needs (#654).
+
 ### Fixed
+- `verify dhf` no longer says that an item still holding placeholder text repeats its parent (#651).
+- `verify impact` no longer warns that test points did not change on a requirement that has none and is tested through its children (SRS-099, #653).
+- A refused `item transition` names only what that move still needs, not criteria of a move to the same state from another one (#654).
+- `build validation` no longer fails at random when git repacks a case's project while it is copied (#656).
+- The validation report's page header is no longer a template variable, and specifications print a verification method as text, not as a list (#652).
+- `docs/importing.md` names every warning to expect, and the release examples write to `artifacts/`, which the `.gitignore` from `init` leaves out (#655).
 - The README's demo clip shows what the check prints now, and `scripts/make_demo_clip.py` can draw it again (#649).
 
 ## [0.105.0] — 2026-12-23

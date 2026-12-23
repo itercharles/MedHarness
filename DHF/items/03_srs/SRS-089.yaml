@@ -2,12 +2,13 @@ id: SRS-089
 title: verify dhf warns on a sentence that repeats its parent's
 risk: medium
 content: |-
-  `verify dhf` shall warn, naming the item, the parent and how many sentences, when a sentence of eight words or more in an item's content repeats a sentence of a parent it links to under an upstream required-traceability rule almost word for word, so that a requirement that adds nothing to the one above it is seen. The warning shall never block, even under `--strict`. `build plan` shall send the model back for such a sentence in an item its run wrote, and leave one in an item it did not touch to the warning.
+  `verify dhf` shall warn, naming the item, the parent and how many sentences, when a sentence of eight words or more in an item's content repeats a sentence of a parent it links to under an upstream required-traceability rule almost word for word, so that a requirement that adds nothing to the one above it is seen. The warning shall never block, even under `--strict`. `build plan` shall send the model back for such a sentence in an item its run wrote, and leave one in an item it did not touch to the warning. An item whose content is still placeholder text shall not be compared.
 verification_criteria: A repeating sentence prints a `WARN [repeats]` line naming the item, the parent and the count, with a fix; a refined or short sentence prints none; the exit code under `--strict` is what it is without the repeat; `build plan` reports the repeat as an error for an item it wrote and not for an untouched one.
 testing: |-
   T1: A sentence that repeats its parent's: warned, with the item, the parent, the count and the start of the first sentence.
   T2: A reworded sentence, and one shorter than eight words: no warning.
   T3: Under `--strict` the warning does not block.
   T4: `build plan` sends the model back for a repeat in an item it wrote, not for one in an item it did not touch.
+  T5: Items whose content is still placeholder text: no warning.
 verification_method:
 - Test

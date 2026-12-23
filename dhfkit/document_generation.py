@@ -67,9 +67,13 @@ class DocumentGenerator:
     def _register_filters(self):
         self.jinja_env.filters['status_badge'] = self._status_badge
         self.jinja_env.filters['format_date'] = self._format_date
+        self.jinja_env.filters['listed'] = self._listed
 
     def _status_badge(self, status: str) -> str:
         return status.upper() if status else 'UNKNOWN'
+
+    def _listed(self, value) -> str:
+        return ', '.join(map(str, value)) if isinstance(value, list) else str(value)
 
     def _format_date(self, date_str) -> str:
         if not date_str:

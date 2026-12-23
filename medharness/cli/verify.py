@@ -13,6 +13,29 @@ from medharness.cli.output import details, emit, render_envelope
 from medharness.services.verify_dhf import ci_structural_gate
 from medharness.services.verify_tests import ci_test_coverage_gate
 
+#: Warnings every item of a new project gets: what they say of several items, and the field data that fixes one.
+_PER_ITEM = {
+    "verification": ("have no `verification_criteria`", '{"verification_criteria": "<how this is verified>"}'),
+    "placeholder": ("still hold placeholder text", '{"<field>": "<the real text>"}'),
+}
+
+
+def _together(findings: list[dict], dhf: str) -> list[dict]:
+    """The findings to print, with three or more warnings of a `_PER_ITEM` kind as one."""
+    shown: list[dict] = []
+    for finding in findings:
+        kind = finding["kind"]
+        same = [f for f in findings if f["kind"] == kind and f["severity"] == "warning"] if kind in _PER_ITEM else []
+        if len(same) < 3 or finding["severity"] != "warning":
+            shown.append(finding)
+        elif finding is same[0]:
+            says, data = _PER_ITEM[kind]
+            ids = ", ".join(f["field"].split(".")[0] for f in same)
+            shown.append({**finding, "issue": f"{len(same)} items {says}: {ids}",
+                          "fix": f"for each, medharness --dhf {dhf} item update <ID> --data '{data}'"})
+    return shown
+
+
 def register(main):
     verify = main.commands["verify"]
 
@@ -52,7 +75,7 @@ def register(main):
                 click.echo(f"PASS [coverage] {c['parent_type']}→{c['child_type']}: "
                            f"{c['covered']}/{c['total']} covered", err=True)
         findings = details(result)["findings"]
-        for finding in findings:
+        for finding in _together(findings, shlex.quote(str(effective_dhf))):
             label = "FAIL" if finding["severity"] == "error" else "WARN"
             click.echo(f"{label} [{finding['kind']}] {finding['issue']}", err=True)
             click.echo(f"    Fix: {finding['fix']}", err=True)

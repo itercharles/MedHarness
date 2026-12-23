@@ -1,0 +1,12 @@
+id: SRS-099
+title: verify impact warns when a requirement changed and its test points did not
+risk: medium
+verification_method:
+- Test
+content: |-
+  `verify impact` shall warn about a requirement whose content or verification criteria changed on the branch while its `testing` did not, so that its tests are not held to the old behaviour. It shall not warn when the requirement declares no test points and a child that needs a test verifies it.
+verification_criteria: The warning names the requirement and does not change the exit code; a parent without test points is not named while a child needs a test, and is named when its children are verified without one.
+testing: |-
+  T1: A changed requirement with unchanged test points is warned about.
+  T2: A changed requirement with no test points and a child that needs a test is not.
+  T3: A changed requirement with no test points whose only child is verified by inspection is.

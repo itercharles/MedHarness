@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from dhfkit.lifecycle import blocked_by
 from dhfkit.store import open_store
 
 
@@ -178,11 +179,11 @@ def register(main):
         dt = adapter.config.doc_type_of(item_id)
         if dt and not dt.lifecycle:
             raise click.ClickException(f"{dt.code} has no lifecycle: {item_id} has no status to move.")
-        click.echo(json.dumps({
-            "id": item_id,
-            "status": it.get("status"),
-            "transitions": adapter.get_available_transitions(item_id),
-        }, default=str))
+        moves = adapter.get_available_transitions(item_id)
+        click.echo(json.dumps({"id": item_id, "status": it.get("status"), "transitions": moves}, default=str))
+        click.echo(f"{item_id} is {it.get('status')}" + (", and can move to:" if moves else ", and has no move from there."), err=True)
+        for move in moves:
+            click.echo(f"  {move['to_state']}" + ("" if move["can_transition"] else f": not yet, {blocked_by(move)}"), err=True)
 
 
     @item.command("transition")

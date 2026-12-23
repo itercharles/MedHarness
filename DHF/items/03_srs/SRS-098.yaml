@@ -1,0 +1,10 @@
+id: SRS-098
+title: verify dhf says a warning shared by many items once
+risk: low
+verification_method:
+- Test
+content: In its lines for a person, `verify dhf` shall name on one line the items that share a placeholder warning, or a missing `verification_criteria`, when there are three or more, so that what matters is not lost among what every new project gets. The JSON answer shall keep one warning per item, and errors shall keep one line per item.
+verification_criteria: With three such items there is one line per kind naming all three, and three warnings in the JSON; under --strict each placeholder has its own line and fix.
+testing: |-
+  T1: Three items sharing a warning are named on one line, and each has its own warning in the JSON.
+  T2: Under --strict each placeholder error keeps its own line and fix.
