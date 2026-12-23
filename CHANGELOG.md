@@ -17,6 +17,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ### Fixed
 - `verify impact`: a changed file no MODULE owns is told about `unowned_paths`; the fixes for `affected_risk_items` no longer undo each other; the `Fix:` commands quote a DHF path with spaces (#625).
+- The CI recipe no longer runs `verify tests --cr` on a `design/CR-NNN` pull request, where it always failed because a CR in `design` cannot close. If you copied the recipe, copy the changed `if:` too (#628).
 
 ## [0.103.0] — 2026-12-23
 

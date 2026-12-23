@@ -96,8 +96,9 @@ jobs:
         if: steps.cr.outputs.id != ''
         run: "{{test_command}}"
 
+      # A design pull request has no code to verify yet, and its CR cannot close: the develop one is held to this.
       - name: What the CR changed is verified, and the CR can close
-        if: steps.cr.outputs.id != ''
+        if: steps.cr.outputs.id != '' && !startsWith(github.head_ref, 'design/')
         env:
           CR: ${{ steps.cr.outputs.id }}
         run: medharness --dhf DHF verify tests --cr "$CR" --junit test-results
@@ -179,7 +180,7 @@ jobs:
 | Job | Runs on | Purpose |
 |-----|---------|---------|
 | `dhf-validate` | PRs, pushes to `main`, `v*` tags | Schema, required links, dangling links, coverage |
-| `change-check` | PRs | A branch ending in a CR's ID (`develop/CR-012`) must have that ID in its PR title, and `verify impact` and `verify tests --cr` check the CR's record of its impact against the branch and that what it changed is verified. Any other branch runs `verify impact` with no CR, which fails it if it changes a DHF item or a module's file |
+| `change-check` | PRs | A branch ending in a CR's ID (`develop/CR-012`) must have that ID in its PR title, and `verify impact` and `verify tests --cr` check the CR's record of its impact against the branch and that what it changed is verified (the second is skipped on a `design/` branch, whose code comes later). Any other branch runs `verify impact` with no CR, which fails it if it changes a DHF item or a module's file |
 | `release` | `v*` tags | Checks out the tag, runs the tests and `build release` on it: the evidence bundle as a workflow artifact, and the REL item back to `main` through a pull request from a branch made at the tag |
 
 Merge with squash, so the title, and the CR ID in it, becomes the commit on `main`; a rebase merge drops it.
