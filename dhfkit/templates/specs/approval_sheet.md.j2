@@ -42,8 +42,8 @@ This sheet shows who approved which documents of release {{ version }}. The sign
 Statement: {{ sig.statement }}  
 Key: `{{ sig.key }}`  
 Record: `{{ sig.id }}`  
-{% if sig.unproven_presence %}
-**Warning:** signed without proven presence: the key is marked `no_touch_required`.  
+{% if sig.unproven %}
+**Warning:** signed without proven presence, with {{ sig.unproven }}.  
 {% endif %}
 
 {% endfor %}
@@ -56,7 +56,7 @@ The approvers list pinned by this release. Its first version is a stated root of
 | Name | Roles | Key fingerprints | Presence |
 |------|-------|------------------|----------|
 {% for who in approvers %}
-| {{ who.name }} | {{ who.roles }} | {% for key in who.fingerprints %}`{{ key }}`{% if not loop.last %}<br>{% endif %}{% endfor %} | {% if who.no_touch_required %}not proven (`no_touch_required`){% else %}touch required{% endif %} |
+| {{ who.name }} | {{ who.roles }} | {% for key, _ in who.signing_keys %}`{{ key }}`{% if not loop.last %}<br>{% endif %}{% endfor %} | {% for _, unproven in who.signing_keys %}{% if unproven %}not proven: {{ unproven }}{% else %}hardware key; its touch flag is not read{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %} |
 {% endfor %}
 
 ---

@@ -39,7 +39,7 @@ def test_an_invalid_upstream_rule_is_rejected_before_checking_items(dhf: Path, f
     assert result.exit_code == 1
     assert result.stdout == ""
     assert "does not match the config schema" in result.stderr
-    assert "required_traceability.0" in result.stderr
+    assert "required_traceability[0]" in result.stderr
     assert "field is required for upstream traceability rules" in result.stderr
 
 

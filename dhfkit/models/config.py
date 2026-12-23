@@ -11,7 +11,7 @@ from typing import List, Optional, Any
 
 import yaml
 
-from dhfkit.exceptions import DHFDataError
+from dhfkit.exceptions import DHFDataError, schema_message
 
 
 def _read_mapping(path: Path) -> dict:
@@ -189,7 +189,8 @@ class ProjectConfig(BaseModel):
         try:
             return cls(**global_data, doc_types=doc_types)
         except SchemaError as exc:
-            raise DHFDataError(f"{config_dir} does not match the config schema: {exc}") from exc
+            names = {("doc_types", i): f"doc type {data.get('code')}" for i, data in enumerate(doc_types)}
+            raise DHFDataError(f"{config_dir} does not match the config schema: {schema_message(exc, names)}") from exc
 
     def requirement_types(self) -> list[str]:
         """Codes of the doc types that are requirements — each must be verified.

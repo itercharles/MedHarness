@@ -155,7 +155,8 @@ An agent working locally runs as the user and can reach the user's ssh-agent.
   that flag, so proving presence means reading it from the signature ourselves. That is
   not done yet.
 - **Until then, presence is declared, not proven.** A signature from an approver marked
-  `no_touch_required` is reported as made without proven presence.
+  `no_touch_required`, or with a key that is not an `sk-` hardware key, is reported as
+  made without proven presence.
 
 ### Commands and the release flow
 

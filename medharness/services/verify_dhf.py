@@ -511,7 +511,8 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     # A check that could not run is an error, not silence: reporting zero gaps
     # because the items would not load is the same output as a clean DHF.
     for key in ("verification_gaps_error", "traceability_error"):
-        if results.get(key):
+        # An item file that cannot be read stops these checks too: it is reported once, above.
+        if results.get(key) and not any(str(e) in results[key] for e in (results.get("schema") or {}).get("errors") or []):
             add("unchecked", "error", key, results[key],
                 "run `medharness verify dhf` and read what it reports.")
     return found

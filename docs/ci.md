@@ -212,6 +212,17 @@ The evidence must be of the commit it names. With `--write`, a tracked file that
 
 When the project keeps `DHF/config/approvers.yaml` (each person with their roles and public keys), a release is signed before it is issued. `approval_roles` and `release_role` in `global.yaml` say which role owns which specification. Without that file none of this applies ([ADR-004](adr/ADR-004-signed-approvals.md)).
 
+```yaml
+# DHF/config/approvers.yaml
+- name: Ada Example
+  principal: ada              # one word: the identity the signature is checked against
+  roles: [quality-lead, software-lead]
+  keys:
+  - sk-ssh-ed25519@openssh.com AAAA… ada@example.com      # the .pub file, one line
+```
+
+By default the documents are signed by `product-manager` (CRS, UC), `system-architect` (SYS, SYSARCH), `software-lead` (SRS, SWDD, MODULE, SOUP), `risk-manager` (RISK, RCM) and `quality-lead` (CR, the plans, and the release itself). One person may hold several roles. `ssh-keygen -t ed25519-sk` makes a key on a hardware token that asks for a touch. A signature with an ordinary key (`ssh-keygen -t ed25519`), or from someone marked `no_touch_required: true`, is as valid, and the check and the approval sheet say that it was made without proven presence.
+
 ```bash
 medharness --dhf DHF build release --release 1.2.0 --out-dir artifacts --junit test-results --write
 medharness --dhf DHF item approve --release 1.2.0 --key ~/.ssh/id_ed25519_sk
