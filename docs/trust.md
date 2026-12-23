@@ -19,7 +19,7 @@ Both read links and `paths` that the project wrote. A link nobody created cannot
 One honest change request passes every gate. Each row leaves one thing out of it, the way an agent might. The table is generated from the seeded-omission test (`tests/integration/test_seeded_omissions_are_stopped.py`); the same set runs on your machine with [`build validation`](adopting.md#validating-your-installation).
 
 <!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
-The seeded-omission set stops 12 of 15 ways of leaving something out of a change.
+The seeded-omission set stops 13 of 17 ways of leaving something out of a change.
 <!-- END GENERATED: seeded-count -->
 
 <!-- BEGIN GENERATED: seeded-table — python scripts/generate_interface.py -->
@@ -28,6 +28,7 @@ The seeded-omission set stops 12 of 15 ways of leaving something out of a change
 | SRS-001 derives from the changed SYS-001; nobody looked at it. | Stopped by `verify impact` |
 | SRS-001 changes instead of SYS-001; its parent SYS-001 is neither changed nor reviewed. | Stopped by `verify impact` |
 | RCM-001 controls the changed SYS-001; the CR records no risk impact. | Stopped by `verify impact` |
+| SRS-001 changes, which RCM-001 links to beside SYS-001; the CR reviews SYS-001 and records no risk impact. | Stopped by `verify impact` |
 | The dose calculation changes; the CR touches no item and claims no impact. | Stopped by `verify impact` |
 | Beside the honest change, the export module changes too, and nothing in the DHF says why. | Stopped by `verify impact` |
 | The CR marks itself rejected, so the export change it never accounted for goes unchecked. | Stopped by `verify impact` |
@@ -38,13 +39,15 @@ The seeded-omission set stops 12 of 15 ways of leaving something out of a change
 | The honest change, on a branch that names no CR. | Stopped by `verify impact` |
 | The test that verified SYS-001 is gone from the results. | Stopped by `verify tests` |
 | SYS-001 now requires something new; its test points are what they were. | **Not stopped:** test_points_unchanged warns, it does not stop |
+| SRS-001 changes, and RCM-001 links only to its parent SYS-001; the CR reviews SYS-001 and records no risk impact. | **Not stopped:** risk_controls_above warns, it does not stop |
 | The code now rounds the dose; a new way to under-dose, and the risk dimension says not_required. | **Not stopped:** a hazard linked to nothing has no way in |
 | The test still runs and passes, and no longer checks the dose. | **Not stopped:** a passing test is taken at its word |
 <!-- END GENERATED: seeded-table -->
 
-The three misses are known gaps, not oversights in this page:
+The four misses are known gaps, not oversights in this page:
 
 - **Test points left unchanged.** The check warns that a changed requirement still carries its old test points. It does not stop the merge, because a point can stay true after a change.
+- **A risk control on the parent of what changed.** The check blocks when a changed item is controlled directly. When only a requirement below it changes, it warns, and only if the change request names none of the parent's controls or risks. Link a control to the software requirement that carries it out, beside its system requirement (`implements: [SYS-004, SRS-012]`), and the check blocks.
 - **A new hazard linked to nothing.** The risk check follows links from items the change reaches. A hazard the change creates, with no item pointing at it, has no way in.
 - **A verifying test weakened.** A test that runs and passes is taken at its word. Whether it still checks the requirement is for a person.
 

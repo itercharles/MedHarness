@@ -102,8 +102,8 @@ criterion it fails in the `requirements` dimension and in `assumptions`, so the
 reviewer can overrule it.
 
 When you change an item, put its neighbours on the queue: its parents and children,
-the risk controls that implement it and the risks they mitigate, architecture and
-design items, siblings under the same parent (check for conflict and overlap), and
+the risk controls that implement it or a requirement above it and the risks they
+mitigate, architecture and design items, siblings under the same parent (check for conflict and overlap), and
 its test points. Stop at items you decide are unchanged. Create in chain order, so
 links can name items that already exist.
 
@@ -126,6 +126,8 @@ hazard, a new SOUP item, a new test point) and queue its neighbours too.
 - **risk** — Does it add a hazard, weaken or bypass a risk control, or alter data
   integrity or a safety-relevant user action? `not_required` when no hazard, control
   or data path is affected. List every RISK and control you assessed, changed or not.
+  A control carried out by a software requirement names that SRS in `implements`, beside
+  its SYS, so a change to the SRS reaches it.
 - **soup** — Does it add, remove, upgrade or re-purpose third-party software?
   `not_required` when existing dependencies are used as before.
 - **test** — Which requirements need a new or changed test point, and at what level

@@ -8,9 +8,9 @@ content: '`verify impact` shall fail a change request when an item the branch ch
 verification_criteria: The exit code is 1, `passed` is false and `errors` contains
   a finding that `affected_risk_items` lacks the control, the changed item or the
   risk, naming the control, the changed item and the risk it mitigates.
-testing: 'T1: A changed SYS controlled by an RCM that mitigates a RISK, with `affected_risk_items`
-  empty: fails, naming the RCM and the RISK.
-
-  T2: The seeded omission of a risk control left out is stopped by `verify impact`.'
+testing: |-
+  T1: A changed SYS controlled by an RCM that mitigates a RISK, with `affected_risk_items` empty: fails, naming the RCM and the RISK.
+  T2: The seeded omission of a risk control left out is stopped by `verify impact`.
+  T3: A changed SRS that a risk control links to, beside the control's SYS, with `affected_risk_items` empty: stopped by `verify impact`, naming the control and the SRS.
 verification_method:
 - Test
