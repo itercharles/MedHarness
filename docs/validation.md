@@ -71,6 +71,7 @@ CI runs the same suite split across parallel jobs, each test once, and the job `
 | `verify dhf`, a sentence that repeats its parent's | SRS-089 | covered |
 | `verify impact`, items that changed together in past CRs | SRS-090 | covered |
 | `verify impact`, risk controls above a changed requirement | SRS-091 | covered |
+| `verify impact`, all findings at once with one update that answers them | SRS-095 | covered |
 | The base a branch is compared with when none is given | SRS-092 | covered |
 | `build plan` and `build code`, the record each leaves on the CR (`ai_runs`) | SRS-079 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |

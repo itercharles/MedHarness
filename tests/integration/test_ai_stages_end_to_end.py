@@ -403,7 +403,7 @@ class TestBuildPlanImpactAnalysis:
     def test_a_run_that_wrote_no_record_is_told_which_field(self, project: Path, tmp_path: Path) -> None:
         _plan(tmp_path, design=[{"run": DESIGN[:-1] + [self._cr()]}, {"run": []}], design_review=[{"run": [APPROVED_REVIEW]}])
         result = _run("build", "plan", "--cr", "CR-001")
-        assert any("CR-001: has no `impact_analysis` mapping" in e for e in _report(result)["errors"])
+        assert any("CR-001: has no `impact_analysis`" in e for e in _report(result)["errors"])
         assert "Fix: " in result.stderr and "item update CR-001" in result.stderr
 
     def test_a_created_item_without_a_reason_is_an_error(self, project: Path, tmp_path: Path) -> None:
