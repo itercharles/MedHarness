@@ -26,3 +26,9 @@ properties:
   target_types:
   - MODULE
   label: Module
+- name: paths
+  format: list
+  label: Code Paths
+  # The files of its module this design describes, written as a MODULE's `paths`. A changed
+  # file reaches the designs that name it and those that list none; one no design names
+  # reaches every design of the module.

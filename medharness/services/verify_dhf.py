@@ -114,6 +114,7 @@ def ci_structural_gate(
         results["invalid_statuses"] = _invalid_statuses(adapter)
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
         results["blind_spots"] = _blind_spots(adapter, dhf_path)
+        results["unrelated_control_links"] = _unrelated_control_links(adapter)
         results["open_follow_ups"] = _open_follow_ups(adapter)
         unwritten = {p["id"] for p in results["placeholders"] if "content" in p["fields"]}
         results["repeats"] = [r for r in parent_repeats(adapter.list_items(), adapter.config) if r["id"] not in unwritten]
@@ -227,6 +228,7 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
                                        f"so a change to those files is checked against no requirement.",
                               "fix": f"link the SWDD items that design it: {update} SWDD-NNN "
                                      f"--data '{{\"{link}\": [\"{module}\"]}}'"})
+        found += _misplaced_design_paths(modules, dhf_path, update)
 
     exempt = {dt.code for dt in config.doc_types if dt.role in _BOOKKEEPING_ROLES}
     chain_types = {code for matrix in coverage_matrices(config) for code in matrix.path} - exempt
@@ -252,6 +254,51 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
                                    f"its links: a change to a {dt.code} item asks nothing of what it links to.",
                           "fix": f"add {dt.code} to a `traceability_matrices` path in {dhf_path}/config/global.yaml, "
                                  f"or leave it out on purpose."})
+    return found
+
+
+def _misplaced_design_paths(modules: dict[str, dict], dhf_path: Path, update: str) -> list[dict]:
+    """`paths` of a design item that lie outside its module or name nothing on disk: a change there would pass it by."""
+    from medharness.services.impact import owns
+
+    root = dhf_path.resolve().parent
+    of_design: dict[str, tuple[list[str], list[str]]] = {}
+    for module in modules.values():
+        for design, described in module["designs"].items():
+            of_design.setdefault(design, (described["paths"], []))[1].extend(module["paths"])
+    found = []
+    for design, (entries, owned) in sorted(of_design.items()):
+        outside = [e for e in entries if not any(owns(o, e) for o in owned)]
+        gone = [e for e in entries if e not in outside and not any(c in e for c in "*?[") and not (root / e).exists()]
+        for wrong, why in ((outside, "which its module does not own"), (gone, "which does not exist")):
+            if wrong:
+                found.append({"field": f"paths.{design}",
+                              "issue": f"{design}: describes {_list(wrong, 5)}, {why}, so a change to the code it is "
+                                       f"meant for can pass it by.",
+                              "fix": f"name the files it describes now: {update} {design} "
+                                     f"--data '{{\"paths\": [\"<path>\"]}}'"})
+    return found
+
+
+def _unrelated_control_links(adapter) -> list[dict]:
+    """A control that names requirements of two levels, where the lower one derives from no upper one it names."""
+    from medharness.services.impact import parents
+
+    config, items = adapter.config, adapter.list_items()
+    up = parents(items, config)
+    types = {it["id"]: it["type"] for it in items}
+    requirement_types = set(config.requirement_types())
+    found = []
+    for item in items:
+        doc_type = config.doc_type_of(item["id"])
+        if doc_type is None or doc_type.role != "risk_control":
+            continue
+        named = [uid for uid in item.get("all_linked_ids") or [] if types.get(uid) in requirement_types]
+        for uid in named:
+            above = {p for p in up.get(uid, []) if types.get(p) in requirement_types}
+            beside = {n for n in named if types[n] in {types[p] for p in above}}
+            if beside and not above & beside:
+                found.append({"id": item["id"], "requirement": uid, "parents": sorted(above), "named": sorted(beside)})
     return found
 
 
@@ -446,6 +493,11 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
     # A similarity score is a heuristic: it advises, and never blocks, even under --strict.
     for r in results.get("repeats", []):
         add("repeats", "warning", f"{r['id']}.content", repeat_message(r), repeat_fix(r, update))
+    for r in results.get("unrelated_control_links", []):
+        add("links", "warning", f"{r['id']}.{r['requirement']}",
+            f"{r['id']}: names {r['requirement']}, whose parent is {', '.join(r['parents'])}, beside {', '.join(r['named'])}: "
+            f"one of these links is wrong, or one is missing.",
+            f"read what {r['id']} does, and link it to the requirement that states it and to that requirement's parent.")
     # How far the checks reach, not a defect in a record: never blocks, even under --strict.
     for spot in results.get("blind_spots", []):
         add("blind", "warning", f"blind.{spot['field']}", spot["issue"], spot["fix"])

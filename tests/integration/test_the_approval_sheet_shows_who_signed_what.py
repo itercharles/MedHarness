@@ -233,14 +233,14 @@ def test_the_bundle_of_another_run_gets_no_sheet(project: Project) -> None:
 
 @pytest.mark.dhf_links("SRS-087")
 @pytest.mark.dhf_testing("T3")
-def test_a_sheet_outside_the_bundle_says_the_bundle_was_not_checked(project: Project) -> None:
+def test_a_folder_without_the_bundle_gets_no_sheet(project: Project) -> None:
     _sign_all(project)
     elsewhere = project.root / "elsewhere"
 
     result, report = _sheet(project, "--out-dir", str(elsewhere))
 
-    assert result.exit_code == 0 and (elsewhere / "approval-sheet.html").is_file()
-    assert any(w.startswith("elsewhere/evidence-manifest.json: not found") for w in report.warnings)
+    assert result.exit_code == 1 and report.path is None and not (elsewhere / "approval-sheet.html").exists()
+    assert any(e.startswith("elsewhere/evidence-manifest.json: not found") for e in report.errors)
 
 
 @pytest.mark.dhf_links("SRS-087")

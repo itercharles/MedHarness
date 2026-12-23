@@ -314,9 +314,8 @@ def register(main):
         signature over it: signer, roles, time, statement, key and record. A signature made
         without proven presence is marked. The records under DHF/approvals stay the evidence.
 
-        When --out-dir holds the release's evidence, its `evidence-manifest.json` and every
-        file it lists must match the evidence hash the manifest records, or nothing is
-        written; without it the sheet is written with a warning that the bundle was not checked.
+        --out-dir must hold the release's evidence: its `evidence-manifest.json` and every
+        file it lists must match the evidence hash the manifest records, or nothing is written.
         """
         from medharness.services.approval_sheet import build_sheet  # noqa: PLC0415
 

@@ -1,0 +1,11 @@
+id: SRS-102
+title: verify dhf names a control linked to a requirement and to another one's parent
+risk: low
+verification_method:
+- Test
+content: |-
+  `verify dhf` shall warn when a risk control names a requirement together with requirements of its parents' type, none of which is its parent, since `verify impact` follows the wrong link. The warning shall not block, even under `--strict`.
+verification_criteria: The warning names the control, the requirement, its parents and what the control names beside it; a control that names a requirement alone, or with its own parent, gives none.
+testing: |-
+  T1: A control naming a requirement and another one's parent is named.
+  T2: Links that agree, and a control naming one level only, are not.

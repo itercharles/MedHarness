@@ -205,7 +205,8 @@ def test_a_module_owns_its_files_when_the_project_sits_below_the_top_of_the_repo
     _review(project, [])
 
     _, answer = _impact(project)
-    assert sorted({e.split(": ")[0] for e in answer["errors"]}) == ["src/dose.py", "src/export.py"], answer["errors"]
+    assert len(answer["errors"]) == 2 and all(
+        e.startswith("src/dose.py: ") and "src/export.py" in e for e in answer["errors"]), answer["errors"]
     assert all("changed in MODULE-001" in e for e in answer["errors"]), answer["errors"]
 
     _review(project, ["SWDD-001", "SRS-001"])

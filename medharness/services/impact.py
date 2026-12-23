@@ -95,8 +95,15 @@ def owns(entry: str, path: str) -> bool:
     return path.startswith(entry) if entry.endswith("/") else path == entry or fnmatchcase(path, entry)
 
 
+def overlaps(entry: str, other: str) -> bool:
+    """Whether two `paths` entries can name the same file, read from the text of the entries alone."""
+    return owns(entry, other) or owns(other, entry)
+
+
 def module_reach(items: list[dict], config: Any) -> dict[str, dict]:
-    """``{module: {"paths": [...], "reaches": [items its design items name or implement]}}``.
+    """``{module: {"paths": [...], "reaches": [items its design items name or implement], "designs": {...}}}``.
+
+    `designs` holds, for each design item of the module, the `paths` it describes and the items it reaches.
 
     A module's design items are those of the `design_detail` type that link to it; what they
     link to besides the module (the requirements they implement) is reached with them.
@@ -105,7 +112,7 @@ def module_reach(items: list[dict], config: Any) -> dict[str, dict]:
     design_types = {dt.code for dt in config.doc_types if dt.role == "design_detail"}
     if module_type is None:
         return {}
-    modules = {it["id"]: {"paths": _ids(it.get("paths")), "reaches": set()}
+    modules = {it["id"]: {"paths": _ids(it.get("paths")), "reaches": set(), "designs": {}}
                for it in items if config.doc_type_of(it["id"]) and config.doc_type_of(it["id"]).code == module_type}
     for item in items:
         doc_type = config.doc_type_of(item["id"])
@@ -116,7 +123,21 @@ def module_reach(items: list[dict], config: Any) -> dict[str, dict]:
                   if allowed and module_type not in allowed for t in _ids(item.get(field))}
         for module in owners:
             modules[module]["reaches"] |= {item["id"], *others}
-    return {m: {"paths": v["paths"], "reaches": sorted(v["reaches"])} for m, v in sorted(modules.items())}
+            modules[module]["designs"][item["id"]] = {"paths": _ids(item.get("paths")), "items": {item["id"], *others}}
+    return {m: {**v, "reaches": sorted(v["reaches"])} for m, v in sorted(modules.items())}
+
+
+def reached_by(module: dict, path: str, match=owns) -> list[str]:
+    """The items a changed file of *module* reaches: through the design items that describe it.
+
+    A design item without `paths` describes the whole module. A file none names reaches them all,
+    since nobody has said whose it is.
+    """
+    designs = module["designs"].values()
+    if not any(match(entry, path) for d in designs for entry in d["paths"]):
+        return module["reaches"]
+    return sorted({uid for d in designs if not d["paths"] or any(match(entry, path) for entry in d["paths"])
+                   for uid in d["items"]})
 
 
 def code_dependents(store, cr_item: dict | None, code_changes: list[str],
@@ -136,7 +157,7 @@ def code_dependents(store, cr_item: dict | None, code_changes: list[str],
     unowned = store.config.unowned_paths
     found: dict[str, dict[str, list[str]]] = {}
     for path in sorted(set(code_changes)):
-        owners = {m: [i for i in v["reaches"] if i not in settled]
+        owners = {m: [i for i in reached_by(v, path) if i not in settled]
                   for m, v in modules.items() if any(owns(e, path) for e in v["paths"])}
         if not owners:
             if not any(owns(e, path) for e in unowned):

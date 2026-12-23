@@ -65,29 +65,29 @@ def _trust_root(dhf_path: Path) -> dict | None:
     return {"commit": added[0][:12], "date": added[1]} if added else None
 
 
-def _evidence_findings(manifest: dict, out_dir: Path) -> tuple[list[str], list[str]]:
+def _evidence_errors(manifest: dict, out_dir: Path) -> list[str]:
     """The bundle in *out_dir* against the evidence hash the release's signatures cover."""
     signed = manifest.get("evidence_hash")
     if not signed:
-        return [], []
+        return []
     path = out_dir / EVIDENCE_MANIFEST
     shown = f"{out_dir.name}/{EVIDENCE_MANIFEST}"
     if not path.is_file():
-        return [], [f"{shown}: not found, so the bundle was not checked against the hash the release signs. "
-                    "Render the sheet into the folder of the release's evidence."]
+        return [f"{shown}: not found, so the evidence cannot be checked against the hash the release signs. "
+                "Write the sheet into the folder `build release --write` wrote, as it was signed."]
     if content_hash(path) != signed:
-        return [f"{shown}: not the one the release signs ({signed}): the bundle is of another run of `build release`."], []
+        return [f"{shown}: not the one the release signs ({signed}): the bundle is of another run of `build release`."]
     try:
         listed = json.loads(path.read_text(encoding="utf-8"))["files"]
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        return [f"{shown}: cannot be read: {exc}"], []
+        return [f"{shown}: cannot be read: {exc}"]
     changed = [f["path"] for f in listed
                if not (out_dir / f["path"]).is_file()
                or hashlib.sha256((out_dir / f["path"]).read_bytes()).hexdigest() != f["sha256"]]
     if changed:
         return [f"{shown}: {len(changed)} file(s) it lists are missing or differ from what the release signs: "
-                f"{', '.join(changed)}"], []
-    return [], []
+                f"{', '.join(changed)}"]
+    return []
 
 
 def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str = "html",
@@ -100,9 +100,7 @@ def build_sheet(dhf_path: Path, version: str, out_dir: Path, *, doc_format: str 
 
     standing = read_standing(dhf_path)
     manifest, _ = load_manifest(dhf_path, version)
-    evidence_errors, evidence_warnings = _evidence_findings(manifest, out_dir)
-    report["warnings"] = report["warnings"] + evidence_warnings
-    if evidence_errors:
+    if evidence_errors := _evidence_errors(manifest, out_dir):
         return {**report, "errors": evidence_errors}
     documents = _documents(standing, dhf_path, version, manifest)
     context = {

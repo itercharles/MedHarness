@@ -43,9 +43,9 @@ def test_the_manifest_pins_each_plan_and_the_quality_lead_signs_them(tmp_path: P
 
     project.sign("Quinn")
     assert project.verify("--release", "1.0.0")["passed"] is True
-    sheet = project.run("build", "approvals", "--release", "1.0.0", "--out-dir", str(tmp_path / "sheet"), "--since-ref", "main")
+    sheet = project.run("build", "approvals", "--release", "1.0.0", "--out-dir", str(project.root / "rel" / "1.0.0"), "--since-ref", "main")
     assert sheet.exit_code == 0, sheet.stderr
-    assert "PLAN: Plans" in (tmp_path / "sheet" / "approval-sheet.html").read_text()
+    assert "PLAN: Plans" in (project.root / "rel" / "1.0.0" / "approval-sheet.html").read_text()
 
 
 @pytest.mark.dhf_links("SRS-081")

@@ -335,6 +335,8 @@ per line, as `T<n>: <what is checked>`:
 **An SWDD captures a design decision that is not obvious from the requirement alone.**
 Each carries `implements` (SRS IDs, or a SYS ID when that SYS has no SRS) and `module` (a MODULE ID); list existing MODULE
 items first (`medharness --dhf {{dhf}} item list --type MODULE`).
+When the module has several SWDDs, list in `paths` the files this one describes, so that a changed file
+reaches this design and not every design of the module; leave it out when the design covers the whole module.
 
 Apply this threshold before creating or updating one:
 
