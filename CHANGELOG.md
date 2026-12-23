@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.103.0] — 2026-12-23
+
+Fixes what a new project met first. If a manifest gives only version ranges, run `build soup` after upgrading: those packages now need a SOUP item.
+
 ### Changed
 - In a repository with no remote, `verify impact`, `verify approval`, `build plan` and `build code` compare the branch with the local `main` (or `master`) instead of failing on `origin/main` (SRS-092, #635).
 
