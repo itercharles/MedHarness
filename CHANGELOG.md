@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.105.0] — 2026-12-23
+
+Risks that are not evaluated are named, and a vulnerability OSV lists under several IDs is one finding. If you accepted one under each of its IDs, one is now enough.
+
 ### Added
 - `verify dhf` warns about a risk whose hazard, effect, severity, probability or acceptability is blank, and names the fields. It never blocks, even under `--strict`; it becomes an error in the next major version. The severity and probability scales are defined in `docs/configuration.md` (SRS-096, #630).
 - `build release` warns about files that were already in `--out-dir` and that it did not write; its manifest still covers them (SRS-097, #634).
