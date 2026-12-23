@@ -12,6 +12,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Fixed
+- `verify impact` without `--cr` says what the branch changed, the DHF, code a module owns, or both: its summary said the DHF when only code had changed (#622).
 - `verify tests` counts its uncovered test points in the summary: it said every requirement was covered while failing on one (#619).
 
 ## [0.101.3] — 2026-12-19
