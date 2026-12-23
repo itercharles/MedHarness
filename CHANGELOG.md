@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.102.0] — 2026-12-23
+
+A risk control can link to the software requirement that carries it out, and a change that passes over the risk controls above it is warned about.
+
 ### Added
 - **A risk control may link to the software requirement that carries it out**, beside the system requirement it must still link to: `implements: [SYS-004, SRS-012]`. `verify impact` then fails a change to that SRS that leaves out the control or its risk; before, the link was refused and such a change passed (#621).
 - **`verify impact` and `build plan` warn when a CR passes over the risk controls above its change:** a requirement changed under one that has risk controls, and the CR names none of those controls or their risks. It never blocks (SRS-091, #621).
