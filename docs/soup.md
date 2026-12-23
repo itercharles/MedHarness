@@ -12,7 +12,7 @@ Reads your dependency files and creates or updates one SOUP item per package. It
 
 It answers with three lists: `created` (a SOUP item for each package that had none), `updated` (an item whose recorded version it set to the one that ships, with `old_version` and `new_version`) and `not_shipped` (an item no manifest resolves). It never removes an item: a SOUP item may be linked from risk and control items and from released documents, so removing one is a change request. `verify soup` words the same three facts alike: `SOUP-003: records 1.2, ships 1.3` and `SOUP-003: not shipped: no manifest resolves it`, adding where to declare a source no manifest covers (a Docker image, a NuGet package): `soup-sources.yaml`.
 
-It finds `requirements.txt`, `uv.lock`, `poetry.lock`, `pyproject.toml`, `package.json`, `package-lock.json` and `pnpm-lock.yaml` in the project root. Name a file with `--dependency-file PATH` (repeatable). Prefer a lockfile: a manifest with only version ranges (`^2.1.0`) gives no exact version to scan or list in the SBOM, and the command says so.
+It finds `requirements.txt`, `uv.lock`, `poetry.lock`, `pyproject.toml`, `package.json`, `package-lock.json` and `pnpm-lock.yaml` in the project root. Name a file with `--dependency-file PATH` (repeatable). Prefer a lockfile: a manifest with only version ranges (`^2.1.0`, `>=1.26`) gives no exact version to scan. Such a package is registered with the range as written (`*` when there is none), `build soup` names it in `warnings`, and the SBOM lists it without a `purl`. Record the version in use on its SOUP item and a later run keeps it.
 
 ### Persistent source configuration
 

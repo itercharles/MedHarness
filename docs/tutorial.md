@@ -29,6 +29,7 @@ It exits 1 and says on stderr what the branch did that the CR does not account f
 a `Fix:` line under each (run it again after every fix; the findings change):
 
 ```text
+WARN [impact] SYS-001: SRS-001 changed under it, and CR-002 names none of its risk controls (RCM-001) or their risks. List those the change touches in `affected_risk_items`; link a control to the requirement below that carries it out.
 WARN [impact] SRS-001: changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
 FAIL [impact] CR-002: the branch changes SRS-001 since main, which it does not list in affected_items.
 FAIL [impact] SWDD-001: depends on SRS-001, which this branch changes, but is neither changed nor listed in CR-002's reviewed_items.
@@ -50,12 +51,13 @@ medharness item update CR-002 --data - <<'EOF'
 {"impact_analysis": {
  "assumptions": ["the calibration factor is a device setting that is already available"],
  "anchors": [{"id": "SRS-001", "evidence": "the dose requirement is where the factor is applied"}],
- "unchanged": [{"id": "SYS-001", "reason": "the system requirement still holds after the change"}], "created": [],
+ "unchanged": [{"id": "SYS-001", "reason": "the system requirement still holds after the change"},
+               {"id": "RCM-001", "reason": "the control still applies to a calibrated dose"}], "created": [],
  "dimensions": [
   {"dimension": "product", "verdict": "not_required", "reason": "the intended use does not change"},
   {"dimension": "requirements", "verdict": "required", "reason": "the dose requirement changes", "items": ["SRS-001"]},
   {"dimension": "architecture", "verdict": "not_required", "reason": "no component is added or moved"},
-  {"dimension": "risk", "verdict": "not_required", "reason": "no new hazard is introduced"},
+  {"dimension": "risk", "verdict": "not_required", "reason": "a wrong factor gives a wrong dose, which RISK-001 covers and RCM-001 still controls"},
   {"dimension": "soup", "verdict": "not_required", "reason": "no third-party component changes"},
   {"dimension": "test", "verdict": "not_required", "reason": "the existing tests still apply"},
   {"dimension": "regulatory", "verdict": "not_required", "reason": "no regulatory scope changes"},
@@ -63,9 +65,9 @@ medharness item update CR-002 --data - <<'EOF'
   {"dimension": "usability", "verdict": "not_required", "reason": "what the user sees is unchanged"}]}}
 EOF
 ```
-**4. Review the parent.** The check now says `SRS-001 changed but its parent SYS-001 is neither changed nor in reviewed_items`. A requirement's parent must be reviewed.
+**4. Review the parent and its risk control.** The check now says `SRS-001 changed but its parent SYS-001 is neither changed nor in reviewed_items`, and warns that the change names none of SYS-001's risk controls. Name what you looked at.
 ```bash
-medharness item update CR-002 --data '{"reviewed_items": ["SYS-001"]}'
+medharness item update CR-002 --data '{"reviewed_items": ["SYS-001", "RCM-001"], "affected_risk_items": ["RISK-001", "RCM-001"]}'
 ```
 ## It passes
 ```bash
@@ -75,7 +77,7 @@ medharness verify impact --cr CR-002 --since-ref main
 WARN [impact] SRS-001: changed what it requires but its `testing` points did not. Edit the point whose expectation changed, or add the next `T<n>` for a new case.
 PASS [impact] CR-002: its impact record holds for the branch.
 ```
-The `WARN` (it was there on the first run too) reminds you that the requirement's test points may need to follow the change; it does not block.
+The `WARN` that is left reminds you that the requirement's test points may need to follow the change; it does not block.
 
 Next: the AI stages write this record for you: [ai-workflow.md](ai-workflow.md). The checks on every pull
 request: [ci.md](ci.md). How far to trust them: [trust.md](trust.md).

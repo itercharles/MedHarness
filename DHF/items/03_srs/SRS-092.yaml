@@ -1,0 +1,13 @@
+id: SRS-092
+title: The default base is the local main in a repository with no remote
+risk: medium
+verification_method:
+- Test
+content: |-
+  When `--since-ref` is not given, the commands that compare a branch with its base shall use the branch `origin`'s HEAD points at, else `origin/main`, and in a repository with no remote the local `main`, else `master`. They shall not fall back to a local branch while a remote exists, since it may be behind the remote. When the diff cannot be read, the fix shall say what the repository lacks: a git repository, a base to compare with, or a fetch.
+verification_criteria: With no remote `verify impact` judges the branch against local `main`, and `build plan --review --prompt` prints the review. With a remote whose main was not fetched it exits 1 with a `diff:` error. Outside a git repository the fix says to create one.
+testing: |-
+  T1: No remote: `verify impact` without `--since-ref` compares with local `main`, and with `master` when that is the branch.
+  T2: No remote: `build plan --review --prompt` prints the review.
+  T3: A remote that was not fetched: a `diff:` error naming `origin/main`, with the fix to fetch.
+  T4: No git repository: exit code 1, and the fix says to create one.

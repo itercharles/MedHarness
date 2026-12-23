@@ -160,6 +160,13 @@ def ci_test_coverage_gate(
     failed_ids = {it["id"] for it, _ in failing}
 
     findings = list(closing) + failing_findings
+    if evidence and not any(test.links for test in evidence) and any(row["uncovered"] for row in results):
+        failing_findings.append({
+            "error": f"junit: none of the {len(evidence)} test(s) names an item it verifies",
+            "fix": "Tag them (`@pytest.mark.dhf_links(\"SRS-001\")`). If they are tagged, install medharness in the "
+                   "environment that runs pytest: its plugin writes the tags into the JUnit file.",
+        })
+        findings.append(failing_findings[-1])
     errors = [f["error"] for f in closing + failing_findings] + [
         f"coverage: {row['covered']} of {row['total']} {row['type']} covered by a passing test; "
         f"uncovered: {_list(row['uncovered'])}"

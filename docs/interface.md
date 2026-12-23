@@ -114,7 +114,7 @@ Every error and warning, of every command, reads `<subject>: <sentence>`. The su
 
 A link whose target does not exist (a typo, a deleted item) always fails; an item with no downstream child yet is normal mid-project and fails only under `--strict`.
 
-`verify impact` compares the working tree, uncommitted and untracked files included, against `--since-ref` (default: the branch `origin`'s HEAD points at, else `origin/main`), which must be reachable: in CI, fetch it or check out with full history. It checks that the branch changes exactly the items its CR lists in `affected_items` (and, with `--code-path`, that some file under it changed), and the CR's record of its impact: `impact_analysis` complete and evidenced, naming only items the DHF has, and every item the branch's changes reach either changed or listed in `reviewed_items`; what it reads is in [configuration.md](configuration.md#what-verify-impact-reads). A CR marked rejected (`triage_result.verdict: rejected`) is exempt only while its branch changes nothing but the CR.
+`verify impact` compares the working tree, uncommitted and untracked files included, against `--since-ref` (default: the branch `origin`'s HEAD points at, else `origin/main`; in a repository with no remote, the local `main` or `master`), which must be reachable: in CI, fetch it or check out with full history. It checks that the branch changes exactly the items its CR lists in `affected_items` (and, with `--code-path`, that some file under it changed), and the CR's record of its impact: `impact_analysis` complete and evidenced, naming only items the DHF has, and every item the branch's changes reach either changed or listed in `reviewed_items`; what it reads is in [configuration.md](configuration.md#what-verify-impact-reads). A CR marked rejected (`triage_result.verdict: rejected`) is exempt only while its branch changes nothing but the CR.
 
 ---
 
@@ -242,6 +242,7 @@ An item is its file's fields plus `type` (the item type's code), `file_path`, an
 | `created` | list of strings | SOUP items it created, one per package that had none, in the working tree |
 | `updated` | list of `SoupUpdated` | SOUP items whose recorded version it set to the one that ships |
 | `not_shipped` | list of `SoupNotShipped` | SOUP items no manifest resolves. Reported and left in the register: removing one is a design change |
+| `warnings` | list of strings | Packages registered with no exact version, which `verify soup` cannot scan |
 | `errors` | list of strings | Manifests or commands that could not be read; any exits 1 |
 
 `SoupUpdated`:

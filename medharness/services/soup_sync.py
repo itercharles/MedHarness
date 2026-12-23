@@ -8,10 +8,10 @@ Supported manifest formats
 --------------------------
 | File                | Ecosystem  | Notes                              |
 |---------------------|------------|------------------------------------|
-| requirements.txt    | PyPI       | pinned (==) only                   |
+| requirements.txt    | PyPI       | a range is kept as written         |
 | uv.lock             | PyPI       | uv lockfile (TOML)                 |
 | poetry.lock         | PyPI       | Poetry lockfile (TOML)             |
-| pyproject.toml      | PyPI       | best-effort; lockfile preferred    |
+| pyproject.toml      | PyPI       | a range is kept as written         |
 | package.json        | npm        | installed version from a lockfile  |
 | package-lock.json   | npm        | v2/v3 lockfile; pinned             |
 | pnpm-lock.yaml      | npm        | lockfile v6+; direct dependencies  |
@@ -49,6 +49,7 @@ from typing import Optional
 import yaml
 
 from dhfkit.paths import config_file
+from dhfkit.sbom import is_a_range
 from dhfkit.store import open_store
 
 
@@ -91,28 +92,44 @@ def _load_toml(path: Path) -> dict:
 # Manifest parsers — each returns list[{name, version, source, ecosystem}]
 # ---------------------------------------------------------------------------
 
-_PEP508_RE = re.compile(
-    r"^(?P<name>[A-Za-z0-9_.-]+)"
-    r"(?:\[[^\]]+\])?"        # optional extras
-    r"==(?P<version>[^\s;#]+)",
-)
+#: What stands for the version of a dependency declared with none, or by URL.
+_ANY_VERSION = "*"
+
+_PEP508_RE = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9_.-]*)\s*(?:\[[^\]]*\])?\s*(?P<spec>.*)$")
 
 
-def parse_requirements_txt(path: Path) -> list[dict]:
-    """Pinned packages (==) from requirements.txt."""
+def _python_requirement(text: str, source: str) -> dict | None:
+    """The package a PEP 508 line names: at its version when pinned (==), else with its range as written.
+
+    A range says what may be installed, not what is; `verify soup` reports it as not checked and
+    the SBOM gives it no purl. Leaving it out would make the register look complete.
+    """
+    m = _PEP508_RE.match(re.split(r";|\s#|\s--|\\", text.strip(), maxsplit=1)[0].strip())
+    if not m:
+        return None
+    spec = re.sub(r"[\s()]", "", m["spec"])
+    if not spec or spec.startswith("@"):
+        spec = _ANY_VERSION
+    elif re.fullmatch(r"===?[^,*]+", spec):
+        spec = spec.lstrip("=")
+    return {"name": m["name"], "version": spec, "source": source, "ecosystem": "PyPI"}
+
+
+def parse_requirements_txt(path: Path, _seen: frozenset[Path] = frozenset()) -> list[dict]:
+    """Every package requirements.txt names, and those of the files it includes with ``-r``."""
     packages: list[dict] = []
+    seen = _seen | {path.resolve()}
     for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("#") or line.startswith("-"):
-            continue
-        m = _PEP508_RE.match(line)
-        if m:
-            packages.append({
-                "name": m.group("name"),
-                "version": m.group("version"),
-                "source": str(path),
-                "ecosystem": "PyPI",
-            })
+        included = re.match(r"(?:-r|--requirement)[\s=]+([^\s#]+)", line)
+        if included:
+            other = path.parent / included[1]
+            if other.resolve() not in seen:
+                packages.extend(parse_requirements_txt(other, seen))
+        elif line and not line.startswith(("#", "-")):
+            package = _python_requirement(line, str(path))
+            if package:
+                packages.append(package)
     return packages
 
 
@@ -135,33 +152,23 @@ def parse_python_lock(path: Path) -> list[dict]:
 
 
 def parse_pyproject_toml(path: Path) -> list[dict]:
-    """Best-effort: extract pinned (==) deps from pyproject.toml.
+    """The dependencies pyproject.toml declares, each at its pinned version or with its range as written.
 
-    Lockfiles (uv.lock, poetry.lock) are more reliable; use them when present.
+    Lockfiles (uv.lock, poetry.lock) say what is installed; use them when present.
     """
     data = _load_toml(path)
-    packages: list[dict] = []
     source = str(path)
 
     # PEP 621 [project.dependencies]
-    for dep in data.get("project", {}).get("dependencies") or []:
-        m = _PEP508_RE.match(str(dep).strip())
-        if m:
-            packages.append({"name": m.group("name"), "version": m.group("version"),
-                             "source": source, "ecosystem": "PyPI"})
+    declared = [_python_requirement(str(dep), source) for dep in data.get("project", {}).get("dependencies") or []]
+    packages = [package for package in declared if package]
 
-    # Poetry [tool.poetry.dependencies]
+    # Poetry [tool.poetry.dependencies]: a bare version is an exact one.
     for name, spec in (data.get("tool", {}).get("poetry", {}).get("dependencies") or {}).items():
-        if name.lower() == "python":
+        if name.lower() == "python" or (isinstance(spec, dict) and "path" in spec):
             continue
-        if isinstance(spec, str):
-            ver = _normalize_version(spec)
-            if ver:
-                packages.append({"name": name, "version": ver, "source": source, "ecosystem": "PyPI"})
-        elif isinstance(spec, dict):
-            ver = _normalize_version(str(spec.get("version") or ""))
-            if ver:
-                packages.append({"name": name, "version": ver, "source": source, "ecosystem": "PyPI"})
+        version = str((spec.get("version") if isinstance(spec, dict) else spec) or _ANY_VERSION).strip()
+        packages.append({"name": name, "version": version.removeprefix("=="), "source": source, "ecosystem": "PyPI"})
 
     return packages
 
@@ -502,7 +509,9 @@ def diff_against_dhf(
             matched_item_ids.add(item["id"])
             soup_ver = _normalize_version(item.get("version") or "")
             manifest_ver = _normalize_version(pkg["version"])
-            if soup_ver != manifest_ver:
+            # A manifest that gives only a range cannot contradict the version a person recorded.
+            recorded = bool(soup_ver) and is_a_range(pkg["version"]) and not is_a_range(str(item["version"]))
+            if soup_ver != manifest_ver and not recorded:
                 misversioned.append({"pkg": pkg, "item": item, "old_version": soup_ver})
             else:
                 matched.append({"pkg": pkg, "item": item})
@@ -533,6 +542,24 @@ def unread_manifests(dhf: Path, dependency_files: list[Path] | None = None) -> l
 # ---------------------------------------------------------------------------
 # Main entrypoint
 # ---------------------------------------------------------------------------
+
+
+def package_key(pkg: dict) -> tuple[str, str]:
+    return str(pkg.get("ecosystem") or "").lower(), _normalize_name(pkg["name"])
+
+
+def without_resolved_ranges(packages: list[dict]) -> list[dict]:
+    """*packages* less each range another entry gives the version of; a package with only ranges keeps its first."""
+    exact = {package_key(p) for p in packages if not is_a_range(p["version"])}
+    kept, ranged = [], set()
+    for pkg in packages:
+        key = package_key(pkg)
+        if is_a_range(pkg["version"]):
+            if key in exact or key in ranged:
+                continue
+            ranged.add(key)
+        kept.append(pkg)
+    return kept
 
 
 def collect_manifest_packages(
@@ -583,9 +610,8 @@ def collect_manifest_packages(
     # may be dropped: the register is checked against each.
     seen: set[tuple[str, str, str]] = set()
     deduped: list[dict] = []
-    for pkg in packages:
-        key = (str(pkg.get("ecosystem") or "").lower(), _normalize_name(pkg["name"]),
-               _normalize_version(pkg["version"]))
+    for pkg in without_resolved_ranges(packages):
+        key = (*package_key(pkg), _normalize_version(pkg["version"]))
         if key not in seen:
             seen.add(key)
             deduped.append(pkg)
@@ -620,7 +646,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
     # One SOUP item records one version, so a package shipping at two is left alone, not flipped on every run.
     by_package: dict[tuple[str, str], list[dict]] = {}
     for pkg in packages:
-        by_package.setdefault((str(pkg.get("ecosystem") or "").lower(), _normalize_name(pkg["name"])), []).append(pkg)
+        by_package.setdefault(package_key(pkg), []).append(pkg)
     twice = {key: pkgs for key, pkgs in by_package.items() if len(pkgs) > 1}
     for pkgs in twice.values():
         errors.append(
@@ -674,5 +700,12 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
             for e in updated
         ],
         "not_shipped": [{"id": it["id"], "name": it.get("name", "")} for it in diff["not_shipped"]],
+        "warnings": [
+            f"{pkg['name']}: no exact version in {pkg.get('source') or '?'} (`{pkg['version']}`), so it is not scanned; "
+            "name a lockfile with --dependency-file, or record the version in use on its SOUP item"
+            for pkg, item in [(e["pkg"], e["item"]) for e in diff["matched"] + updated]
+            + [(pkg, None) for pkg in diff["to_create"]]
+            if is_a_range(pkg["version"]) and (item is None or is_a_range(str(item.get("version") or "*")))
+        ],
         "errors": errors,
     }

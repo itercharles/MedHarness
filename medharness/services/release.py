@@ -27,7 +27,7 @@ from dhfkit.store import open_store
 from medharness.services import bundle_index, git
 from medharness.services.approval import ApprovalError
 from medharness.services.release_manifest import write_release_files
-from medharness.services.soup_sync import _KNOWN_MANIFESTS, _dispatch_parser
+from medharness.services.soup_sync import _KNOWN_MANIFESTS, _dispatch_parser, without_resolved_ranges
 from medharness.services.traceability import coverage_matrices
 from medharness.services.verify_release import (
     RELEASABLE_STATE,
@@ -493,7 +493,7 @@ def _collect_bom(dhf: Path, dependency_files: list[Path]) -> tuple[dict, list[st
         except Exception as exc:  # noqa: BLE001
             bom_errors.append(f"{path}: the BOM manifest could not be parsed: {exc}")
 
-    return {"dhf_soup": dhf_soup, "manifest_packages": manifest_packages}, bom_errors
+    return {"dhf_soup": dhf_soup, "manifest_packages": without_resolved_ranges(manifest_packages)}, bom_errors
 
 
 # ---------------------------------------------------------------------------

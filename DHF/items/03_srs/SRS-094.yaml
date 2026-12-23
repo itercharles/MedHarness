@@ -1,0 +1,11 @@
+id: SRS-094
+title: The change request specification prints each CR's impact analysis
+risk: medium
+verification_method:
+- Test
+content: |-
+  The change request specification `build release` writes shall print, for each CR, its `impact_analysis`: the verdict and reason of each dimension, where the change starts, what was reviewed and left unchanged and why, and the assumptions. For a CR that has none it shall say so.
+verification_criteria: The specification of a CR with a full analysis holds each of its reasons; that of a CR without one says no impact analysis is recorded.
+testing: |-
+  T1: Every reason, evidence and assumption of a recorded analysis is in the specification.
+  T2: A CR without an analysis is said to have none.

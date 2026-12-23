@@ -40,10 +40,10 @@ class TestRequirementsTxt:
         assert pkgs[0]["name"] == "uvicorn"
         assert pkgs[0]["version"] == "0.20.0"
 
-    def test_unpinned_skipped(self, tmp_path: Path) -> None:
+    def test_unpinned_keeps_its_range(self, tmp_path: Path) -> None:
         f = tmp_path / "requirements.txt"
         f.write_text("requests>=2.0\nclick\n")
-        assert parse_requirements_txt(f) == []
+        assert [(p["name"], p["version"]) for p in parse_requirements_txt(f)] == [("requests", ">=2.0"), ("click", "*")]
 
     def test_comments_and_blank_lines_ignored(self, tmp_path: Path) -> None:
         f = tmp_path / "requirements.txt"
@@ -126,8 +126,7 @@ class TestPyprojectToml:
             ]
         """))
         pkgs = parse_pyproject_toml(f)
-        assert len(pkgs) == 1  # only pinned (==)
-        assert pkgs[0]["name"] == "requests"
+        assert [(p["name"], p["version"]) for p in pkgs] == [("requests", "2.28.0"), ("click", ">=8.0")]
 
     def test_poetry_section(self, tmp_path: Path) -> None:
         f = tmp_path / "pyproject.toml"
