@@ -46,7 +46,7 @@ def dimensions(*ids: str) -> list[dict]:
             touched.setdefault(name, []).append(uid)
     return [{"dimension": d, "verdict": "required", "reason": f"the change reaches {', '.join(touched[d])}",
              "items": touched[d]} if d in touched else
-            {"dimension": d, "verdict": "not_required", "reason": "the change does not reach it", "items": []}
+            {"dimension": d, "verdict": "not_required", "reason": "the change does not reach it"}
             for d in DIMENSIONS]
 
 

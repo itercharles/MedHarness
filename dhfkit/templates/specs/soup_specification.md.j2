@@ -32,11 +32,15 @@ without an entry here is neither documented nor scanned.
 
 ## 2. Register
 
+{% if items %}
 | ID | Component | Version | Supplier | Licence | Purpose |
 |----|-----------|---------|----------|---------|---------|
 {% for item in items -%}
 | {{ item.id }} | {{ item.name or item.title }} | {{ item.version or "—" }} | {{ item.manufacturer or "—" }} | {{ item.license or "—" }} | {{ item.purpose or "—" }} |
 {% endfor %}
+{% else %}
+The register holds no component.
+{% endif %}
 
 ---
 
@@ -81,6 +85,9 @@ does not block the build. One that is not listed does.
 
 {{ item.verification_method | listed }}
 {% endif %}
+
+{% set shown = ['id', 'title', 'content', 'status', 'name', 'version', 'ecosystem', 'manufacturer', 'license', 'homepage', 'safety_class', 'source', 'purpose', 'verification_method'] %}
+{% include "other_fields.md.j2" %}
 
 ---
 {% endfor %}

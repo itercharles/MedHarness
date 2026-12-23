@@ -27,6 +27,7 @@ def test_a_risk_with_only_a_title_is_named_with_its_blank_fields(tmp_path: Path)
     assert found == [f"RISK-001: the risk is not evaluated: {', '.join(FIELDS)} are blank"]
     assert code == 0, "a new check is a warning until the next major"
     assert "item update RISK-001 --data '{\"hazard\"" in stderr
+    assert '"severity_pre": "<S1|S2|S3|S4|S5>"' in stderr and '"risk_acceptability": "<Acceptable|' in stderr
 
 
 @pytest.mark.dhf_links("SRS-096")

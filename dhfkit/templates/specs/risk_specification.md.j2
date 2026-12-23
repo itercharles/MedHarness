@@ -20,15 +20,7 @@
 
 ## 1. Introduction
 
-This document specifies the Risk Analysis for {{ project_name }}. This specification is part of the Design History File (DHF) and provides comprehensive risk assessment and traceability for regulatory compliance.
-
-### 1.1 Purpose
-
-This document provides a comprehensive list of all identified risks, their severity and probability assessments, risk control measures, and residual risk evaluations.
-
-### 1.2 Scope
-
-This specification covers all risks identified in the MedHarness system as of {{ generation_date }}.
+This document lists the risks in the Design History File (DHF) of {{ project_name }} on {{ generation_date }}: what each records and the items it links to.
 
 ---
 
@@ -45,38 +37,41 @@ This specification covers all risks identified in the MedHarness system as of {{
 
 #### Hazard
 
-{{ item.hazard }}
+{{ item.hazard or 'Not recorded' }}
 
 #### Cause
 
-{{ item.cause }}
+{{ item.cause or 'Not recorded' }}
 
 #### Effect
 
-{{ item.effect }}
+{{ item.effect or 'Not recorded' }}
 
 #### Pre-Mitigation Risk Assessment
 
 | Metric | Value |
 |--------|-------|
-| **Severity** | {{ item.severity_pre }} |
-| **Probability** | {{ item.probability_pre }} |
-| **Risk Level** | {{ item.severity_pre }}-{{ item.probability_pre }} |
+| **Severity** | {{ item.severity_pre or 'Not recorded' }} |
+| **Probability** | {{ item.probability_pre or 'Not recorded' }} |
+| **Risk Level** | {{ item.severity_pre ~ '-' ~ item.probability_pre if item.severity_pre and item.probability_pre else 'Not recorded' }} |
 
 #### Post-Mitigation Risk Assessment
 
 | Metric | Value |
 |--------|-------|
-| **Severity** | {{ item.severity_post }} |
-| **Probability** | {{ item.probability_post }} |
-| **Risk Level** | {{ item.severity_post }}-{{ item.probability_post }} |
-| **Acceptability** | {{ item.risk_acceptability }} |
+| **Severity** | {{ item.severity_post or 'Not recorded' }} |
+| **Probability** | {{ item.probability_post or 'Not recorded' }} |
+| **Risk Level** | {{ item.severity_post ~ '-' ~ item.probability_post if item.severity_post and item.probability_post else 'Not recorded' }} |
+| **Acceptability** | {{ item.risk_acceptability or 'Not recorded' }} |
 
 {% if item.risk_benefit %}
 #### Risk-Benefit Analysis
 
 {{ item.risk_benefit }}
 {% endif %}
+
+{% set shown = ['id', 'title', 'content', 'status', 'reviewer', 'review_date', 'hazard', 'cause', 'effect', 'severity_pre', 'probability_pre', 'severity_post', 'probability_post', 'risk_acceptability', 'risk_benefit'] %}
+{% include "other_fields.md.j2" %}
 
 </div>
 
@@ -99,6 +94,7 @@ This specification covers all risks identified in the MedHarness system as of {{
 | **Acceptable** | {{ items | selectattr('risk_acceptability', 'equalto', 'Acceptable') | list | length }} |
 | **ALARP** | {{ items | selectattr('risk_acceptability', 'equalto', 'ALARP') | list | length }} |
 | **Unacceptable** | {{ items | selectattr('risk_acceptability', 'equalto', 'Unacceptable') | list | length }} |
+| **Not recorded** | {{ items | rejectattr('risk_acceptability') | list | length }} |
 
 ---
 

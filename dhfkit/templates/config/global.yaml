@@ -173,10 +173,10 @@ document_specifications:
     doc_type_name: Software Module
   SWDD:
     source: requirements_specification.md.j2
-    doc_type_name: Software Detailed Design Document
+    doc_type_name: Software Detailed Design
   SYSARCH:
     source: architecture_design_specification.md.j2
-    doc_type_name: System Architecture Specification
+    doc_type_name: System Architecture
   RISK:
     source: risk_specification.md.j2
     doc_type_name: Risk Analysis

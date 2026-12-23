@@ -9,3 +9,4 @@ verification_criteria: The specification of a CR with a full analysis holds each
 testing: |-
   T1: Every reason, evidence and assumption of a recorded analysis is in the specification.
   T2: A CR without an analysis is said to have none.
+  T3: A dimension that names no items is released and printed.

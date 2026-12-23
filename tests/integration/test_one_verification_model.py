@@ -174,7 +174,7 @@ def test_a_failing_closure_says_so_on_its_last_line(dhf: Path, tmp_path: Path) -
     result = CliRunner().invoke(main, ["--dhf", str(dhf), "verify", "tests", "--cr", "CR-001", "--junit", str(junit)])
     answer = json.loads(result.stdout.splitlines()[0])
     assert result.exit_code == 1 and any("SYS-001" in e for e in answer["errors"]), answer["errors"]
-    assert answer["summary"].startswith("Failed: ")
+    assert answer["summary"].startswith("Failed: ") and answer["summary"].endswith("; 1 other error(s).")
     assert result.stderr.strip().splitlines()[-1] == answer["summary"]
 
 
