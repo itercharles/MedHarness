@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.104.0] — 2026-12-23
+
+A first change is told everything at once. If you copied the CI recipe, copy the changed condition of its last `change-check` step.
+
 ### Changed
 - `verify impact --cr` says everything it finds at once: an unreviewed parent and a risk control left out are reported even when the CR has no `impact_analysis` yet (#625).
 - After its findings it prints one `item update` command that names every item the CR leaves out and keeps what the CR already records. The reasons and verdicts are `TODO`, which the check refuses, so pasting it unread does not pass (#625).
