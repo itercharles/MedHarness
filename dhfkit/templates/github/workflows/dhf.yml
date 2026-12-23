@@ -82,8 +82,9 @@ jobs:
         if: steps.cr.outputs.id != ''
         run: "{{test_command}}"
 
+      # A design pull request has no code to verify yet, and its CR cannot close: the develop one is held to this.
       - name: What the CR changed is verified, and the CR can close
-        if: steps.cr.outputs.id != ''
+        if: steps.cr.outputs.id != '' && !startsWith(github.head_ref, 'design/')
         env:
           CR: ${{ steps.cr.outputs.id }}
         run: medharness --dhf DHF verify tests --cr "$CR" --junit test-results
