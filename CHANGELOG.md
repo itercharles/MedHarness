@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.106.0] — 2026-12-23
+
+A first run says what matters: the warnings every new project gets take a line each kind, not each item. `build validation` no longer fails at random on git's background maintenance.
+
 ### Changed
 - `verify dhf` names the items of the same warning on one line when three or more are placeholders or have no `verification_criteria`. The JSON answer and the errors keep one per item (SRS-098, #651).
 - `item transitions` also says on stderr where the item can move, and what each move still needs (#654).
