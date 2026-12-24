@@ -191,6 +191,11 @@ def file_reaches_a_design_of_another_module_that_names_it(root: Path) -> None:
           "a design of another module narrowed what the file reaches in its own")
 
 
+def design_that_names_only_another_module_describes_its_own(root: Path) -> None:
+    edit_on_main(root, "SWDD-002", module=["MODULE-001"], paths=["lib/report.py"])
+    check(_reached(root, "dose") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"}, "the design dropped out of its own module")
+
+
 def file_no_design_names_reaches_them_all(root: Path) -> None:
     check(_reached(root, "shared") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"}, "a design is left out")
 
@@ -411,6 +416,8 @@ CASES = [
     Case("file_no_design_names_reaches_them_all", "SRS-010", ("T6",), two_designs, file_no_design_names_reaches_them_all),
     Case("file_reaches_a_design_of_another_module_that_names_it", "SRS-010", ("T7",), another_module,
          file_reaches_a_design_of_another_module_that_names_it),
+    Case("design_that_names_only_another_module_describes_its_own", "SRS-010", ("T8",), another_module,
+         design_that_names_only_another_module_describes_its_own),
     Case("unowned_file", "SRS-011", ("T1",), code_change, unowned_file),
     Case("exemptions_can_be_taken_away", "SRS-011", ("T2",), code_change, exemptions_can_be_taken_away),
     Case("rejected_cr_changing_items", "SRS-012", ("T1",), sys_change, rejected_cr_changing_items),

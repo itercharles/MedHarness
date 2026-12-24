@@ -390,7 +390,7 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
         files = [path for path in sorted(code_changed) if any(owns(e, path) for e in module["paths"])]
         for design in sorted(changed & set(module["designs"])):
             entries = module["designs"][design]["paths"]
-            if entries and files:
+            if files and not module["designs"][design]["whole"]:
                 beside.setdefault(design, []).extend(files)
                 if any(owns(e, path) for e in entries for path in code_changed):
                     beside.pop(design)
@@ -467,7 +467,7 @@ def check_code_ahead(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
         if not module["paths"] or not designs or any(owns(e, path) for e in module["paths"] + described for path in code_changed):
             continue
         reached = {uid for entry in described for items_ in file_reach(modules, entry, overlaps).values() for uid in items_}
-        if any(not module["designs"][d]["paths"] for d in designs):
+        if any(module["designs"][d]["whole"] for d in designs):
             reached |= set(module["reaches"])
         if ahead := sorted(reached - settled):
             warnings.append({
