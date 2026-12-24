@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.111.0] — 2026-12-24
+
+One reason on an unchanged design can cover the requirements it implements, and a past change request that changed more than 30 items no longer adds to what changed together.
+
 ### Added
 - An `unchanged` entry of a CR's `impact_analysis` for a design item the branch did not change may name in `covers` the requirements that design implements and its reason also holds for. Each stays in `reviewed_items` (SRS-107, #684).
 
