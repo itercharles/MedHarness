@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.109.0] — 2026-12-24
+
+A changed file reaches the design that describes it in whatever module that design sits, and `verify impact` points at a design whose text names a changed file. Release documents name what they link to, and a signature made without proven presence says so. The CI recipes work as written.
+
 ### Added
 - `verify impact` warns when a changed SWDD that lists `paths` names none of the files changed in its module: a file two designs share may be listed in only one (SRS-104, #672).
 
