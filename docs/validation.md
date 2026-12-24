@@ -70,7 +70,6 @@ CI runs the same suite split across parallel jobs, each test once, and the job `
 | `verify dhf`, what the checks cannot see and configuration keys it does not read | SRS-076 and SRS-077 | covered |
 | `verify dhf`, a sentence that repeats its parent's | SRS-089 | covered |
 | `verify dhf`, a risk that is not evaluated | SRS-096 | covered |
-| `verify impact`, items that changed together in past CRs | SRS-090 | covered |
 | `verify impact`, risk controls above a changed requirement | SRS-091 | covered |
 | `verify impact`, all findings at once with one update that answers them | SRS-095 | covered |
 | The base a branch is compared with when none is given | SRS-092 | covered |
