@@ -109,18 +109,25 @@ on:
   pull_request_review:
     types: [submitted]
 
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
 jobs:
   intake:           # labelling an issue `cr` opens a CR from it and drafts the design
     if: github.event_name == 'issues' && github.event.label.name == 'cr'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TITLE: ${{ github.event.issue.title }}
       BODY: ${{ github.event.issue.body }}
       ISSUE: ${{ github.event.issue.number }}
     steps:
       - uses: actions/checkout@v4
-      - run: pip install medharness
+        with: { fetch-depth: 0 }
+      - run: pip install medharness && npm install -g @anthropic-ai/claude-code
       - run: |          # the issue text reaches the shell through env only, never ${{ }}
           DATA=$(jq -n --arg t "$TITLE" --arg d "$BODY" '{title: $t, description: $d}')
           CR=$(medharness item create --type CR --data "$DATA" | jq -r .id)
@@ -136,11 +143,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       BRANCH: ${{ inputs.stage == 'plan' && 'design' || 'develop' }}/${{ inputs.cr }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: pip install medharness
+      - run: pip install medharness && npm install -g @anthropic-ai/claude-code
       - if: inputs.stage == 'plan'
         run: medharness build plan --cr "${{ inputs.cr }}"
       - if: inputs.stage == 'code'
@@ -159,12 +167,13 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       BRANCH: ${{ github.event.pull_request.head.ref }}
       PR: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ github.event.pull_request.head.ref }}", fetch-depth: 0 }
-      - run: pip install medharness
+      - run: pip install medharness && npm install -g @anthropic-ai/claude-code
       - run: |          # --pr: revise from the reviews, then commit and push to the PR
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -174,10 +183,12 @@ jobs:
           esac
 ```
 
+- **Let the workflow open pull requests.** Turn on **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**; without it `gh pr create` is refused, whatever `permissions` says.
+- **The stages run the `claude` command**, which the sketch installs and gives a repository secret, `ANTHROPIC_API_KEY`. With another provider ([architecture](architecture.md) says how to choose one) leave the install out and pass that provider's key.
 - **Check out full history** (`fetch-depth: 0`) wherever a job runs `build plan|code`: they compare the branch with where it left its base, and a shallow clone cannot reach it. The base is the PR's target branch with `--pr`, otherwise `origin`'s HEAD, else `origin/main`, or the local `main` when the repository has no remote; `--since-ref REF` overrides it.
 - **Make `build code` pass your tests.** `--check CMD` (repeatable) names commands the code must pass. MedHarness runs them itself when the model is done and sends a failure back for a fix (two attempts); if one still fails the run exits non-zero and `--pr` pushes nothing. The job needs the project's toolchain installed. Without `--check`, nothing enforces the commands.
 - **An issue is the agent's instructions.** `intake` turns an issue's title and body into the CR, so label only issues whose text you would hand to an agent with a shell. PRs opened with `github.token` start no workflows: give `gh pr create` another token if the PR's own checks should run.
 - **`--pr` is CI; without it, local.** Without `--pr` the stages change files and commit nothing. With `--pr N` they revise when a reviewer has asked for changes on the PR's current commit, then commit and push to its branch; the job needs git's user configured and a token that can push. The agent never commits: if it does anyway, its commits are undone, the changes kept, and the answer carries an `agent_commits_undone` warning.
 - `artifacts.items_changed` and `files_changed` are the whole branch against its base, not what one run added. `build plan` records `items_changed` as the CR's `affected_items`.
 
-`build plan` and `build code` need the model's credentials in the job's environment: read [ai-security.md](ai-security.md) before giving them to a runner.
+Read [ai-security.md](ai-security.md) before giving model credentials to a runner.

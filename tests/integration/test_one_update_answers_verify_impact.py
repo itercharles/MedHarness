@@ -23,14 +23,14 @@ def project(tmp_path: Path) -> Path:
     root = tmp_path / "my product"
     root.mkdir()
     starter(root, "Once")
-    for path in ("src/a.py", "tests/test_a.py"):
+    for path in ("src/a.py", "tools/make_a.py"):
         (root / path).parent.mkdir()
         (root / path).write_text("a = 1\n", encoding="utf-8")
     edit(root, "MODULE-001", paths=["src/"])
     edit(root, "RCM-001", implements=["SYS-001", "SRS-001"])
     commit_base(root)
     edit(root, "SRS-001", content="The software shall alarm above 120.")
-    for path in ("src/a.py", "tests/test_a.py"):
+    for path in ("src/a.py", "tools/make_a.py"):
         (root / path).write_text("a = 2\n", encoding="utf-8")
     return root
 

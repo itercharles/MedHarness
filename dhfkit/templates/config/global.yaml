@@ -73,6 +73,8 @@ release_role: quality-lead
 # ends in "/", anything else is a file or a glob, where `*` also crosses directories.
 unowned_paths:
 - docs/
+- tests/
+- test/
 - .github/
 - '*.md'
 - LICENSE*

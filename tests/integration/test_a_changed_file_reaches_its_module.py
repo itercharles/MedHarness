@@ -165,7 +165,7 @@ def test_an_impact_depth_of_zero_turns_the_check_off(repo: Path) -> None:
 @pytest.mark.dhf_testing("T4")
 def test_docs_ci_and_lockfiles_need_no_module(repo: Path) -> None:
     _review(repo, ["SWDD-001", "SRS-001"])
-    for name in ("README.md", "docs/guide.md", ".github/workflows/ci.yml", "uv.lock", "web/pnpm-lock.yaml"):
+    for name in ("tests/test_dose.py", "test/dose.spec.js", "README.md", "docs/guide.md", ".github/workflows/ci.yml", "uv.lock", "web/pnpm-lock.yaml"):
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         (repo / name).write_text("changed\n")
     result, answer = _impact(repo)

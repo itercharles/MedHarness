@@ -377,7 +377,7 @@ def reviewing_or_changing_what_a_file_reaches(root: Path) -> None:
 
 def docs_ci_and_lockfiles_need_no_module(root: Path) -> None:
     _review(root, ["SWDD-001", "SRS-001"])
-    for name in ("README.md", "docs/guide.md", ".github/workflows/ci.yml", "uv.lock", "web/pnpm-lock.yaml"):
+    for name in ("tests/test_dose.py", "README.md", "docs/guide.md", ".github/workflows/ci.yml", "uv.lock", "web/pnpm-lock.yaml"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text("changed\n", encoding="utf-8")
     _passes(root)

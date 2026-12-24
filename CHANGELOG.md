@@ -22,6 +22,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - Specifications print the title of each linked item, and the files a design describes. They no longer say `Status: Draft`, which they said of a signed release too (SRS-100, #670).
 
 ### Fixed
+- Files under `tests/` and `test/` need no owning MODULE by default: the first change that added a test used to fail `verify impact`. A MODULE that owns its tests still has them checked (#679).
+- The CI pages name the GitHub setting and the permissions the recipes need, install the `claude` command the AI stages run, and say to preview a release before tagging it (#680).
+- The design prompt no longer forbids the plan and review it asks for in `docs/reviews/` (#681).
 - A mistake in `global.yaml`, a doc type or `approvers.yaml` is said in one line per file, naming the fields, instead of a validation dump; an item file that cannot be read is reported once, not three times. `docs/ci.md` shows what `approvers.yaml` looks like (#674).
 - `build approvals` names the folder it searched and says to unpack the evidence there (#671).
 

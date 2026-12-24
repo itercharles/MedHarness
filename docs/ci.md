@@ -177,6 +177,8 @@ jobs:
 
 </details>
 
+GitHub lets a workflow open a pull request, as the release job does, only when **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** is on.
+
 | Job | Runs on | Purpose |
 |-----|---------|---------|
 | `dhf-validate` | PRs, pushes to `main`, `v*` tags | Schema, required links, dangling links, coverage |
@@ -196,6 +198,8 @@ medharness --dhf DHF build release --release 1.2.0 --out-dir artifacts --junit t
 ```
 
 One command builds everything a release needs into one directory: the release baseline, the software BOM, a CycloneDX SBOM, the specifications, a traceability report per matrix, test evidence, and `evidence-manifest.json` hashing every file, and a `README.md` that says what each file is. `--junit` is required: every requirement must be verified by it.
+
+Run it on `main` before you push the tag. Without `--write` it records nothing, and it is the first check that holds the tests against every requirement: `verify tests --cr` looks only at what one CR changed. A problem found in the release job means moving the tag.
 
 Before it writes anything to the DHF, it checks that:
 

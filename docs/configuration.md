@@ -74,7 +74,7 @@ Everything reads this: `verify dhf`, `item create|update` (they refuse a link to
 - When a module has several SWDD items, list in each one's `paths` the files it describes. A changed file then reaches only the SWDD items that name it and those that name none; a file no SWDD of its module names still reaches them all. An SWDD may also list a file of another module whose behaviour it describes, and is then asked about when that file changes. `verify dhf` warns about an entry no module owns or one that no longer exists. List a file that serves two designs in both: `verify impact` warns when a changed SWDD names none of the files changed in its module.
 - `verify impact` warns when the text of an SWDD names a changed file (`dose.py`, or `DicomRepoPanel` for `DicomRepoPanel.tsx`) and nothing else asks about it. List the file in that SWDD's `paths` if it describes it.
 - When a branch changes an SWDD but none of its module's files yet, a warning says what the code will reach, so that the impact record can be settled with the design.
-- Once any module declares `paths`, a changed file no module owns fails too, unless `unowned_paths` in `global.yaml` exempts it (by default docs, CI workflows, Markdown, licences and lockfiles). Until then the code check is off.
+- Once any module declares `paths`, a changed file no module owns fails too, unless `unowned_paths` in `global.yaml` exempts it (by default `tests/` and `test/`, docs, CI workflows, Markdown, licences and lockfiles). Until then the code check is off.
 - Without `--cr`, it decides whether the branch needs one: a changed item other than a CR or release, or a changed file a module owns (so none until a module declares `paths`), fails with the CR to name.
 
 ## Items from another system

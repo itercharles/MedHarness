@@ -192,6 +192,6 @@ def _to_record(store, dhf_path: Path, cr_item: dict, changed: dict[str, list[str
                      "Then replace every TODO, and run\n" + as_command(dhf_path, cr_item["id"], update))
     if files := unowned_files(store, cr_item, changed, code_changed):
         paths = json.dumps([*store.config.unowned_paths, *files])
-        parts.append(f"If a changed file is not described by any design, such as a test, exempt it in {dhf_path}/config/global.yaml. "
+        parts.append(f"If a changed file is not described by any design, such as a build script, exempt it in {dhf_path}/config/global.yaml. "
                      f"Leave product code out: it needs a MODULE. This replaces the default list; a directory ends in \"/\":\nunowned_paths: {paths}")
     return "\n\n".join(parts)
