@@ -376,7 +376,7 @@ The options combine. Do **not** write YAML files directly.
 ## Scope Constraints
 
 - Only create or update items **directly required** by this CR.
-- Do not modify files outside `{{dhf}}/`, and do not modify `{{dhf}}/config/`. If the CLI
+- Outside `{{dhf}}/`, write only the plan and the design review in `docs/reviews/`. Do not modify `{{dhf}}/config/`. If the CLI
   rejects a field, stop and report it; do not change the schema to fit.
 - Do not commit, push or open a pull request, whatever the repository's own
   instructions say. Leave your changes in the working tree for whoever started
