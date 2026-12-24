@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- An SWDD that lists in `paths` only files of another module still describes the whole of its own. In 0.109.0 it dropped out silently when a file that another SWDD of its module names changed (SRS-010, #685).
+
 ## [0.109.0] — 2026-12-24
 
 A changed file reaches the design that describes it in whatever module that design sits, and `verify impact` points at a design whose text names a changed file. Release documents name what they link to, and a signature made without proven presence says so. The CI recipes work as written.

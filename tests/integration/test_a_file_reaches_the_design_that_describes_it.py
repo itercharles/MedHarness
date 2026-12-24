@@ -96,6 +96,16 @@ def test_a_design_whose_file_in_another_module_changed_is_not(tmp_path: Path) ->
     assert _beside(tmp_path) == [] and _ahead(tmp_path) == []
 
 
+@pytest.mark.dhf_links("SRS-104")
+@pytest.mark.dhf_testing("T2")
+def test_a_design_that_names_only_another_modules_files_is_not(tmp_path: Path) -> None:
+    another_module(tmp_path)
+    edit_on_main(tmp_path, "SWDD-002", module=["MODULE-001"], paths=["lib/report.py"])
+    edit(tmp_path, "SWDD-002", content="Exports in the new unit.")
+    (tmp_path / "src" / "dose.py").write_text("VALUE = 2\n")
+    assert _beside(tmp_path) == []
+
+
 def _mentioned(root: Path) -> list[str]:
     return [w for w in _impact(root)["warnings"] if "its text names" in w]
 
