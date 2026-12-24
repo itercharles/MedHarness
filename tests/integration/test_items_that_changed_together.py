@@ -186,3 +186,17 @@ def test_a_soup_item_is_neither_named_nor_a_source(repo: Path, monkeypatch) -> N
     _, answer = _verify(repo, monkeypatch)
     assert [h.split(":")[0] for h in _hints(answer)] == ["SWDD-001"]
     assert "with src/app.py" in _hints(answer)[0]
+
+
+@pytest.mark.dhf_links("SRS-090")
+@pytest.mark.dhf_testing("T8")
+@pytest.mark.parametrize("items, files", [(["SRS-001"], []), ([], ["src/app.py"])], ids=["a link", "a module's paths"])
+def test_an_item_a_finding_asks_about_is_not_named_again(repo: Path, monkeypatch, items, files) -> None:
+    open_store(repo / "DHF").update_item("MODULE-001", {"paths": ["src/"]})
+    for subject in ("CR-010: export", "CR-011: export again"):
+        _change(repo, subject, ["SRS-001", "SWDD-001", "CRS-001"], ["src/app.py"])
+    _branch(repo, items, files)
+    result, answer = _verify(repo, monkeypatch)
+    assert result.exit_code == 1
+    assert any("SWDD-001 is neither changed" in e or e.startswith("SWDD-001: depends on") for e in answer["errors"])
+    assert [h.split(":")[0] for h in _hints(answer)] == ["CRS-001"]
