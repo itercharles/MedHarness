@@ -66,7 +66,7 @@ def test_a_changed_file_of_its_module_reaches_the_sys(tmp_path: Path) -> None:
     code, answer, _ = invoke(tmp_path, "verify", "impact", "--cr", "CR-001", "--since-ref", "main")
 
     assert code == 1
-    assert ("src/dose.py: changed in MODULE-001, whose design reaches SYS-001, but SYS-001 is neither "
+    assert ("src/dose.py: changed, and the design of MODULE-001 reaches SYS-001, but SYS-001 is neither "
             "changed nor listed in CR-001's reviewed_items.") in answer["errors"]
 
 

@@ -29,6 +29,6 @@ properties:
 - name: paths
   format: list
   label: Code Paths
-  # The files of its module this design describes, written as a MODULE's `paths`. A changed
-  # file reaches the designs that name it and those that list none; one no design names
-  # reaches every design of the module.
+  # The files this design describes, written as a MODULE's `paths`; one may belong to another
+  # module. A changed file reaches the designs that name it and those of its own module that
+  # list none; one no design of its module names reaches every design there.

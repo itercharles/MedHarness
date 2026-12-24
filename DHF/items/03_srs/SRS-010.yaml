@@ -3,7 +3,7 @@ title: verify impact refuses a changed code file that reaches an unsettled item 
   MODULE paths
 risk: high
 content: |-
-  `verify impact` shall fail a change request when a file the branch changed outside the DHF is owned by a MODULE, through the module's `paths`, and an item that module's design reaches is neither changed nor listed in `reviewed_items`, so that changing the code of a module obliges a look at its design and requirements. A design item may name in `paths` the files it describes: a file then reaches the design items that name it and those that name none, and a file none names reaches them all.
+  `verify impact` shall fail a change request when a file the branch changed outside the DHF is owned by a MODULE, through the module's `paths`, and an item that module's design reaches is neither changed nor listed in `reviewed_items`, so that changing the code of a module obliges a look at its design and requirements. A design item may name in `paths` the files it describes: a file then reaches the design items that name it and those that name none, and a file none names reaches them all. A design item of another module that names the file is reached too, without narrowing what the file reaches in its own module.
 verification_criteria: The exit code is 1, `passed` is false and `errors` holds one finding per unsettled item, naming the files that reach it, the module and the item. A `paths` entry ending in `/` owns a directory; any other entry is a file or glob.
 testing: |-
   T1: A changed file reaches the design item and the requirement of its module: fails, naming both.
@@ -14,5 +14,6 @@ testing: |-
   T5: A file one design item names reaches that item, the design items that name no file, and what they implement, each asked about once.
 
   T6: A file no design item names reaches every design item of its module.
+  T7: A file a design item of another module names reaches that item and what it implements as well; in its own module it reaches what it did.
 verification_method:
 - Test

@@ -59,7 +59,7 @@ def register(main):
 
         Never blocking, even under --strict: `[blind]` warnings, the parts of this project
         `verify impact` cannot see — code no MODULE's `paths` owns, a module no design item
-        links to, a design item's `paths` that lie outside its module or do not exist, items linked to nothing, a type outside every chain, `impact_depth: 0` — and
+        links to, a design item's `paths` that no module owns or that do not exist, items linked to nothing, a type outside every chain, `impact_depth: 0` — and
         `[follow-up]` warnings, a completed CR's `follow_up` dimension that no CR lists under
         `follows_up`.
         """

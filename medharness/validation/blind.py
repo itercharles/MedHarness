@@ -91,7 +91,7 @@ def design_path_that_names_nothing(root: Path) -> None:
     check(_blind(root)[2] == [], f"a right path is reported: {_blind(root)[2]}")
     edit(root, "SWDD-001", paths=["src/dose.py", "lib/dose.py", "src/moved.py"])
     _, _, lines = _blind(root)
-    _says(lines, "SWDD-001: describes lib/dose.py, which its module does not own",
+    _says(lines, "SWDD-001: describes lib/dose.py, which no module owns",
           "SWDD-001: describes src/moved.py, which does not exist")
 
 

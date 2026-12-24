@@ -1,0 +1,10 @@
+id: SRS-105
+title: verify impact names a design whose text names a changed file
+risk: low
+verification_method:
+- Test
+content: When a file the branch changed is named in the title or content of a design item that is neither changed, nor listed in `reviewed_items`, nor asked about by another finding, `verify impact` shall warn, naming the design item and the file, since a design may describe code of a module it does not belong to. The warning shall not fail the check.
+verification_criteria: A file is named by its file name, by a path that ends in it, or by its stem when that is no ordinary word (it holds an inner capital, underscore or hyphen); a path to another file of the same name does not count, nor does a file `unowned_paths` exempts.
+testing: |-
+  T1: A design whose text names the changed file, by stem, name or path, is named in a warning that does not block.
+  T2: A design that is settled or already asked about, or that holds only the ordinary word or another path, is not.

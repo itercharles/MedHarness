@@ -14,6 +14,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ### Added
 - `verify impact` warns when a changed SWDD that lists `paths` names none of the files changed in its module: a file two designs share may be listed in only one (SRS-104, #672).
 
+- An SWDD may list in `paths` a file of another module that it describes: a change to the file then reaches that SWDD and what it implements. `verify dhf` warns only about an entry no module owns, or that does not exist (SRS-010, SRS-076, #677).
+- `verify impact` warns when an SWDD's text names a changed file and the SWDD is neither changed nor reviewed (SRS-105, #677).
+
 ### Changed
 - A signature made with an ordinary key, not only one marked `no_touch_required`, is reported as made without proven presence. The approval sheet used to say "touch required" of such a key. It stays valid (SRS-064, #675).
 - Specifications print the title of each linked item, and the files a design describes. They no longer say `Status: Draft`, which they said of a signed release too (SRS-100, #670).

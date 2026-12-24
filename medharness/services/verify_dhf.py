@@ -256,19 +256,17 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
 
 
 def _misplaced_design_paths(modules: dict[str, dict], dhf_path: Path, update: str) -> list[dict]:
-    """`paths` of a design item that lie outside its module or name nothing on disk: a change there would pass it by."""
+    """`paths` of a design item that no module owns or that name nothing on disk: a change there would pass it by."""
     from medharness.services.impact import owns
 
     root = dhf_path.resolve().parent
-    of_design: dict[str, tuple[list[str], list[str]]] = {}
-    for module in modules.values():
-        for design, described in module["designs"].items():
-            of_design.setdefault(design, (described["paths"], []))[1].extend(module["paths"])
+    owned = [entry for module in modules.values() for entry in module["paths"]]
+    of_design = {design: described["paths"] for module in modules.values() for design, described in module["designs"].items()}
     found = []
-    for design, (entries, owned) in sorted(of_design.items()):
+    for design, entries in sorted(of_design.items()):
         outside = [e for e in entries if not any(owns(o, e) for o in owned)]
         gone = [e for e in entries if e not in outside and not any(c in e for c in "*?[") and not (root / e).exists()]
-        for wrong, why in ((outside, "which its module does not own"), (gone, "which does not exist")):
+        for wrong, why in ((outside, "which no module owns"), (gone, "which does not exist")):
             if wrong:
                 found.append({"field": f"paths.{design}",
                               "issue": f"{design}: describes {_list(wrong, 5)}, {why}, so a change to the code it is "
