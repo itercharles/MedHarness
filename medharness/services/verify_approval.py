@@ -62,6 +62,11 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
                 for a in standing.approvals if a.unproven]
 
     errors += _append_only(repo_root, dhf_path, since_ref)
+    warnings += [
+        f"release {version}: it was issued before this branch, which changes its manifest. The manifest is what was signed: "
+        f"restore it with `git checkout {since_ref} -- {os.path.relpath(manifest_path(dhf_path, version).resolve(), repo_root.resolve())}`."
+        for rel in _releases(standing) if _was_released(repo_root, since_ref, rel)
+        and _manifest_changed(repo_root, dhf_path, since_ref, version := str(rel.get("version")))]
 
     list_errors, list_warnings = _approvers_list(repo_root, dhf_path, since_ref, rel_list)
     errors += list_errors
@@ -75,7 +80,8 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
         summary = "no valid approval in the log" if errors else "no approval recorded yet, and none is needed"
     if release is not None:
         release_errors, stale, signed, needed = _release(standing, dhf_path, release, issued=any(
-            str(rel.get("version")) == release and _was_released(repo_root, since_ref, rel) for rel in _releases(standing)))
+            str(rel.get("version")) == release and _was_released(repo_root, since_ref, rel) for rel in _releases(standing))
+            and not _manifest_changed(repo_root, dhf_path, since_ref, release))
         errors += release_errors + stale
         summary = (f"release {release}: {len(stale)} item(s) edited since the manifest was written, so no signature "
                    f"covers what ships" if stale else f"release {release}: {signed} of {needed} signature(s) in place")
@@ -139,6 +145,13 @@ def _was_released(repo_root: Path, since_ref: str, item: dict) -> bool:
         return bool(before) and (yaml.safe_load(before) or {}).get("status") == RELEASED
     except yaml.YAMLError:
         return False
+
+
+def _manifest_changed(repo_root: Path, dhf_path: Path, since_ref: str, version: str) -> bool:
+    """Whether the branch changed the manifest of a release, which holds the roles an issued one is judged by."""
+    path = manifest_path(dhf_path, version)
+    before = git.file_at_branch_point(repo_root, since_ref, os.path.relpath(path.resolve(), repo_root.resolve()))
+    return before is not None and (not path.is_file() or path.read_text(encoding="utf-8") != before)
 
 
 def covering(approvals: list[Approval], version: str, doc_id: str, hash_: str, roles: list[str]) -> list[Approval]:

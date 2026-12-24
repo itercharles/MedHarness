@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import textwrap
@@ -227,6 +228,13 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
                               "fix": f"link the SWDD items that design it: {update} SWDD-NNN "
                                      f"--data '{{\"{link}\": [\"{module}\"]}}'"})
         found += _misplaced_design_paths(modules, dhf_path, update)
+        in_a_module = {design for module in modules.values() for design in module["designs"]}
+        design_types = {dt.code for dt in config.doc_types if dt.role == "design_detail"}
+        for item in items:
+            if modules and item.get("paths") and item.get("type") in design_types and item["id"] not in in_a_module:
+                found.append({"field": f"paths.{item['id']}",
+                              "issue": f"{item['id']}: lists `paths` but links to no module, so a change to those files does not reach it.",
+                              "fix": f"link it to its module: {update} {item['id']} --data '{{\"{link}\": [\"<{module_type}>\"]}}'"})
 
     exempt = {dt.code for dt in config.doc_types if dt.role in BOOKKEEPING_ROLES}
     chain_types = {code for matrix in coverage_matrices(config) for code in matrix.path} - exempt
@@ -255,6 +263,19 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
     return found
 
 
+def _names_a_file(root: Path, entry: str) -> bool:
+    """Whether a `paths` entry matches something on disk, read as `verify impact` reads it, letter case included."""
+    from medharness.services.impact import owns
+
+    if entry.endswith("/"):
+        return (root / entry).is_dir()
+    literal = entry[:min((entry.find(c) for c in "*?[" if c in entry), default=len(entry))]
+    folder = root / literal.rpartition("/")[0]
+    within = (Path(top) / name for top, dirs, names in os.walk(folder) for name in names) if literal != entry else (
+        folder.iterdir() if folder.is_dir() else ())
+    return any(path.is_file() and owns(entry, path.relative_to(root).as_posix()) for path in within)
+
+
 def _misplaced_design_paths(modules: dict[str, dict], dhf_path: Path, update: str) -> list[dict]:
     """`paths` of a design item that no module owns or that name nothing on disk: a change there would pass it by."""
     from medharness.services.impact import owns
@@ -265,8 +286,8 @@ def _misplaced_design_paths(modules: dict[str, dict], dhf_path: Path, update: st
     found = []
     for design, entries in sorted(of_design.items()):
         outside = [e for e in entries if not any(owns(o, e) for o in owned)]
-        gone = [e for e in entries if e not in outside and not any(c in e for c in "*?[") and not (root / e).exists()]
-        for wrong, why in ((outside, "which no module owns"), (gone, "which does not exist")):
+        gone = [e for e in entries if e not in outside and not _names_a_file(root, e)]
+        for wrong, why in ((outside, "which no module owns"), (gone, "which matches no file (a folder ends in `/`)")):
             if wrong:
                 found.append({"field": f"paths.{design}",
                               "issue": f"{design}: describes {_list(wrong, 5)}, {why}, so a change to the code it is "

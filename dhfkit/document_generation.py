@@ -15,7 +15,8 @@ _TEMPLATE_TAG = re.compile(r"</?(?:div|span|br)\b[^<>]*>|<https?://[^<>\s]+>")
 
 
 #: Formats of the fields a person fills with a value; a specification prints each, by its label if by nothing better.
-_VALUES = {"short_text", "long_text", "select", "multiselect", "checkbox"}
+_VALUES = {"short_text", "long_text", "markdown", "url", "select", "multiselect", "checkbox", "number", "date", "datetime",
+           "item_reference", "list"}
 
 
 def escape_stray_html(markdown_content: str) -> str:

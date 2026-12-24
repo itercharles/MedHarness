@@ -1,0 +1,10 @@
+id: SRS-106
+title: verify impact names what the branch itself took out of reach
+risk: medium
+verification_method:
+- Test
+content: When a changed file reached an item before the branch changed the `paths` or links of a module or design item, and no changed file reaches it now, `verify impact` shall warn, naming the item and the file, unless the CR changes or reviews the item, so that a branch cannot narrow the check of its own code unnoticed. The warning shall not fail the check.
+verification_criteria: The warning is given when a design item's `paths` were narrowed, when it moved to another module and when it was deleted; there is none when nothing left the reach, when the item is settled, or when no code changed.
+testing: |-
+  T1: An item that left the reach because a design was narrowed, moved or deleted is named with the file.
+  T2: None is given when nothing left the reach, the item is reviewed, or no code changed.

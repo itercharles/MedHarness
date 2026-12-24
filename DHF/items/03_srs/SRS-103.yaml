@@ -4,10 +4,11 @@ risk: high
 verification_method:
 - Test
 content: |-
-  `build release --write` shall record in the manifest the roles whose signature each document and the release need, and `verify approval --release` shall judge a release issued before the branch by those, so that a later change of the configuration or its defaults does not reopen a release that was complete. Until a release is issued, the recorded roles shall also be the configured ones, so that editing the manifest cannot excuse a role.
+  `build release --write` shall record in the manifest the roles whose signature each document and the release need, and `verify approval --release` shall judge a release issued before the branch by those, so that a later change of the configuration or its defaults does not reopen a release that was complete. Until a release is issued, the recorded roles shall also be the configured ones, so that editing the manifest cannot excuse a role. The same holds for an issued release whose manifest the branch changed, and `verify approval` shall warn of such a change.
 verification_criteria: A complete, issued release passes after `approval_roles` changes. A release not yet issued fails, naming the document and both sets of roles, when they differ. For an issued release whose manifest records no roles, a missing signature is reported as today's rule, and the message says not to sign again.
 testing: |-
   T1: An issued release passes after a document's role changed in the configuration.
   T2: The same change before the release is issued fails it.
   T3: A role removed from the manifest fails the release, also when its REL is released by hand.
   T4: An issued release whose manifest records no roles is not told to be signed again.
+  T5: A role removed on a branch from the manifest of an issued release fails the release.

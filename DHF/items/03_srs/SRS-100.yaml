@@ -7,7 +7,7 @@ content: The specifications `build release` writes shall print every value recor
 verification_criteria: A value set in each text field of each type is in that type's specification; no specification describes MedHarness or claims compliance; a blank field leaves no label behind, and a blank part of a risk's evaluation reads `Not recorded`.
 testing: |-
   T1: No specification describes MedHarness or claims compliance.
-  T2: A value in every text field of every type, and in a field the project added, is in the specification.
+  T2: A value in every text field of every type, and in a field of any format the project added, is in the specification.
   T3: Blank fields leave no empty label or table, and an empty SOUP register says so.
   T4: A linked item is printed with its title, and a design item with the files it describes.
   T5: No specification states an approval status.

@@ -92,7 +92,14 @@ def design_path_that_names_nothing(root: Path) -> None:
     edit(root, "SWDD-001", paths=["src/dose.py", "lib/dose.py", "src/moved.py"])
     _, _, lines = _blind(root)
     _says(lines, "SWDD-001: describes lib/dose.py, which no module owns",
-          "SWDD-001: describes src/moved.py, which does not exist")
+          "SWDD-001: describes src/moved.py, which matches no file")
+
+
+def design_with_paths_and_no_module(root: Path) -> None:
+    edit(root, "MODULE-001", paths=["src/"])
+    edit(root, "SWDD-001", paths=["src/dose.py"], module=[])
+    _, _, lines = _blind(root)
+    _says(lines, "SWDD-001: lists `paths` but links to no module")
 
 
 CASES = [
@@ -104,4 +111,5 @@ CASES = [
     Case("blind_spots_never_block", "SRS-076", ("T6",), verified_starter, never_blocks_under_strict, tools=()),
     Case("mapped_project_has_none", "SRS-076", ("T7",), verified_starter, mapped_project_has_none, tools=()),
     Case("design_path_that_names_nothing", "SRS-076", ("T8",), verified_starter, design_path_that_names_nothing, tools=()),
+    Case("design_with_paths_and_no_module", "SRS-076", ("T9",), verified_starter, design_with_paths_and_no_module, tools=()),
 ]

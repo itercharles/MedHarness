@@ -341,7 +341,7 @@ def _unreviewed_impact(dhf_path: Path, cr_id: str, changed_items: dict[str, list
 def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
                      code_changed: list[str]) -> list[dict]:
     """Changed code that belongs to no module, or whose module's items are neither changed nor reviewed."""
-    from medharness.services.impact import code_dependents
+    from medharness.services.impact import code_dependents, owners_beside
 
     store = open_store(dhf_path)
     cr_item = store.get_item(cr_id)
@@ -352,10 +352,13 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
         "deleted": changed_items.get("deleted", []),
     }).items():
         if "" in modules:
+            beside = owners_beside(dhf_path.resolve().parent, store.list_items(), store.config, path)
             findings.append({
                 "field": f"code.{path}",
                 "issue": f"{path}: changed, but it belongs to no module: no MODULE's `paths` matches it.",
-                "fix": f"Add {path} to the `paths` of the MODULE whose design describes it, creating one if there is none. "
+                "fix": f"{', '.join(beside)} owns other files in its folder: if it belongs there too, add {path} to that "
+                       f"module's `paths`, or give it a name they match. Otherwise exempt it in `unowned_paths`." if beside else
+                       f"Add {path} to the `paths` of the MODULE whose design describes it, creating one if there is none. "
                        "If no design describes it (a test, a tool), exempt it in `unowned_paths`.",
             })
         for module, unsettled in modules.items():
@@ -438,6 +441,51 @@ def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: d
                            f"the file, list the file in its `paths`, and a change will reach it from then on.",
             })
     return warnings
+
+
+def check_reach_the_branch_removed(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
+                                   changed_items: dict[str, list[str]], code_changed: list[str]) -> list[dict]:
+    """Warnings for an item a changed file reached before the branch changed `paths` or links, and reaches no more.
+
+    The findings read the DHF as the branch leaves it, so a branch could otherwise narrow the check of its own code.
+    """
+    import yaml
+
+    from medharness.services import git
+    from medharness.services.impact import file_reach, module_reach
+
+    store = open_store(dhf_path)
+    items, config = store.list_items(), store.config
+    if config.impact_depth < 1 or not code_changed:
+        return []
+    before = {it["id"]: it for it in items if it["id"] not in changed_items.get("created", [])}
+    try:
+        moved = git.collect_path_changes(repo_root, since_ref, f"{dhf_path.resolve().name}/items/")
+        for path in moved["updated"] + moved["deleted"]:
+            data = yaml.safe_load(git.file_at_branch_point(repo_root, since_ref, path) or "")
+            if isinstance(data, dict):
+                before[Path(path).stem] = {**data, "id": Path(path).stem}
+    except (git.DiffUnavailable, yaml.YAMLError) as exc:
+        return [{"code": "reach_not_compared", "field": "impact.before",
+                 "message": f"impact: what the changed code reached before this branch could not be read: {exc}."}]
+
+    def reach(modules: dict[str, dict]) -> dict[str, list[str]]:
+        reached: dict[str, list[str]] = {}
+        for path in sorted(set(code_changed)):
+            for uid in {uid for items_ in file_reach(modules, path).values() for uid in items_}:
+                reached.setdefault(uid, []).append(path)
+        return reached
+
+    settled = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])} | {cr_id}
+    settled |= set((store.get_item(cr_id) or {}).get("reviewed_items") or [])
+    now = reach(module_reach(items, config))
+    return [{
+        "code": "reach_removed",
+        "field": f"impact.{uid}",
+        "message": f"{uid}: reached by {paths[0]}{_with_others(paths[1:])} before this branch changed `paths` or links, and by "
+                   f"none of the changed files now. If the change to the code concerns it, change it or list it in {cr_id}'s "
+                   f"`reviewed_items`.",
+    } for uid, paths in sorted(reach(module_reach(list(before.values()), config)).items()) if uid not in now and uid not in settled]
 
 
 def _with_others(paths: list[str], limit: int = 4) -> str:
