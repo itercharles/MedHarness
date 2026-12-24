@@ -356,7 +356,7 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
             findings.append({
                 "field": f"code.{path}",
                 "issue": f"{path}: changed, but it belongs to no module: no MODULE's `paths` matches it.",
-                "fix": f"{', '.join(beside)} owns other files in its folder: if it belongs there too, add {path} to that "
+                "fix": f"{', '.join(beside)} {'owns' if len(beside) == 1 else 'own'} other files in its folder: if it belongs there too, add {path} to that "
                        f"module's `paths`, or give it a name they match. Otherwise exempt it in `unowned_paths`." if beside else
                        f"Add {path} to the `paths` of the MODULE whose design describes it, creating one if there is none. "
                        "If no design describes it (a test, a tool), exempt it in `unowned_paths`.",

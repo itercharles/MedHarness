@@ -14,6 +14,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ### Added
 - An `unchanged` entry of a CR's `impact_analysis` for a design item the branch did not change may name in `covers` the requirements that design implements and its reason also holds for. Each stays in `reviewed_items` (SRS-107, #684).
 
+### Fixed
+- `verify dhf` says of a design path that matches no file that it matches none, also when no module owns the place it points at (#694).
+
 ## [0.110.0] — 2026-12-24
 
 A check says when a branch takes something out of its reach: a role struck from an issued release's manifest, a design narrowed, moved or deleted, a design path that matches no file. Specifications print a project's own fields of every format.
