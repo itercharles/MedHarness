@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.113.0] — 2026-12-24
+
+The warnings about what changed together in past change requests are gone, and an uncommitted merge of the base no longer counts as the branch's own change.
+
 ### Removed
 - `verify impact` and `build plan` no longer warn about items that changed together in past CRs. In five CRs of the project it was tried in, no such warning led to a change (SRS-090, #706).
 
