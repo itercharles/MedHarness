@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.110.0] — 2026-12-24
+
+A check says when a branch takes something out of its reach: a role struck from an issued release's manifest, a design narrowed, moved or deleted, a design path that matches no file. Specifications print a project's own fields of every format.
+
 ### Fixed
 - `verify impact` no longer offers to exempt an unowned file that sits beside files a module owns: it names that module (SRS-095, #688).
 - `verify approval --release` judges an issued release by the roles in its manifest only when the branch did not change that manifest, and `verify approval` warns of such a change. A role struck from the manifest of an issued release used to go unnoticed (SRS-103, #690).
