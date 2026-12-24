@@ -11,6 +11,13 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- `verify impact` no longer offers to exempt an unowned file that sits beside files a module owns: it names that module (SRS-095, #688).
+- `verify approval --release` judges an issued release by the roles in its manifest only when the branch did not change that manifest, and `verify approval` warns of such a change. A role struck from the manifest of an issued release used to go unnoticed (SRS-103, #690).
+- `verify impact` warns about an item the changed code reached before the branch narrowed a design's `paths`, moved the design or deleted it (SRS-106, #690).
+- `verify dhf` warns about a design path that matches no file when it is a folder without its `/`, a pattern, or wrong only in letter case, and about a design that lists `paths` and links to no module (SRS-076, #690).
+- Specifications print a project's own fields of format `number`, `date`, `datetime`, `markdown`, `url`, `item_reference` and `list`, which they left out, and a number that is 0 (SRS-100, #690).
+
 ## [0.109.1] — 2026-12-24
 
 A design that lists only files of another module is still asked about when its own module changes.

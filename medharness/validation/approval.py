@@ -590,6 +590,16 @@ def role_struck_from_the_manifest(root: Path) -> None:
     _fails(project.verify(), "its manifest has SRS signed by no one")
 
 
+def role_struck_from_an_issued_manifest(root: Path) -> None:
+    project = project_in(root)
+    path = project.dhf / "releases" / "1.0.0" / "manifest.yaml"
+    manifest = project.manifest()
+    manifest["documents"]["SRS"]["roles"] = []
+    path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+    _sign(project, "Quinn")
+    _fails(project.verify("--release", "1.0.0"), "its manifest has SRS signed by no one")
+
+
 def older_release_is_not_to_be_signed_again(root: Path) -> None:
     project = project_in(root)
     _passes(project.verify("--release", "1.0.0"))
@@ -657,6 +667,7 @@ CASES = [
     Case("issued_release_keeps_its_rule", "SRS-103", ("T1",), signed_and_issued, issued_release_keeps_its_rule, TOOLS),
     Case("role_changed_before_the_release_is_issued", "SRS-103", ("T2",), released, role_changed_before_the_release_is_issued, TOOLS),
     Case("role_struck_from_the_manifest", "SRS-103", ("T3",), released, role_struck_from_the_manifest, TOOLS),
+    Case("role_struck_from_an_issued_manifest", "SRS-103", ("T5",), signed_and_issued, role_struck_from_an_issued_manifest, TOOLS),
     Case("older_release_is_not_to_be_signed_again", "SRS-103", ("T4",), issued_with_no_roles_recorded,
          older_release_is_not_to_be_signed_again, TOOLS),
     Case("plan_edited_after_the_manifest_fails", "SRS-081", ("T2",), with_a_plan, plan_edited_after_the_manifest_fails, TOOLS),

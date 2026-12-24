@@ -116,3 +116,15 @@ def test_a_malformed_analysis_is_not_rewritten(project: Path) -> None:
     _, answer, stderr = _check(project)
     assert any("`impact_analysis.assumptions` must be a list" in e for e in answer["errors"])
     assert '"affected_items": ["SRS-001"]' in _command(stderr) and '"impact_analysis"' not in _command(stderr)
+
+
+@pytest.mark.dhf_links("SRS-095")
+@pytest.mark.dhf_testing("T5")
+def test_a_file_beside_a_modules_files_is_sent_to_that_module_not_exempted(project: Path) -> None:
+    edit(project, "MODULE-001", paths=["src/a.py"])
+    (project / "src" / "new.py").write_text("n = 1\n", encoding="utf-8")
+    _, answer, stderr = _check(project)
+    assert any(e.startswith("src/new.py: changed, but it belongs to no module") for e in answer["errors"]), "it still fails"
+    assert "MODULE-001 owns other files in its folder" in stderr
+    exemption = re.search(r"^unowned_paths: .*$", stderr, re.M).group(0)
+    assert "tools/make_a.py" in exemption and "src/new.py" not in exemption

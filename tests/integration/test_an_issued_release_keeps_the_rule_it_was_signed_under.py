@@ -31,3 +31,17 @@ def test_a_manifest_whose_roles_are_not_a_list_is_refused(tmp_path: Path) -> Non
     path = project.dhf / "releases" / "1.0.0" / "manifest.yaml"
     path.write_text(yaml.safe_dump({**project.manifest(), "release_roles": "quality-lead"}))
     assert any("is not a release manifest" in e for e in project.verify("--release", "1.0.0")["errors"])
+
+
+@pytest.mark.dhf_links("SRS-103")
+@pytest.mark.dhf_testing("T5")
+def test_a_branch_that_changes_an_issued_manifest_is_told_so(tmp_path: Path) -> None:
+    signed_and_issued(tmp_path)
+    project = project_in(tmp_path)
+    said = "issued before this branch, which changes its manifest"
+    assert not any(said in w for w in project.verify()["warnings"])
+    path = project.dhf / "releases" / "1.0.0" / "manifest.yaml"
+    path.write_text(yaml.safe_dump({**project.manifest(), "release_roles": []}))
+    assert any(said in w for w in project.verify()["warnings"])
+    path.unlink()
+    assert any(said in w for w in project.verify()["warnings"])

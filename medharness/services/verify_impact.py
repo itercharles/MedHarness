@@ -16,6 +16,7 @@ from dhfkit.store import open_store
 from medharness.services import design_validation, git
 from medharness.services.impact import owns, module_reach
 from medharness.services.envelope import envelope_from
+from medharness.services.impact import owners_beside
 from medharness.services.impact_update import as_command, proposed_update, unowned_files
 
 
@@ -166,6 +167,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         *design_validation.check_code_ahead(dhf_path, cr_id, changed, code_changed),
         *design_validation.check_designs_beside_the_change(dhf_path, changed, code_changed),
         *design_validation.check_designs_that_mention_code(dhf_path, cr_id, changed, code_changed),
+        *design_validation.check_reach_the_branch_removed(repo_root, dhf_path, cr_id, since_ref, changed, code_changed),
         *design_validation.check_history(repo_root, dhf_path, cr_id, since_ref, changed, code_changed),
         *design_validation.check_large_edits(repo_root, since_ref, dhf_path),
         *design_validation.check_test_points_follow_requirements(repo_root, dhf_path, since_ref),
@@ -190,7 +192,9 @@ def _to_record(store, dhf_path: Path, cr_item: dict, changed: dict[str, list[str
     if update := proposed_update(store, cr_item, changed, code_changed):
         parts.append("To record all of it at once: first edit the items that do have to change and run this again. "
                      "Then replace every TODO, and run\n" + as_command(dhf_path, cr_item["id"], update))
-    if files := unowned_files(store, cr_item, changed, code_changed):
+    root, items = dhf_path.resolve().parent, store.list_items()
+    if files := [path for path in unowned_files(store, cr_item, changed, code_changed)
+                 if not owners_beside(root, items, store.config, path)]:
         paths = json.dumps([*store.config.unowned_paths, *files])
         parts.append(f"If a changed file is not described by any design, such as a build script, exempt it in {dhf_path}/config/global.yaml. "
                      f"Leave product code out: it needs a MODULE. This replaces the default list; a directory ends in \"/\":\nunowned_paths: {paths}")

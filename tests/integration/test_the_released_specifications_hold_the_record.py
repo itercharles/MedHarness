@@ -114,3 +114,23 @@ def test_what_is_not_recorded_is_not_printed_as_an_empty_value(tmp_path: Path) -
     assert "Safety Class" not in specifications["MODULE"] and "Rationale" not in specifications["CRS"]
     assert "The register holds no component." in specifications["SOUP"]
     assert "Not recorded" in specifications["RISK"]
+
+
+@pytest.mark.dhf_links("SRS-100")
+@pytest.mark.dhf_testing("T2")
+def test_a_project_field_of_every_format_is_printed(tmp_path: Path) -> None:
+    releasable(tmp_path)
+    config = tmp_path / "DHF" / "config" / "doc_types"
+    config.mkdir(exist_ok=True)
+    values = {"number": 0, "date": "2026-12-24", "datetime": "2026-12-24T08:00", "markdown": "a *note*",
+              "url": "https://example.org/spec", "list": ["first entry", "second entry"], "item_reference": "UC-001"}
+    for code in ("srs", "sysarch", "module", "risk", "rcm", "soup", "cr"):
+        data = yaml.safe_load((Path(__file__).parents[2] / f"dhfkit/templates/config/doc_types/{code}.yaml").read_text(encoding="utf-8"))
+        data["properties"] += [{"name": f"own_{kind}", "format": kind, "label": f"Own {kind}"} for kind in values]
+        (config / f"{code}.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+        edit(tmp_path, f"{code.upper()}-001", **{f"own_{kind}": value for kind, value in values.items()})
+    specifications = _specifications(tmp_path)
+    for code in ("SRS", "SYSARCH", "MODULE", "RISK", "RCM", "SOUP", "CR"):
+        text = re.sub(r"\s+", " ", specifications[code])
+        assert [k for k in values if f"Own {k}" not in text] == [], code
+        assert "Own number : 0" in text and "first entry, second entry" in text and "2026-12-24" in text, code

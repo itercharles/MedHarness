@@ -3,7 +3,7 @@ title: verify impact reports every finding at once, with one update that answers
 risk: medium
 verification_method:
 - Test
-content: When `verify impact` fails a change request, it shall report every item the change reaches that the CR leaves out, whether or not the CR has an `impact_analysis`, and shall print one command that names them all on the CR, keeps what the CR records, and marks every verdict and reason still to be given as `TODO`, which the check itself refuses.
+content: When `verify impact` fails a change request, it shall report every item the change reaches that the CR leaves out, whether or not the CR has an `impact_analysis`, and shall print one command that names them all on the CR, keeps what the CR records, and marks every verdict and reason still to be given as `TODO`, which the check itself refuses. It shall offer to exempt a file no module owns only when no module owns another file of its folder; otherwise it shall name that module.
 verification_criteria: The printed command, run in a shell with each `TODO` replaced, leaves no finding on the CR; run as printed, the check still exits 1.
 testing: |-
   T1: A CR that records nothing is told of the unlisted item, the dependent, the parent, the risk control, its risk and the missing analysis in one run.
@@ -13,3 +13,4 @@ testing: |-
   T3: The printed command run as it is does not pass, nor with only its verdicts given.
 
   T4: What the CR already records is kept.
+  T5: An unowned file beside files a module owns is sent to that module and left out of the exemption offered.

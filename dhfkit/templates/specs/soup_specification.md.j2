@@ -85,7 +85,7 @@ does not block the build. One that is not listed does.
 {{ item.verification_method | listed }}
 {% endif %}
 
-{% set shown = ['id', 'title', 'content', 'status', 'name', 'version', 'ecosystem', 'manufacturer', 'license', 'homepage', 'safety_class', 'source', 'purpose', 'verification_method'] %}
+{% set shown = ['id', 'title', 'content', 'status', 'name', 'version', 'ecosystem', 'manufacturer', 'license', 'homepage', 'safety_class', 'source', 'purpose', 'verification_method', 'accepted_vulns'] %}
 {% include "other_fields.md.j2" %}
 
 ---

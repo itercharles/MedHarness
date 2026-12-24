@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 from fnmatch import fnmatchcase
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from medharness.services.traceability import _ids, coverage_matrices, link_targets
@@ -95,6 +95,19 @@ def unreviewed_dependents(store, cr_item: dict | None, dhf_item_changes: dict[st
 
 def owns(entry: str, path: str) -> bool:
     return path.startswith(entry) if entry.endswith("/") else path == entry or fnmatchcase(path, entry)
+
+
+def owners_beside(root: Path, items: list[dict], config: Any, path: str) -> list[str]:
+    """The modules that own another file in the folder of *path*: one of them most likely owns it too.
+
+    Files at the top of the project are no hint: a manifest there sits beside anything.
+    """
+    folder = (root / path).parent
+    if folder == root or not folder.is_dir():
+        return []
+    beside = [p.relative_to(root).as_posix() for p in folder.iterdir() if p.is_file() and p != root / path]
+    return [name for name, module in module_reach(items, config).items()
+            if any(owns(entry, other) for entry in module["paths"] for other in beside)]
 
 
 def overlaps(entry: str, other: str) -> bool:
