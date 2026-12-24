@@ -21,11 +21,13 @@ def _branch_point(repo_root: Path, since_ref: str) -> str:
     """Where the branch left ``since_ref``, so work that landed on it since is not the branch's.
 
     Raises DiffUnavailable when git is missing or there is no common ancestor — an
-    unfetched ref, or a shallow clone too short to reach the fork.
+    unfetched ref, or a shallow clone too short to reach the fork. During an uncommitted
+    merge it is the base the merge commit will have: HEAD alone does not hold what came in yet.
     """
+    tips = ["HEAD", *(["MERGE_HEAD"] if commit_of(repo_root, "MERGE_HEAD") else [])]
     try:
         result = subprocess.run(
-            ["git", "merge-base", since_ref, "HEAD"],
+            ["git", "merge-base", since_ref, *tips],
             capture_output=True, text=True, cwd=str(repo_root), check=False,
         )
     except FileNotFoundError as exc:
