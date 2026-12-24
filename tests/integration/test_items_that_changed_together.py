@@ -135,6 +135,21 @@ def test_a_commit_with_no_cr_and_a_sweep_are_ignored(repo: Path, monkeypatch) ->
 
 
 @pytest.mark.dhf_links("SRS-090")
+@pytest.mark.dhf_testing("T4")
+@pytest.mark.parametrize("wide, named", [(30, True), (31, False)])
+def test_a_cr_that_changed_many_items_is_ignored(repo: Path, monkeypatch, wide: int, named: bool) -> None:
+    first = next((repo / "DHF" / "items").rglob("SRS-001.yaml"))
+    text = first.read_text()
+    for turn in ("CR-010: reword every item", "CR-011: reword every item again"):
+        for n in range(101, 101 + wide - 2):
+            first.with_name(f"SRS-{n}.yaml").write_text(text.replace("SRS-001", f"SRS-{n}") + f"# {turn}\n")
+        _change(repo, turn, ["SRS-001", "SYS-001"])
+    _branch(repo, ["SRS-001"])
+    _, answer = _verify(repo, monkeypatch)
+    assert any(h.startswith("SYS-001: ") for h in _hints(answer)) is named
+
+
+@pytest.mark.dhf_links("SRS-090")
 @pytest.mark.dhf_testing("T5")
 def test_a_shallow_clone_says_history_was_not_read(repo: Path, tmp_path: Path, monkeypatch) -> None:
     for n in range(10, 14):
