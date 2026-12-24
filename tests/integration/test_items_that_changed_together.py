@@ -25,7 +25,7 @@ def _git(repo: Path, *args: str) -> str:
 def _change(repo: Path, subject: str, items=(), files=()) -> None:
     store = open_store(repo / "DHF")
     for uid in items:
-        store.update_item(uid, {"content": f"{store.get_item(uid)['content']} Changed by {subject}."})
+        store.update_item(uid, {"title": f"{store.get_item(uid)['title']}, changed by {subject}"})
     for name in files:
         path = repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -200,3 +200,17 @@ def test_an_item_a_finding_asks_about_is_not_named_again(repo: Path, monkeypatch
     assert result.exit_code == 1
     assert any("SWDD-001 is neither changed" in e or e.startswith("SWDD-001: depends on") for e in answer["errors"])
     assert [h.split(":")[0] for h in _hints(answer)] == ["CRS-001"]
+
+
+@pytest.mark.dhf_links("SRS-090")
+@pytest.mark.dhf_testing("T9")
+def test_a_risk_the_cr_lists_as_affected_is_not_named(repo: Path, monkeypatch) -> None:
+    _change(repo, "CR-010: export", ["SRS-001", "RISK-001"])
+    _change(repo, "CR-011: export again", ["SRS-001", "RISK-001"])
+    _branch(repo, ["SRS-001"])
+    _, answer = _verify(repo, monkeypatch)
+    assert [h.split(":")[0] for h in _hints(answer)] == ["RISK-001"]
+    open_store(repo / "DHF").update_item("CR-001", {"affected_risk_items": ["RISK-001"]})
+    _git(repo, "commit", "-qam", "record the risk")
+    _, answer = _verify(repo, monkeypatch)
+    assert _hints(answer) == []
