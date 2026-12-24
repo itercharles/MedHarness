@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.112.0] — 2026-12-24
+
+A warning about what changed together in past change requests no longer repeats what an error of the same run asks, or names a risk the change request already lists.
+
 ### Changed
 - `verify impact` and `build plan` no longer name an item as changed together in past CRs when an error of the same run already asks to change or review it (SRS-090, #699).
 
