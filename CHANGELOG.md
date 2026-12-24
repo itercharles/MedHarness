@@ -14,6 +14,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ### Changed
 - `verify impact` and `build plan` no longer name an item as changed together in past CRs when an error of the same run already asks to change or review it (SRS-090, #699).
 
+### Fixed
+- `verify impact` no longer says of a risk listed in the CR's `affected_risk_items` that the CR neither changes nor reviews it (SRS-090, #701).
+
 ## [0.111.0] — 2026-12-24
 
 One reason on an unchanged design can cover the requirements it implements, and a past change request that changed more than 30 items no longer adds to what changed together.

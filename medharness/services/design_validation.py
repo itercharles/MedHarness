@@ -1007,7 +1007,8 @@ def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
         return []
     changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
     cr_item = by_id.get(cr_id)
-    left_out = (changed | set((cr_item or {}).get("reviewed_items") or [])
+    named = {uid for field in ("reviewed_items", "affected_risk_items") for uid in (cr_item or {}).get(field) or []}
+    left_out = (changed | named
                 | _asked_about(store, cr_item, changed_items, code_changed))
     best: dict[str, tuple[int, int, str, list[str]]] = {}
     for source in sorted(changed) + sorted(code_changed):
