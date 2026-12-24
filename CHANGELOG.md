@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.109.1] — 2026-12-24
+
+A design that lists only files of another module is still asked about when its own module changes.
+
 ### Fixed
 - An SWDD that lists in `paths` only files of another module still describes the whole of its own. In 0.109.0 it dropped out silently when a file that another SWDD of its module names changed (SRS-010, #685).
 
