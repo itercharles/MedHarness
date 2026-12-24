@@ -119,3 +119,13 @@ Replayed as above over 89 CRs, the last 25 of which came mostly after CR-090. "N
 **A CR that changed more than 30 items is left out.** It removes a third of the recent hints at the same accuracy or better. A lower limit, or three shared CRs, also loses hints that were right, in the same proportion. A change to SRS-015 alone goes from 32 hints to 1, SRS-009, which CR-113 found useful.
 
 Limits: only CR-090 is above 30, so the number separates one sweep from ordinary work in one project. "Changed" does not prove that the hint was needed.
+
+## Addendum, 2026-12-24: no hint for what a finding asks (#699)
+
+ContourLab replayed CR-113 and CR-114 on 0.111.0: 6 hints each, of which 8 of the 12 named an item that the same run already failed for.
+
+**An item that a finding asks to change or review is not hinted.** Settling the finding settles the hint too, so the hint says nothing more. What is left names items that no link and no `paths` reach, which is what history was added for.
+
+**A file that many CRs touch keeps its weight.** Replayed over 92 CRs, leaving out files changed in more than 8 past CRs removes 3 of 269 hints. The limit has to go down to 4 past CRs to remove 20, and 6 of those were changed or reviewed by the CR.
+
+Limits: in those two CRs none of the 4 hints that remain was relevant. If the next CRs are no better, the question is whether the check is worth keeping, not which threshold to turn.

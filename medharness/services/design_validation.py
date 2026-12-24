@@ -407,10 +407,19 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
     } for design, files in beside.items()]
 
 
+def _asked_about(store, cr_item: dict | None, changed_items: dict[str, list[str]], code_changed: list[str]) -> set[str]:
+    """The items `_unreviewed_impact` and `_unreviewed_code` have a finding for."""
+    from medharness.services.impact import code_dependents, unreviewed_dependents
+
+    changes = {bucket: changed_items.get(bucket, []) for bucket in ("created", "updated", "deleted")}
+    return {uid for modules in code_dependents(store, cr_item, code_changed, changes).values()
+            for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changes))
+
+
 def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
                                     code_changed: list[str]) -> list[dict]:
     """Warnings for a design item whose text names a changed file, and that nothing else here asks about."""
-    from medharness.services.impact import code_dependents, mentions, owns, unreviewed_dependents
+    from medharness.services.impact import mentions, owns
 
     try:
         store = open_store(dhf_path)
@@ -421,8 +430,7 @@ def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: d
     cr_item = next((it for it in items if it["id"] == cr_id), None)
     if cr_item is None or config.impact_depth < 1:
         return []
-    asked = {uid for modules in code_dependents(store, cr_item, code_changed, changed_items).values()
-             for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changed_items))
+    asked = _asked_about(store, cr_item, changed_items, code_changed)
     settled = ({uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
                | set(cr_item.get("reviewed_items") or []))
     files = [path for path in sorted(set(code_changed)) if not any(owns(e, path) for e in config.unowned_paths)]
@@ -972,7 +980,8 @@ def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
                   changed_items: dict[str, list[str]], code_changed: list[str]) -> list[dict]:
     """Warnings for items that changed with this CR's items or files in past CRs, and that it neither changes nor reviews.
 
-    A co-change is evidence, not a dependency: it advises and never blocks.
+    A co-change is evidence, not a dependency: it advises and never blocks. An item that a finding
+    already asks about is left out: settling the finding settles the hint.
     """
     from medharness.services import git
 
@@ -997,7 +1006,9 @@ def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
     if not past:
         return []
     changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
-    reviewed = set((by_id.get(cr_id) or {}).get("reviewed_items") or [])
+    cr_item = by_id.get(cr_id)
+    left_out = (changed | set((cr_item or {}).get("reviewed_items") or [])
+                | _asked_about(store, cr_item, changed_items, code_changed))
     best: dict[str, tuple[int, int, str, list[str]]] = {}
     for source in sorted(changed) + sorted(code_changed):
         with_source = [(cr, items) for cr, items, code in past if source in items or source in code]
@@ -1006,7 +1017,7 @@ def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
             for uid in items - {source}:
                 together.setdefault(uid, []).append(cr)
         for uid, crs in together.items():
-            if (uid in changed or uid in reviewed or uid not in by_id or len(crs) < HISTORY_MIN_CRS
+            if (uid in left_out or uid not in by_id or len(crs) < HISTORY_MIN_CRS
                     or len(crs) < HISTORY_MIN_SHARE * len(with_source)):
                 continue
             if uid not in best or (len(crs), -len(with_source)) > (best[uid][0], -best[uid][1]):
