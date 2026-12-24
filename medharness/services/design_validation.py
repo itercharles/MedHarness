@@ -962,8 +962,10 @@ def check_risk_controls_above(dhf_path: Path, cr_id: str, changed_items: dict[st
 #: changed its source; one shared CR is chance. Measured on ContourLab's history (#555).
 HISTORY_MIN_CRS = 2
 HISTORY_MIN_SHARE = 0.5
-#: A CR that changed more code files than this is a sweep (a reformat, a rename): its pairs are noise.
+#: A CR that changed more code files or items than this is a sweep (a reformat, a rename, a pass over the
+#: wording): its pairs are noise. Items measured on ContourLab's history (#696).
 HISTORY_SWEEP_FILES = 60
+HISTORY_SWEEP_ITEMS = 30
 
 
 def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
@@ -989,9 +991,9 @@ def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
     bookkeeping = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect", "release", "soup")}
     past = []
     for cr, (items, code) in git.cr_history(repo_root, since_ref, dhf_path, cr_code).items():
-        if cr == cr_id or len(code) > HISTORY_SWEEP_FILES:
-            continue
-        past.append((cr, {i for i in items if i.rsplit("-", 1)[0] not in bookkeeping}, code))
+        items = {i for i in items if i.rsplit("-", 1)[0] not in bookkeeping}
+        if cr != cr_id and len(code) <= HISTORY_SWEEP_FILES and len(items) <= HISTORY_SWEEP_ITEMS:
+            past.append((cr, items, code))
     if not past:
         return []
     changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}

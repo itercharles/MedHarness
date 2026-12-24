@@ -102,3 +102,20 @@ ContourLab-dev, 2026-12-19: 269 first-parent commits, 58 CRs, 48 of which change
 1. **The unit is the CR**, read from the first-parent history by the CR ID in each subject.
 2. **A hint needs 2 or more past CRs, at 50% or more of the source's history**; sweeps of more than 60 code files are left out; history goes back 500 commits.
 3. **Uses 1 and 2 ship together as one never-blocking `verify impact` warning**, which `build plan` also reports and the prompt asks the model to examine. Suggested `paths` waits.
+
+## Addendum, 2026-12-24: a sweep over items (#696)
+
+ContourLab's CR-113 got 33 warnings, 27 of them resting on the same few wide CRs. The sweep rule counted code files only. CR-090 changed 98 items and one file, so every pair among those items had one shared CR for free, and any second CR made it a hint. The median CR changes 2 items.
+
+Replayed as above over 89 CRs, the last 25 of which came mostly after CR-090. "Neither" is a hint the CR neither changed nor reviewed.
+
+| Rule | Last 25: hints | Changed | Neither | All 89: hints | Changed | Neither |
+|---|---|---|---|---|---|---|
+| Today | 200 | 37 (18%) | 100 | 322 | 76 (24%) | 149 |
+| Leave out CRs of more than 30 items | 132 | 27 (20%) | 61 | 254 | 66 (26%) | 110 |
+| More than 20 items | 116 | 21 (18%) | 51 | 235 | 59 (25%) | 100 |
+| Three shared CRs | 68 | 10 (15%) | 30 | 123 | 30 (24%) | 55 |
+
+**A CR that changed more than 30 items is left out.** It removes a third of the recent hints at the same accuracy or better. A lower limit, or three shared CRs, also loses hints that were right, in the same proportion. A change to SRS-015 alone goes from 32 hints to 1, SRS-009, which CR-113 found useful.
+
+Limits: only CR-090 is above 30, so the number separates one sweep from ordinary work in one project. "Changed" does not prove that the hint was needed.
