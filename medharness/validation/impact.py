@@ -1,4 +1,4 @@
-"""`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015, SRS-075).
+"""`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015, SRS-075, SRS-107).
 
 The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2 and T3, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6, SRS-075 T5.
 """
@@ -403,7 +403,61 @@ def work_on_main_after_the_fork(root: Path) -> None:
     _passes(root)
 
 
+# --- SRS-107: a design's reason covers what it implements ------------------------------------------
+
+def _cover(root: Path, covers: list[str], *, design: str = "SWDD-001", reason: str = "still holds after the change",
+           reviewed: tuple[str, ...] = ("SWDD-001", "SRS-001"), own: tuple[str, ...] = ()) -> None:
+    _review(root, list(reviewed))
+    record = _analysis([], [design, *own])
+    record["unchanged"][0].update(reason=reason, covers=covers)
+    edit(root, "CR-001", impact_analysis={**record, "dimensions": dimensions(*reviewed)})
+
+
+def design_covers_what_it_implements(root: Path) -> None:
+    _cover(root, [])
+    _fails(root, "SRS-001 is in `reviewed_items` but has no `unchanged` entry with a reason")
+    stderr = _impact(root)[2]
+    check("`covers` of SWDD-001" in stderr, f"stderr: {stderr}")
+    _cover(root, ["SRS-001"])
+    _passes(root)
+
+
+def only_a_design_covers(root: Path) -> None:
+    _cover(root, ["SWDD-001"], design="SRS-001")
+    _fails(root, "unchanged SRS-001 `covers` SWDD-001, but only a design item can cover others")
+
+
+def design_covers_nothing_else(root: Path) -> None:
+    _cover(root, ["SRS-001", "SYS-001"], reviewed=("SWDD-001", "SRS-001", "SYS-001"))
+    _fails(root, "unchanged SWDD-001 `covers` SYS-001, which SWDD-001 does not implement")
+
+
+def changed_design_covers_nothing(root: Path) -> None:
+    edit(root, "SWDD-001", content="Applies the new dose constant.")
+    edit(root, "CR-001", affected_items=["SWDD-001"])
+    _cover(root, ["SRS-001"], reviewed=("SRS-001",))
+    _fails(root, "unchanged SWDD-001 `covers` SRS-001, but the branch changes SWDD-001")
+
+
+def covered_item_is_still_listed(root: Path) -> None:
+    _cover(root, ["SRS-001"], reviewed=("SWDD-001",))
+    _fails(root, "SRS-001")
+
+
+def covering_reason_says_something(root: Path) -> None:
+    _cover(root, ["SRS-001"], reason="TODO")
+    _fails(root, "unchanged SWDD-001 `reason` says nothing: 'TODO'")
+    _cover(root, ["SRS-001"], reason="")
+    _fails(root, "SWDD-001 is in `reviewed_items` but has no", "SRS-001 is in `reviewed_items` but has no")
+
+
 CASES = [
+    Case("design_covers_what_it_implements", "SRS-107", ("T1",), code_change, design_covers_what_it_implements),
+    Case("only_a_design_covers", "SRS-107", ("T2",), code_change, only_a_design_covers),
+    Case("design_covers_nothing_else", "SRS-107", ("T3",), code_change, design_covers_nothing_else),
+    Case("changed_design_covers_nothing", "SRS-107", ("T4",), code_change, changed_design_covers_nothing),
+    Case("covered_item_is_still_listed", "SRS-107", ("T5",), code_change, covered_item_is_still_listed),
+    Case("covering_reason_says_something", "SRS-107", ("T6",), code_change, covering_reason_says_something),
     Case("dependents_are_named", "SRS-007", ("T1",), item_branch, dependents_are_named),
     Case("changed_dependent_reaches_its_own", "SRS-007", ("T2",), item_branch, changed_dependent_reaches_its_own),
     Case("depth_is_configurable", "SRS-007", ("T3",), item_branch, depth_is_configurable),

@@ -115,6 +115,13 @@ def overlaps(entry: str, other: str) -> bool:
     return owns(entry, other) or owns(other, entry)
 
 
+def described_by(design: dict, config: Any) -> set[str]:
+    """What a design item links to besides its module: the requirements it implements."""
+    module_type = next((dt.code for dt in config.doc_types if dt.role == "software_module"), None)
+    return {t for field, allowed in config.link_properties(config.doc_type_of(design["id"]).code).items()
+            if allowed and module_type not in allowed for t in _ids(design.get(field))}
+
+
 def module_reach(items: list[dict], config: Any) -> dict[str, dict]:
     """``{module: {"paths": [...], "reaches": [items its design items name or implement], "designs": {...}}}``.
 
@@ -135,8 +142,7 @@ def module_reach(items: list[dict], config: Any) -> dict[str, dict]:
         if doc_type is None or doc_type.code not in design_types:
             continue
         owners = [m for m in link_targets(item, config, module_type) if m in modules]
-        others = {t for field, allowed in config.link_properties(doc_type.code).items()
-                  if allowed and module_type not in allowed for t in _ids(item.get(field))}
+        others = described_by(item, config)
         for module in owners:
             modules[module]["reaches"] |= {item["id"], *others}
             paths = _ids(item.get("paths"))

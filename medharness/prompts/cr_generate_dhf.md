@@ -167,7 +167,8 @@ Then record the result on the CR in one update:
   changes, in both directions. Its warnings also name items that changed together with yours
   in past CRs: examine each, then change it or list it here with why it is unchanged.
 - `reviewed_items` — every item you examined and left unchanged that depends on a
-  changed item or that a check may require. Each must have an `unchanged` entry.
+  changed item or that a check may require. Each must have an `unchanged` entry, or be
+  named in `covers` of the design item that implements it.
 - `affected_risk_items` — every RISK and RCM item that is relevant, changed or not;
   `[]` when none. Do not omit it.
 - `impact_analysis` — the record of Steps 1–5 (shape below).
@@ -188,6 +189,7 @@ impact_analysis:
   unchanged:              # every item examined and left alone — one per reviewed_items entry
     - id: <ID>
       reason: "<why it still holds>"
+      covers: []          # optional, on an unchanged SWDD: requirements it implements that this reason also holds for
   created:                # one per item this CR created
     - id: <ID>
       reason: "<why no existing item could be updated instead>"
@@ -202,6 +204,10 @@ impact_analysis:
 Size it to the change. When no DHF item changes, keep it to a few lines: the anchors,
 one reason per `unchanged` entry, and the dimensions, each in a clause; do not argue at
 length that nothing changes.
+
+Read each requirement before you name it in `covers`: a design that says "multiplies by a
+constant" still holds when the constant changes, and the requirement that states its value
+does not. One that needs a reason of its own gets its own entry.
 
 The check after your work also requires: each parent of a created or updated
 requirement is in `affected_items` or `reviewed_items`; each

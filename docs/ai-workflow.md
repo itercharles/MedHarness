@@ -61,14 +61,17 @@ impact_analysis:
   assumptions: ["how an ambiguity in the CR was resolved"]
   anchors:      # where the change lands; each changed or in reviewed_items
     - {id: SRS-001, evidence: "tests/test_dose.py links SRS-001"}
-  unchanged:    # one per reviewed_items entry
+  unchanged:    # one per reviewed_items entry, unless a design item covers it
     - {id: SYS-001, reason: "the system requirement already allows the factor"}
+    - {id: SWDD-002, covers: [SRS-002, SRS-003], reason: "the export does not read the factor"}
   created:      # one per item the CR created
     - {id: SRS-014, reason: "no existing requirement covers export"}
   dimensions:   # all nine, once each
     - {dimension: requirements, verdict: required, reason: "SRS-001 now scales by the factor", items: [SRS-001]}
     # product, architecture, risk, soup, test, regulatory, security, usability
 ```
+
+A design item that did not change may name in `covers` the requirements it implements that its reason also holds for. They stay in `reviewed_items`; only the sentence is shared. `covers` on another type of item, on a design the branch changed, or naming an item the design does not implement fails. The command `verify impact` prints never fills it in.
 
 A verdict is `required`, `not_required` or `follow_up`. A `follow_up` stays in view: `verify dhf` warns, never blocking, about each one of a completed CR that no CR takes up, and a CR takes one up by naming it on the same dimension, `follows_up: [CR-064]`, which `verify impact` checks names a real follow-up. A changed item of a type with a dimension (CRS and UC: product; SYS and SRS: requirements; SYSARCH: architecture; RISK and RCM: risk; SOUP: soup) must be listed under a `required` dimension. Every reason and piece of evidence needs at least three words, and a placeholder such as `TODO` is refused.
 
