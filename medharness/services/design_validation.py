@@ -643,6 +643,9 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str) -> list[dict]:
         for i, entry in enumerate(ia.get(key) if isinstance(ia.get(key), list) else []):
             if not isinstance(entry, dict) or not _text(entry.get("id")):
                 err(f"{key}[{i}]", f"{key}[{i}] must be a mapping with an `id`.")
+            elif key == "unchanged" and not (isinstance(covers := entry.get("covers", []), list)
+                                             and all(_text(uid) for uid in covers)):
+                err(f"{key}[{i}]", f"unchanged {entry['id']} `covers` must be a list of IDs.")
 
     seen: dict[str, int] = {}
     for i, entry in enumerate(ia.get("dimensions") if isinstance(ia.get("dimensions"), list) else []):
@@ -679,9 +682,17 @@ def follow_ups(cr_item: dict | None) -> dict[str, str]:
             if isinstance(d, dict) and d.get("verdict") == "follow_up" and d.get("dimension")}
 
 
+def reasoned(ia: dict) -> set[str]:
+    """The items an `unchanged` entry gives a reason for: its own, and those it covers."""
+    return {uid for entry in _entries(ia, "unchanged") if _text(entry.get("reason"))
+            for uid in (entry["id"], *entry.get("covers", []))}
+
+
 def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
                                    changed_items: dict[str, list[str]], dhf: str) -> list[dict]:
     """What a well-formed `impact_analysis` still leaves unsaid about the items this run changed."""
+    from medharness.services.impact import described_by
+
     cr_id = cr_item["id"]
     ia = cr_item["impact_analysis"]
     by_id = {it["id"]: it for it in items}
@@ -731,11 +742,32 @@ def impact_analysis_closure_errors(cr_item: dict, items: list[dict], config,
             err("created", f"{uid} was created but has no `created` entry with a reason.",
                 f"Add {{\"id\": \"{uid}\", \"reason\": \"why no existing item could be updated\"}} to `impact_analysis.created`.")
 
-    unchanged_reasons = {e["id"]: e.get("reason") for e in unchanged}
-    for uid in sorted(reviewed):
-        if not _text(unchanged_reasons.get(uid)):
-            err("unchanged", f"{uid} is in `reviewed_items` but has no `unchanged` entry with a reason.",
-                f"Add {{\"id\": \"{uid}\", \"reason\": \"why it still holds\"}} to `impact_analysis.unchanged`.")
+    design_types = {dt.code for dt in config.doc_types if dt.role == "design_detail"}
+    covering: dict[str, set[str]] = {}
+    for entry in unchanged:
+        uid = entry["id"]
+        doc_type = config.doc_type_of(uid)
+        is_design = uid in by_id and doc_type is not None and doc_type.code in design_types
+        if is_design and uid not in changed:
+            covering[uid] = described_by(by_id[uid], config)
+        if not (covers := entry.get("covers")):
+            continue
+        own_reason = "Give each item it covers an `unchanged` entry of its own."
+        if not is_design:
+            err("unchanged", f"unchanged {uid} `covers` {', '.join(covers)}, but only a design item can cover others.",
+                own_reason)
+        elif uid in changed:
+            err("unchanged", f"unchanged {uid} `covers` {', '.join(covers)}, but the branch changes {uid}.", own_reason)
+        elif strangers := sorted(set(covers) - covering[uid]):
+            err("unchanged", f"unchanged {uid} `covers` {', '.join(strangers)}, which {uid} does not implement.",
+                f"Take {', '.join(strangers)} out of `covers` and give each an `unchanged` entry of its own.")
+
+    with_reason = reasoned(ia)
+    for uid in sorted(reviewed - with_reason):
+        designs = sorted(design for design, implements in covering.items() if uid in implements)
+        err("unchanged", f"{uid} is in `reviewed_items` but has no `unchanged` entry with a reason.",
+            f"Add {{\"id\": \"{uid}\", \"reason\": \"why it still holds\"}} to `impact_analysis.unchanged`"
+            + (f", or name it in `covers` of {' or '.join(designs)} if that reason holds for it too." if designs else "."))
 
     for entry in dimensions:
         for uid in entry.get("items") or []:

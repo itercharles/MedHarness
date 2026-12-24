@@ -1,0 +1,14 @@
+id: SRS-107
+title: verify impact lets the reason of an unchanged design cover the requirements it implements, each named
+risk: high
+verification_method:
+- Test
+content: An `unchanged` entry of a CR's `impact_analysis` for a design item the branch did not change may name in `covers` requirements that design item implements; `verify impact` shall take its reason as theirs too. It shall fail when `covers` stands on an item of another type or on a design item the branch changed, or names an item the design item does not implement. A covered item shall still have to be listed in `reviewed_items`, so that one sentence can serve several items while each stays in front of the reviewer.
+verification_criteria: A record whose covered items are listed passes; each misuse gives exit code 1, `passed` false and an error naming the design item and the items it covers wrongly.
+testing: |-
+  T1: A reviewed requirement with no reason fails, and the finding offers `covers` of its design item; named there, it passes.
+  T2: `covers` on a requirement: fails.
+  T3: `covers` naming an item the design item does not implement: fails, naming it.
+  T4: `covers` on a design item the branch changed: fails.
+  T5: A covered item that is reached but not in `reviewed_items`: fails, naming it.
+  T6: A covering reason that is `TODO` or empty: fails.

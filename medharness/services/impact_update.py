@@ -57,7 +57,7 @@ def _analysis(cr_item: dict, config, changed_items: dict[str, list[str]], review
     elif design_validation.impact_analysis_shape_errors(cr_item["id"], analysis, ""):
         return None
     for key, ids in (("unchanged", reviewed), ("created", [u for u in changed if u in changed_items.get("created", [])])):
-        have = {entry["id"] for entry in analysis[key]}
+        have = {entry["id"] for entry in analysis[key]} | (design_validation.reasoned(analysis) if key == "unchanged" else set())
         analysis[key] += [{"id": uid, "reason": TODO} for uid in ids if uid not in have]
     dimensions = {entry["dimension"]: entry for entry in analysis["dimensions"]}
     for uid in changed:

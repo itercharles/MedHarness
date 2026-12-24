@@ -65,7 +65,7 @@ They never block, even under `--strict`: they describe how far the checks reach,
 
 ## What the reviewer reads in every change request
 
-1. **Each "reviewed, no change needed", and each reason.** The check sees that an item was listed and that its reason says something, not that the reason is true. Open the reasons for the ones that matter, and the verdicts of the test, regulatory, security and usability dimensions, which no item type pins down.
+1. **Each "reviewed, no change needed", and each reason.** The check sees that an item was listed and that its reason says something, not that the reason is true. One reason on an unchanged design may cover requirements it implements (`covers`); ask whether it holds for each of them. Open the reasons for the ones that matter, and the verdicts of the test, regulatory, security and usability dimensions, which no item type pins down.
 2. **Links the change should have.** A relationship nobody wrote is invisible. Ask whether the new or changed requirement is linked to its parent, design, and risk items.
 3. **The tests, not only their results.** For each changed requirement, read the test that carries its link and ask whether it still checks the requirement.
 4. **New hazards.** Read the code for ways to fail that the risk items do not name.

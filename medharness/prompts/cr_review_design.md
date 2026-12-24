@@ -90,7 +90,8 @@ the item files themselves.
 
    **Conflict** — Does a changed item contradict one of its siblings or its parent?
 
-   **Reasons** — Does each `unchanged` reason hold, and does each dimension verdict
+   **Reasons** — Does each `unchanged` reason hold, for the item and for every item in
+   its `covers`, and does each dimension verdict
    (`not_required` above all) hold given what the CR changes?
 
 Do not re-verify schema or traceability links — those are checked deterministically.

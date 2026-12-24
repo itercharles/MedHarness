@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Added
+- An `unchanged` entry of a CR's `impact_analysis` for a design item the branch did not change may name in `covers` the requirements that design implements and its reason also holds for. Each stays in `reviewed_items` (SRS-107, #684).
+
 ### Fixed
 - `verify impact` no longer offers to exempt an unowned file that sits beside files a module owns: it names that module (SRS-095, #688).
 - `verify approval --release` judges an issued release by the roles in its manifest only when the branch did not change that manifest, and `verify approval` warns of such a change. A role struck from the manifest of an issued release used to go unnoticed (SRS-103, #690).
