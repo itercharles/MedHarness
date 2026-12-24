@@ -407,19 +407,10 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
     } for design, files in beside.items()]
 
 
-def _asked_about(store, cr_item: dict | None, changed_items: dict[str, list[str]], code_changed: list[str]) -> set[str]:
-    """The items `_unreviewed_impact` and `_unreviewed_code` have a finding for."""
-    from medharness.services.impact import code_dependents, unreviewed_dependents
-
-    changes = {bucket: changed_items.get(bucket, []) for bucket in ("created", "updated", "deleted")}
-    return {uid for modules in code_dependents(store, cr_item, code_changed, changes).values()
-            for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changes))
-
-
 def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
                                     code_changed: list[str]) -> list[dict]:
     """Warnings for a design item whose text names a changed file, and that nothing else here asks about."""
-    from medharness.services.impact import mentions, owns
+    from medharness.services.impact import code_dependents, mentions, owns, unreviewed_dependents
 
     try:
         store = open_store(dhf_path)
@@ -430,7 +421,8 @@ def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: d
     cr_item = next((it for it in items if it["id"] == cr_id), None)
     if cr_item is None or config.impact_depth < 1:
         return []
-    asked = _asked_about(store, cr_item, changed_items, code_changed)
+    asked = {uid for modules in code_dependents(store, cr_item, code_changed, changed_items).values()
+             for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changed_items))
     settled = ({uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
                | set(cr_item.get("reviewed_items") or []))
     files = [path for path in sorted(set(code_changed)) if not any(owns(e, path) for e in config.unowned_paths)]
@@ -964,71 +956,6 @@ def check_risk_controls_above(dhf_path: Path, cr_id: str, changed_items: dict[st
                            f"`affected_risk_items`; link a control to the requirement below that carries it out.",
             })
     return warnings
-
-
-#: A hint needs this many past CRs that changed both, and at least this share of those that
-#: changed its source; one shared CR is chance. Measured on ContourLab's history (#555).
-HISTORY_MIN_CRS = 2
-HISTORY_MIN_SHARE = 0.5
-#: A CR that changed more code files or items than this is a sweep (a reformat, a rename, a pass over the
-#: wording): its pairs are noise. Items measured on ContourLab's history (#696).
-HISTORY_SWEEP_FILES = 60
-HISTORY_SWEEP_ITEMS = 30
-
-
-def check_history(repo_root: Path, dhf_path: Path, cr_id: str, since_ref: str,
-                  changed_items: dict[str, list[str]], code_changed: list[str]) -> list[dict]:
-    """Warnings for items that changed with this CR's items or files in past CRs, and that it neither changes nor reviews.
-
-    A co-change is evidence, not a dependency: it advises and never blocks. An item that a finding
-    already asks about is left out: settling the finding settles the hint.
-    """
-    from medharness.services import git
-
-    try:
-        store = open_store(dhf_path)
-        by_id = {item["id"]: item for item in store.list_items()}
-    except Exception:
-        return []
-    cr_code = next((dt.code for dt in store.config.doc_types if dt.role == "change_request"), "CR")
-    if git.is_shallow(repo_root):
-        return [{"code": "history_unread", "field": "history",
-                 "message": "history: the clone is shallow, so past CRs were not read for items that change together; "
-                            "a full clone (`fetch-depth: 0`) reads them."}]
-    # A SOUP item changes with a pin, which `verify soup` checks against the manifests;
-    # its co-changes are past pin bumps, not dependencies of this CR.
-    bookkeeping = {dt.code for dt in store.config.doc_types if dt.role in ("change_request", "defect", "release", "soup")}
-    past = []
-    for cr, (items, code) in git.cr_history(repo_root, since_ref, dhf_path, cr_code).items():
-        items = {i for i in items if i.rsplit("-", 1)[0] not in bookkeeping}
-        if cr != cr_id and len(code) <= HISTORY_SWEEP_FILES and len(items) <= HISTORY_SWEEP_ITEMS:
-            past.append((cr, items, code))
-    if not past:
-        return []
-    changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
-    cr_item = by_id.get(cr_id)
-    named = {uid for field in ("reviewed_items", "affected_risk_items") for uid in (cr_item or {}).get(field) or []}
-    left_out = (changed | named
-                | _asked_about(store, cr_item, changed_items, code_changed))
-    best: dict[str, tuple[int, int, str, list[str]]] = {}
-    for source in sorted(changed) + sorted(code_changed):
-        with_source = [(cr, items) for cr, items, code in past if source in items or source in code]
-        together: dict[str, list[str]] = {}
-        for cr, items in with_source:
-            for uid in items - {source}:
-                together.setdefault(uid, []).append(cr)
-        for uid, crs in together.items():
-            if (uid in left_out or uid not in by_id or len(crs) < HISTORY_MIN_CRS
-                    or len(crs) < HISTORY_MIN_SHARE * len(with_source)):
-                continue
-            if uid not in best or (len(crs), -len(with_source)) > (best[uid][0], -best[uid][1]):
-                best[uid] = (len(crs), len(with_source), source, sorted(crs))
-    return [
-        {"code": "history", "field": uid,
-         "message": f"{uid}: changed with {source} in {n} of {of} past CRs ({', '.join(crs)}); "
-                    f"{cr_id} neither changes nor reviews it"}
-        for uid, (n, of, source, crs) in sorted(best.items())
-    ]
 
 
 LARGE_EDIT_LINES = 40

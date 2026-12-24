@@ -1,6 +1,6 @@
 # Design: `verify impact` names what changed together in past CRs (#555, R2b)
 
-Status: accepted by the owner, 2026-12-19 (all three decisions as recommended); implemented.
+Status: accepted by the owner, 2026-12-19 (all three decisions as recommended); implemented; removed 2026-12-24 (#706), see the last addendum.
 
 ## The problem
 
@@ -129,3 +129,11 @@ ContourLab replayed CR-113 and CR-114 on 0.111.0: 6 hints each, of which 8 of th
 **A file that many CRs touch keeps its weight.** Replayed over 92 CRs, leaving out files changed in more than 8 past CRs removes 3 of 269 hints. The limit has to go down to 4 past CRs to remove 20, and 6 of those were changed or reviewed by the CR.
 
 Limits: in those two CRs none of the 4 hints that remain was relevant. If the next CRs are no better, the question is whether the check is worth keeping, not which threshold to turn.
+
+## Addendum, 2026-12-24: removed (#706)
+
+ContourLab counted every hint in five CRs (CR-113, CR-114, CR-117, CR-118, CR-119). Leaving out those that repeat an error or name a listed risk, 5 remained: SWDD-004, SYSARCH-001, MODULE-011, UC-007 and RCM-029. None led to a change. The replay above scored a hint as right when the CR changed or reviewed the item, but most of those items were asked for by the links anyway.
+
+**The owner decided to remove the check.** The warning about a design whose text names a changed file stays, and covers part of what no link reaches. A link nobody created is otherwise not seen, as `docs/trust.md` says.
+
+Limit: the count comes from one project, whose links are dense. Bring the check back only with a project where it finds something the links miss.

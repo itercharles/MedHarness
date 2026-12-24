@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Removed
+- `verify impact` and `build plan` no longer warn about items that changed together in past CRs. In five CRs of the project it was tried in, no such warning led to a change (SRS-090, #706).
+
 ### Fixed
 - While a merge of the base branch is not committed yet, the checks no longer count what it brought in as the branch's own change (SRS-092, #704).
 
