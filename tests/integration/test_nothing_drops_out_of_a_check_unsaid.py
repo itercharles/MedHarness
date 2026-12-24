@@ -39,6 +39,17 @@ def test_a_design_path_that_matches_a_file_is_not(tmp_path: Path, entry: str) ->
 
 
 @pytest.mark.dhf_links("SRS-076")
+@pytest.mark.dhf_testing("T8")
+@pytest.mark.parametrize("entry", ["src/typo.py", "lib/typo/", "lib/*.py", "typo.py"])
+def test_a_path_that_does_not_exist_is_called_that_wherever_it_points(tmp_path: Path, entry: str) -> None:
+    """A typo in a folder's name leaves every module too: "no module owns" sent the reader to the wrong item (#694)."""
+    two_designs(tmp_path)
+    edit(tmp_path, "SWDD-002", paths=[entry])
+    [warning] = _blind(tmp_path)
+    assert f"{entry}, which matches no file" in warning
+
+
+@pytest.mark.dhf_links("SRS-076")
 @pytest.mark.dhf_testing("T9")
 def test_a_design_with_paths_and_no_module_is_named(tmp_path: Path) -> None:
     two_designs(tmp_path)

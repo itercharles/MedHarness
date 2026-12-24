@@ -84,8 +84,9 @@ def mapped_project_has_none(root: Path) -> None:
 
 
 def design_path_that_names_nothing(root: Path) -> None:
-    (root / "src").mkdir()
-    (root / "src" / "dose.py").write_text("DOSE = 1\n", encoding="utf-8")
+    for folder in ("src", "lib"):
+        (root / folder).mkdir()
+        (root / folder / "dose.py").write_text("DOSE = 1\n", encoding="utf-8")
     edit(root, "MODULE-001", paths=["src/"])
     edit(root, "SWDD-001", paths=["src/dose.py"])
     check(_blind(root)[2] == [], f"a right path is reported: {_blind(root)[2]}")

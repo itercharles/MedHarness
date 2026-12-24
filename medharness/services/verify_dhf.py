@@ -285,9 +285,9 @@ def _misplaced_design_paths(modules: dict[str, dict], dhf_path: Path, update: st
     of_design = {design: described["paths"] for module in modules.values() for design, described in module["designs"].items()}
     found = []
     for design, entries in sorted(of_design.items()):
-        outside = [e for e in entries if not any(owns(o, e) for o in owned)]
-        gone = [e for e in entries if e not in outside and not _names_a_file(root, e)]
-        for wrong, why in ((outside, "which no module owns"), (gone, "which matches no file (a folder ends in `/`)")):
+        gone = [e for e in entries if not _names_a_file(root, e)]
+        outside = [e for e in entries if e not in gone and not any(owns(o, e) for o in owned)]
+        for wrong, why in ((gone, "which matches no file (a folder ends in `/`)"), (outside, "which no module owns")):
             if wrong:
                 found.append({"field": f"paths.{design}",
                               "issue": f"{design}: describes {_list(wrong, 5)}, {why}, so a change to the code it is "

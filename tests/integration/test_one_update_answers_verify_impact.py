@@ -128,3 +128,9 @@ def test_a_file_beside_a_modules_files_is_sent_to_that_module_not_exempted(proje
     assert "MODULE-001 owns other files in its folder" in stderr
     exemption = re.search(r"^unowned_paths: .*$", stderr, re.M).group(0)
     assert "tools/make_a.py" in exemption and "src/new.py" not in exemption
+
+    (project / "src" / "b.py").write_text("b = 1\n", encoding="utf-8")
+    item_path(project, "MODULE-001").with_name("MODULE-002.yaml").write_text(
+        item_path(project, "MODULE-001").read_text(encoding="utf-8"), encoding="utf-8")
+    edit(project, "MODULE-002", id="MODULE-002", paths=["src/b.py"])
+    assert "MODULE-001, MODULE-002 own other files in its folder" in _check(project)[2]
