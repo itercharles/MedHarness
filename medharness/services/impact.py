@@ -9,8 +9,10 @@ requirements, so none of them drag the CR into the impact of what it changes.
 
 from __future__ import annotations
 
+import re
 from difflib import SequenceMatcher
 from fnmatch import fnmatchcase
+from pathlib import PurePosixPath
 from typing import Any
 
 from medharness.services.traceability import _ids, coverage_matrices, link_targets
@@ -140,6 +142,31 @@ def reached_by(module: dict, path: str, match=owns) -> list[str]:
                    for uid in d["items"]})
 
 
+def mentions(text: str, path: str) -> bool:
+    """Whether *text* names the file: by its name, with any folders written before it, or by its stem.
+
+    A stem counts only when it is no ordinary word: `DicomRepoPanel` or `dose_sampling`, not `dose`.
+    """
+    file = PurePosixPath(path)
+    for match in re.finditer(rf"(?<![\w.-])((?:[\w.@-]+/)*){re.escape(file.name)}(?![\w-]|\.\w)", text):
+        if f"/{path}".endswith(f"/{match.group(1).removeprefix('./')}{file.name}"):
+            return True
+    distinctive = re.search(r"[a-z0-9][A-Z]|[A-Za-z0-9][_-][A-Za-z0-9]", file.stem)
+    return bool(distinctive and re.search(rf"(?<![\w./-]){re.escape(file.stem)}(?![\w/-]|\.\w)", text))
+
+
+def file_reach(modules: dict[str, dict], path: str, match=owns) -> dict[str, list[str]]:
+    """``{module: [items]}`` for a file: through the module that owns it, and through any other module's design that names it."""
+    reach = {}
+    for name, module in modules.items():
+        if any(match(entry, path) for entry in module["paths"]):
+            reach[name] = reached_by(module, path, match)
+        elif named := {uid for d in module["designs"].values() if any(match(entry, path) for entry in d["paths"])
+                       for uid in d["items"]}:
+            reach[name] = sorted(named)
+    return reach
+
+
 def code_dependents(store, cr_item: dict | None, code_changes: list[str],
                     dhf_item_changes: dict[str, list[str]]) -> dict[str, dict[str, list[str]]]:
     """``{file: {module or "": [unsettled items]}}`` for each changed code file that leaves something unsettled.
@@ -157,11 +184,10 @@ def code_dependents(store, cr_item: dict | None, code_changes: list[str],
     unowned = store.config.unowned_paths
     found: dict[str, dict[str, list[str]]] = {}
     for path in sorted(set(code_changes)):
-        owners = {m: [i for i in reached_by(v, path) if i not in settled]
-                  for m, v in modules.items() if any(owns(e, path) for e in v["paths"])}
-        if not owners:
-            if not any(owns(e, path) for e in unowned):
-                found[path] = {"": []}
-        elif unsettled := {m: i for m, i in owners.items() if i}:
+        reach = {m: [i for i in items if i not in settled] for m, items in file_reach(modules, path).items()}
+        unsettled = {m: items for m, items in reach.items() if items}
+        if not any(owns(e, path) for m in modules.values() for e in m["paths"]) and not any(owns(e, path) for e in unowned):
+            unsettled[""] = []
+        if unsettled:
             found[path] = unsettled
     return found

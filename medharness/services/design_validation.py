@@ -365,7 +365,7 @@ def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
                 owners.extend([module] if module not in owners else [])
     findings.extend({
         "field": f"code.{paths[0]}",
-        "issue": f"{paths[0]}: changed in {', '.join(owners)}{_with_others(paths[1:])}, whose design reaches {item}, "
+        "issue": f"{paths[0]}: changed{_with_others(paths[1:])}, and the design of {', '.join(owners)} reaches {item}, "
                  f"but {item} is neither changed nor listed in {cr_id}'s reviewed_items.",
         "fix": f"Update {item} to follow the change, or if it needs none add it to {cr_id}'s `reviewed_items`, "
                "with the reason in `impact_analysis.unchanged`.",
@@ -392,7 +392,7 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
             entries = module["designs"][design]["paths"]
             if entries and files:
                 beside.setdefault(design, []).extend(files)
-                if any(owns(e, path) for e in entries for path in files):
+                if any(owns(e, path) for e in entries for path in code_changed):
                     beside.pop(design)
                     changed.discard(design)
     return [{
@@ -404,6 +404,42 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
     } for design, files in beside.items()]
 
 
+def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
+                                    code_changed: list[str]) -> list[dict]:
+    """Warnings for a design item whose text names a changed file, and that nothing else here asks about."""
+    from medharness.services.impact import code_dependents, mentions, owns, unreviewed_dependents
+
+    try:
+        store = open_store(dhf_path)
+        items = store.list_items()
+    except Exception:
+        return []
+    config = store.config
+    cr_item = next((it for it in items if it["id"] == cr_id), None)
+    if cr_item is None or config.impact_depth < 1:
+        return []
+    asked = {uid for modules in code_dependents(store, cr_item, code_changed, changed_items).values()
+             for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changed_items))
+    settled = ({uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
+               | set(cr_item.get("reviewed_items") or []))
+    files = [path for path in sorted(set(code_changed)) if not any(owns(e, path) for e in config.unowned_paths)]
+    warnings = []
+    for item in items:
+        doc_type = config.doc_type_of(item["id"])
+        if doc_type is None or doc_type.role != "design_detail" or item["id"] in asked | settled:
+            continue
+        text = f"{item.get('title', '')}\n{item.get('content', '')}"
+        if named := [path for path in files if mentions(text, path)]:
+            warnings.append({
+                "code": "design_mentions_code",
+                "field": f"{item['id']}.content",
+                "message": f"{item['id']}: its text names {named[0]}{_with_others(named[1:])}, which this branch changes, but it is "
+                           f"neither changed nor listed in {cr_id}'s reviewed_items. Check that it still holds. If it describes "
+                           f"the file, list the file in its `paths`, and a change will reach it from then on.",
+            })
+    return warnings
+
+
 def _with_others(paths: list[str], limit: int = 4) -> str:
     more = f" and {len(paths) - limit} more" if len(paths) > limit else ""
     return f" (with {', '.join(paths[:limit])}{more})" if paths else ""
@@ -411,7 +447,7 @@ def _with_others(paths: list[str], limit: int = 4) -> str:
 
 def check_code_ahead(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]], code_changed: list[str]) -> list[dict]:
     """Warnings for what the code of a changed design item will reach, while none of its module's files has changed yet."""
-    from medharness.services.impact import module_reach, overlaps, owns, reached_by
+    from medharness.services.impact import file_reach, module_reach, overlaps, owns
 
     try:
         store = open_store(dhf_path)
@@ -424,12 +460,15 @@ def check_code_ahead(dhf_path: Path, cr_id: str, changed_items: dict[str, list[s
     changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
     settled = changed | set(cr_item.get("reviewed_items") or [])
     warnings = []
-    for name, module in module_reach(items, store.config).items():
+    modules = module_reach(items, store.config)
+    for name, module in modules.items():
         designs = sorted(changed & set(module["designs"]))
-        if not module["paths"] or not designs or any(owns(e, path) for e in module["paths"] for path in code_changed):
+        described = [entry for d in designs for entry in module["designs"][d]["paths"]]
+        if not module["paths"] or not designs or any(owns(e, path) for e in module["paths"] + described for path in code_changed):
             continue
-        reached = {uid for d in designs for entry in module["designs"][d]["paths"] or module["paths"]
-                   for uid in reached_by(module, entry, overlaps)}
+        reached = {uid for entry in described for items_ in file_reach(modules, entry, overlaps).values() for uid in items_}
+        if any(not module["designs"][d]["paths"] for d in designs):
+            reached |= set(module["reaches"])
         if ahead := sorted(reached - settled):
             warnings.append({
                 "code": "code_ahead",

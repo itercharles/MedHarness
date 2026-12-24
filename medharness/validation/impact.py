@@ -137,10 +137,17 @@ def risk_control_left_out(root: Path) -> None:
 
 def two_designs(root: Path) -> None:
     """MODULE-001 owns src/; SWDD-001 describes dose.py, SWDD-002 export.py, for a requirement each."""
+    _two_designs(root)
+    commit_base(root)
+    _review(root, [])
+
+
+def _two_designs(root: Path, **second) -> None:
     starter(root, "Impact")
     edit(root, "MODULE-001", paths=["src/"])
     edit(root, "SWDD-001", paths=["src/dose.py"])
-    for uid, extra in (("SRS-002", {}), ("SWDD-002", {"implements": ["SRS-002"], "paths": ["src/export.py"]})):
+    for uid, extra in (("MODULE-002", {"paths": ["lib/"]}), ("SRS-002", {}),
+                       ("SWDD-002", {"implements": ["SRS-002"], "paths": ["src/export.py"], **second})):
         source = item_path(root, uid.replace("002", "001"))
         data = yaml.safe_load(source.read_text(encoding="utf-8"))
         data.update(id=uid, title=f"Export the dose report, {uid}", **extra)
@@ -148,8 +155,6 @@ def two_designs(root: Path) -> None:
     (root / "src").mkdir()
     for name in ("dose", "export", "shared"):
         (root / "src" / f"{name}.py").write_text("VALUE = 1\n", encoding="utf-8")
-    commit_base(root)
-    _review(root, [])
 
 
 def _reached(root: Path, *files: str) -> set[str]:
@@ -169,6 +174,21 @@ def file_reaches_the_design_that_names_it(root: Path) -> None:
     edit_on_main(root, "SWDD-002", paths=[])
     check(_reached(root, "dose") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"},
           "a design that names no file is left out")
+
+
+def another_module(root: Path) -> None:
+    """As `two_designs`, with SWDD-002 in MODULE-002, which owns lib/, though it describes dose.py."""
+    _two_designs(root, module=["MODULE-002"], paths=["src/dose.py"])
+    commit_base(root)
+    _review(root, [])
+
+
+def file_reaches_a_design_of_another_module_that_names_it(root: Path) -> None:
+    check(_reached(root, "dose") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"}, "a design of another module is left out")
+    check(_reached(root, "shared") == {"SWDD-001", "SRS-001"}, "a file it does not name reaches it")
+    edit_on_main(root, "SWDD-001", paths=["src/export.py"])
+    check(_reached(root, "dose") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"},
+          "a design of another module narrowed what the file reaches in its own")
 
 
 def file_no_design_names_reaches_them_all(root: Path) -> None:
@@ -389,6 +409,8 @@ CASES = [
     Case("directory_and_glob_own_their_files", "SRS-010", ("T3",), code_change, directory_and_glob_own_their_files),
     Case("file_reaches_the_design_that_names_it", "SRS-010", ("T5",), two_designs, file_reaches_the_design_that_names_it),
     Case("file_no_design_names_reaches_them_all", "SRS-010", ("T6",), two_designs, file_no_design_names_reaches_them_all),
+    Case("file_reaches_a_design_of_another_module_that_names_it", "SRS-010", ("T7",), another_module,
+         file_reaches_a_design_of_another_module_that_names_it),
     Case("unowned_file", "SRS-011", ("T1",), code_change, unowned_file),
     Case("exemptions_can_be_taken_away", "SRS-011", ("T2",), code_change, exemptions_can_be_taken_away),
     Case("rejected_cr_changing_items", "SRS-012", ("T1",), sys_change, rejected_cr_changing_items),
