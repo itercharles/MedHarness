@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Fixed
+- While a merge of the base branch is not committed yet, the checks no longer count what it brought in as the branch's own change (SRS-092, #704).
+
 ## [0.112.0] — 2026-12-24
 
 A warning about what changed together in past change requests no longer repeats what an error of the same run asks, or names a risk the change request already lists.

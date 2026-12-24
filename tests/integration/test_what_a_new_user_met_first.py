@@ -193,6 +193,32 @@ def test_outside_a_git_repository_the_fix_says_to_create_one(tmp_path: Path) -> 
     assert code == 1 and "git init -b main" in stderr and "git fetch" not in stderr
 
 
+@pytest.mark.dhf_links("SRS-092")
+@pytest.mark.dhf_testing("T5")
+def test_an_uncommitted_merge_of_the_base_is_not_the_branch_s_change(tmp_path: Path) -> None:
+    starter(tmp_path, "Merging")
+    commit_base(tmp_path)
+    edit(tmp_path, "SRS-001", content="The branch's own text.")
+    git(tmp_path, "commit", "-aqm", "work")
+    git(tmp_path, "checkout", "-q", "main")
+    edit(tmp_path, "RISK-001", title="Changed by another CR")
+    git(tmp_path, "commit", "-aqm", "CR-002: other work")
+    git(tmp_path, "checkout", "-q", "feat")
+
+    def judged() -> tuple[int, dict]:
+        code, answer, _ = invoke(tmp_path, "verify", "impact", "--cr", "CR-001")
+        return code, answer
+
+    before = judged()
+    git(tmp_path, "merge", "-q", "--no-commit", "--no-ff", "main")
+    assert (tmp_path / ".git" / "MERGE_HEAD").is_file()
+    during = judged()
+    git(tmp_path, "commit", "-qm", "Merge main")
+
+    assert during == judged() == before
+    assert any("SRS-001" in e for e in during[1]["errors"]) and not any("RISK-001:" in e for e in during[1]["errors"])
+
+
 # --- tests whose tags never reached JUnit --------------------------------------------------------
 
 @pytest.mark.parametrize(("name", "hinted"), [("test_dose", True), ("test_dose @links:SRS-001", False)],

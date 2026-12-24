@@ -1,13 +1,14 @@
 id: SRS-092
-title: The default base is the local main in a repository with no remote
+title: A branch is compared with where it left its base
 risk: medium
 verification_method:
 - Test
 content: |-
-  When `--since-ref` is not given, the commands that compare a branch with its base shall use the branch `origin`'s HEAD points at, else `origin/main`, and in a repository with no remote the local `main`, else `master`. They shall not fall back to a local branch while a remote exists, since it may be behind the remote. When the diff cannot be read, the fix shall say what the repository lacks: a git repository, a base to compare with, or a fetch.
-verification_criteria: With no remote `verify impact` judges the branch against local `main`, and `build plan --review --prompt` prints the review. With a remote whose main was not fetched it exits 1 with a `diff:` error. Outside a git repository the fix says to create one.
+  When `--since-ref` is not given, the commands that compare a branch with its base shall use the branch `origin`'s HEAD points at, else `origin/main`, and in a repository with no remote the local `main`, else `master`. They shall not fall back to a local branch while a remote exists, since it may be behind the remote. When the diff cannot be read, the fix shall say what the repository lacks: a git repository, a base to compare with, or a fetch. The branch's changes shall be those since it left the base; while a merge is in progress and not committed, that point shall be the one the merge commit will have, so that what the merge brings in from the base is not taken for the branch's own.
+verification_criteria: With no remote `verify impact` judges the branch against local `main`, and `build plan --review --prompt` prints the review. With a remote whose main was not fetched it exits 1 with a `diff:` error. Outside a git repository the fix says to create one. During an uncommitted merge of the base `verify impact` answers as it does once the merge is committed.
 testing: |-
   T1: No remote: `verify impact` without `--since-ref` compares with local `main`, and with `master` when that is the branch.
   T2: No remote: `build plan --review --prompt` prints the review.
   T3: A remote that was not fetched: a `diff:` error naming `origin/main`, with the fix to fetch.
   T4: No git repository: exit code 1, and the fix says to create one.
+  T5: An uncommitted merge of the base, which changed an item the CR does not name: `verify impact` answers as it did before the merge and does once it is committed, and still reports what the branch itself changed.
