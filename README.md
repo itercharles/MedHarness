@@ -49,10 +49,10 @@ and no outside team has used it yet. If you would try it on a real repository,
 
 The AI's analysis is not trusted: it is checked by code, which gives the same result for the same input.
 <!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
-The seeded-omission set stops 13 of 17 ways of leaving something out of a change.
+The seeded-omission set stops 13 of 18 ways of leaving something out of a change.
 <!-- END GENERATED: seeded-count -->
-The four it misses: test points left unchanged and a risk control on a changed requirement's parent
-(warnings only), a new hazard linked to nothing, and a verifying test weakened. What each check
+The five it misses: test points left unchanged, a risk control on a changed requirement's parent and one
+that only the changed code reaches (warnings only), a new hazard linked to nothing, and a verifying test weakened. What each check
 compares, and what the reviewer reads in every change request, is in [trust.md](docs/trust.md); to run the set on your machine, see
 [validating your installation](docs/adopting.md#validating-your-installation).
 

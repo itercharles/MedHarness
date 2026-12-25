@@ -985,6 +985,66 @@ def check_risk_controls_above(dhf_path: Path, cr_id: str, changed_items: dict[st
     return warnings
 
 
+def check_risk_controls_of_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
+                                code_changed: list[str]) -> list[dict]:
+    """One warning when the changed code reaches controlled requirements and the CR names none of their controls or risks.
+
+    Code reaches the items of its design, and the requirements above them. A control of a changed item, and one above
+    a changed requirement, is left to the checks that ask about those.
+    """
+    from medharness.services.impact import file_reach, module_reach, parents
+
+    try:
+        store = open_store(dhf_path)
+        items = store.list_items()
+    except Exception:
+        return []
+    config = store.config
+    by_id = {it["id"]: it for it in items}
+    cr_item = by_id.get(cr_id) or {}
+    if config.impact_depth < 1 or triage_rejected(cr_item):
+        return []
+    up = parents(items, config)
+
+    def above(uids: set[str]) -> set[str]:
+        seen: set[str] = set()
+        frontier = set(uids)
+        while frontier:
+            frontier = {p for uid in frontier for p in up.get(uid, []) if p in by_id} - seen
+            seen |= frontier
+        return seen
+
+    def of_role(uids, role: str) -> list[str]:
+        return sorted(uid for uid in uids if (dt := config.doc_type_of(uid)) and dt.role == role)
+
+    changed = {uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
+    modules = module_reach(items, config)
+    direct = {uid for path in code_changed for reached in file_reach(modules, path).values() for uid in reached}
+    asked_elsewhere = changed | above(changed)
+    direct, higher = direct - asked_elsewhere, above(direct) - direct - asked_elsewhere
+    controlled: dict[str, list[str]] = {}
+    for control in of_role(by_id, "risk_control"):
+        linked = set(by_id[control].get("all_linked_ids") or [])
+        # A control that also links below a higher requirement is about that part of it, not about this code.
+        if hit := linked & direct or {uid for uid in linked & higher if uid not in above(linked)}:
+            controlled[control] = sorted(hit)
+    risks = {uid for control in controlled for uid in of_role(by_id[control].get("all_linked_ids") or [], "risk")}
+    named = changed | set(cr_item.get("affected_risk_items") or []) | set(cr_item.get("reviewed_items") or [])
+    if not controlled or (controlled.keys() | risks) & named:
+        return []
+
+    def some(uids) -> str:
+        uids = sorted(uids)
+        return ", ".join(uids[:5]) + (f" and {len(uids) - 5} more" if len(uids) > 5 else "")
+
+    return [{
+        "code": "risk_controls_of_code",
+        "message": f"{cr_id}: the changed code reaches {some({uid for hit in controlled.values() for uid in hit})}, controlled by "
+                   f"{some(controlled)}{f' (for {some(risks)})' if risks else ''}, and {cr_id} names none of these controls or risks. "
+                   f"List those the change touches in `affected_risk_items`, or a control in `reviewed_items` with the reason it still holds.",
+    }]
+
+
 LARGE_EDIT_LINES = 40
 _GROWING_RECORD_ROLES = frozenset({"change_request", "soup", "release"})
 

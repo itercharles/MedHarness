@@ -41,6 +41,8 @@ OMISSIONS: list = [
     pytest.param(seeded.old_test_point_kept, None, marks=_missed("warning", "test_points_unchanged warns, it does not stop")),
     pytest.param(seeded.risk_control_above_left_out, None,
                  marks=_missed("warning", "risk_controls_above warns, it does not stop")),
+    pytest.param(seeded.risk_control_of_the_code_left_out, None,
+                 marks=_missed("warning", "risk_controls_of_code warns, it does not stop")),
     pytest.param(seeded.new_hazard_not_recorded, None, marks=_missed("G2", "a hazard linked to nothing has no way in")),
     pytest.param(seeded.verifying_test_weakened, None, marks=_missed("adequacy", "a passing test is taken at its word")),
 ]
