@@ -1,0 +1,11 @@
+id: SRS-111
+title: verify impact names the dimensions that give the same reason
+risk: medium
+content: |-
+  `verify impact --cr` shall warn when two or more dimensions of the CR's `impact_analysis` give the same reason, apart from letter case and spacing, naming those dimensions once per reason. A reason shared by `unchanged` entries, or by the items one covers, shall not cause the warning. The warning shall never block.
+verification_criteria: One warning per shared reason names every dimension that gives it and no other.
+testing: |-
+  T1: One reason on three dimensions, written with other case and spacing: one warning naming the three.
+  T2: A reason shared by `unchanged` entries, one with `covers`, and by one dimension: no warning.
+verification_method:
+- Test

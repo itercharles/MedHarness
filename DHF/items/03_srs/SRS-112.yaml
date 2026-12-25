@@ -1,0 +1,11 @@
+id: SRS-112
+title: item approve refuses to sign a release whose manifest is out of date
+risk: medium
+content: |-
+  `item approve --release` shall record nothing and exit 1 when an item, a plan or the approvers list changed since the release's manifest was written, as `verify approval --release` judges it, naming the command that writes a new manifest, so that no one gives a signature that cannot count.
+verification_criteria: The exit code is 1, stdout is empty, the approval log is unchanged and the message holds the `build release` command.
+testing: |-
+  T1: An item edited after the manifest: refused.
+  T2: The approvers list edited after the manifest: refused.
+verification_method:
+- Test

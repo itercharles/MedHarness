@@ -1,0 +1,11 @@
+id: SRS-110
+title: verify impact names a branch that is named for another CR
+risk: medium
+content: |-
+  `verify impact --cr` shall warn when the last part of the branch's name is the ID of a change request other than the one given, naming both. It shall not warn when no branch is checked out. The warning shall never block.
+verification_criteria: The warning names the branch, its CR and the CR given; it is absent for any other branch name.
+testing: |-
+  T1: `develop/CR-002` with `--cr CR-001`: a warning naming both.
+  T2: A branch named for the CR given, for no CR or for an item of another type, a name that only starts with a CR's ID, or a detached HEAD: no warning.
+verification_method:
+- Test

@@ -16,6 +16,7 @@ from medharness.services.verify_tests import ci_test_coverage_gate
 #: Warnings every item of a new project gets: what they say of several items, and the field data that fixes one.
 _PER_ITEM = {
     "verification": ("have no `verification_criteria`", '{"verification_criteria": "<how this is verified>"}'),
+    "title": ("have no title", '{"title": "<what it is, in a few words>"}'),
     "placeholder": ("still hold placeholder text", '{"<field>": "<the real text>"}'),
 }
 
@@ -184,6 +185,7 @@ def register(main):
         many links out (default 1; 0 turns that off). A requirement's parent and a changed
         item's risk controls must be settled the same way. Items that read like an existing one,
         grew by more than 40 lines, or changed wording without their test points are warnings.
+        So are one reason given word for word on several dimensions, and a branch named for another CR.
 
         The branch's DHF changes must also be exactly the CR's `affected_items`, apart from the CR itself:
         an item the CR lists and the branch leaves alone fails, and so does one the branch changes and
@@ -195,7 +197,7 @@ def register(main):
         is committed as well as in CI. Needs a reachable `--since-ref`.
 
         Without `--cr`, it fails when the branch changes a DHF item (other than a CR or release) or a file
-        a MODULE's `paths` owns, since that change has to name its CR, and passes otherwise.
+        a MODULE's `paths` owns, since that change has to name its CR, and passes otherwise, with a warning when there was nothing to compare.
         """
         from medharness.services.verify_impact import verify_impact as run  # noqa: PLC0415
 
