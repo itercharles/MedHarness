@@ -347,7 +347,7 @@ def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
         f"- Verdict: {verdict}\n"
         f"- MedHarness: {tool_version}\n"
         f"- Generated: {provenance['generated_at']}\n\n"
-        "`evidence-manifest.json` hashes every other file here.\n\n"
+        "`evidence-manifest.json` hashes every other file here, except the approval sheet, which `build approvals` adds after the signatures.\n\n"
         f"{bundle_index.render_index(top)}\n", encoding="utf-8")
 
 
