@@ -733,7 +733,8 @@ def _provenance_findings(dhf: Path, out_dir: Path, junit_paths: list[Path], writ
     if changed:
         shown = ", ".join(changed[:_SHOWN]) + (f", and {len(changed) - _SHOWN} more" if len(changed) > _SHOWN else "")
         if write:
-            errors.append(f"branch: uncommitted changes, so the evidence would not be of commit {sha[:12]}: {shown}")
+            errors.append(f"branch: uncommitted changes, so the evidence would not be of commit {sha[:12]}: {shown}. "
+                          "Commit them and rerun, or leave out --write for a preview")
         else:
             warnings.append(f"branch: uncommitted changes, so this evidence is not of commit {sha[:12]}: {shown}")
     ref = os.environ.get("GITHUB_REF")

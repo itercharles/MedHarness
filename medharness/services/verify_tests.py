@@ -55,6 +55,8 @@ def ci_test_coverage_gate(
                 "verify tests", False, refused,
                 errors=[refused], warnings=[], results=[],
                 missing_method=[], unverified_test=[], manual_review_required=[],
+                findings=[{"error": refused, "fix": "Pass --cr the CR the branch is for: "
+                           f"`medharness --dhf {dhf} item list --type CR --brief` shows them."}],
             )
         scope = {uid for uid in cr_item.get("affected_items") or [] if isinstance(uid, str)}
         strict = True
@@ -62,7 +64,7 @@ def ci_test_coverage_gate(
 
         closing = _state_cannot_complete(store, dhf, cr_id, cr_item.get("status")) + [{
             "error": f"{cr_id}: `{c['field']}` is missing or says nothing ({c['name']}); the CR cannot be completed.",
-            "fix": _closing_fix(store.config, dhf, cr_id, c["field"]),
+            "fix": closing_fix(store.config, dhf, cr_id, c["field"]),
         } for c in store.unmet_criteria(cr_id, RELEASABLE_STATE)]
 
     if not junit_paths and (scope is None or _scope_needs_evidence(dhf_path, scope)):
@@ -241,7 +243,8 @@ def ci_test_coverage_gate(
         findings += missing_findings
         errors += [f["error"] for f in missing_findings]
     else:
-        warnings += [f"{f['error']} — pass --strict to block on this" for f in missing_findings]
+        warnings += [f"{f['error']} — pass --strict to block on this, as `build release` does. "
+                     "The method is Test, Inspection, Analysis or Demonstration" for f in missing_findings]
 
     summary = (f"{covered}/{total} requirement(s) covered by passing tests" if cr_id is None
                else f"{cr_id}: {covered}/{total} requirement(s) it changed are covered by passing tests")
@@ -335,7 +338,7 @@ def _state_cannot_complete(store: Any, dhf: str, cr_id: str, status: Any) -> lis
     }]
 
 
-def _closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:
+def closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:
     update = f"medharness --dhf {dhf} item update {cr_id} --data"
     doc_type = config.doc_type_of(cr_id)
     links = config.link_properties(doc_type.code) if doc_type else {}
@@ -348,7 +351,7 @@ def _closing_fix(config: Any, dhf: str, cr_id: str, field: str) -> str:
     prop = next((p for p in (doc_type.properties if doc_type else None) or ()
                  if isinstance(p, dict) and p.get("name") == field), {})
     if prop.get("format") in ("short_text", "long_text", "markdown"):
-        return (f"{update} '{{\"{field}\": \"what was done, in your words\"}}' "
+        return (f"{update} '{{\"{field}\": \"what changes and why, in your words\"}}' "
                 f"— at least three words that say something, not a placeholder.")
     return f"{update} '{{\"{field}\": ...}}'"
 

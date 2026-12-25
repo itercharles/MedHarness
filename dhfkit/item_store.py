@@ -208,7 +208,8 @@ class ItemStore:
             raise ValueError("Cannot auto-generate ID: document type not specified")
         dt_cfg = self._config.get_doc_type(doc_type_code)
         if not dt_cfg:
-            raise ValueError(f"Unknown doc type: {doc_type_code}")
+            codes = ", ".join(dt.code for dt in self._config.doc_types)
+            raise ValueError(f"Unknown doc type '{doc_type_code}'. Valid codes: {codes}.")
         # Every ID ever used, not only those present. Reusing a deleted ID makes
         # one identifier mean two different items over a project's life, and
         # every reference to it — a CR's affected_items, an approval record, a

@@ -83,7 +83,7 @@ def _judge(repo_root: Path, dhf_path: Path, since_ref: str, release: str | None)
             str(rel.get("version")) == release and _was_released(repo_root, since_ref, rel) for rel in _releases(standing))
             and not _manifest_changed(repo_root, dhf_path, since_ref, release))
         errors += release_errors + stale
-        summary = (f"release {release}: {len(stale)} item(s) edited since the manifest was written, so no signature "
+        summary = (f"release {release}: {len(stale)} change(s) since the manifest was written, so no signature "
                    f"covers what ships" if stale else f"release {release}: {signed} of {needed} signature(s) in place")
     return gate_result(GATE, not errors, summary, errors=errors, warnings=warnings)
 
@@ -173,7 +173,7 @@ def _release(standing: Standing, dhf_path: Path, version: str, *, issued: bool =
     wanted.append((RELEASE_ID, content_hash(manifest_path(dhf_path, version))))
     errors = [] if issued else [
         f"release {version}: its manifest has {doc_id} signed by {' or '.join(recorded) or 'no one'}, and the configuration "
-        f"by {' or '.join(configured) or 'no one'}. Rerun `medharness build release --release {version} --write`."
+        f"by {' or '.join(configured) or 'no one'}. Rerun `medharness build release --release {version} --out-dir artifacts --junit test-results --write`."
         for doc_id in (*manifest["documents"], RELEASE_ID)
         if (recorded := required_roles(manifest, config, doc_id)) != (configured := roles_for(config, doc_id))]
     what_to_do = (

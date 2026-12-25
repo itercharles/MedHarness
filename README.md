@@ -138,7 +138,8 @@ Then ask your coding agent: *"open a CR for PDF export and implement it"*.
 Or use the checks alone, with no AI: `medharness verify dhf` checks that the
 design holds together.
 
-New here? The [ten-minute tutorial](docs/tutorial.md) walks one change through the gate.
+New here? The [ten-minute tutorial](docs/tutorial.md) walks one change through the gate, and
+[your first project](docs/first-project.md) goes from an empty DHF to a signed release.
 
 ## What a project looks like
 
@@ -180,6 +181,7 @@ on which MedHarness is exercised end to end; its DHF and CI are a worked example
 
 | | |
 |---|---|
+| [first-project.md](docs/first-project.md) | from an empty DHF to a signed release, step by step |
 | [adopting.md](docs/adopting.md) | starting fresh or bringing an existing DHF |
 | [ci.md](docs/ci.md) | the CI recipe, cutting and signing a release |
 | [ai-workflow.md](docs/ai-workflow.md) | a change request from design to code |

@@ -39,6 +39,9 @@ replaces the default type of that code.
 | `DEF` | Defect | `affected_items`, `found_in_release` → REL |
 | `REL` | Release record | `included_items` → CR |
 
+The fields of each type and their values:
+https://github.com/itercharles/MedHarness/blob/main/docs/configuration.md#item-fields
+
 A link is written on the child and points up to its parent. Which links are
 required is `required_traceability` — a default you can override in `global.yaml`.
 

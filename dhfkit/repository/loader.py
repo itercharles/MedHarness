@@ -171,8 +171,10 @@ class ItemLoader:
         # 4. Required fields
         for field in required_fields:
             if not data.get(field):
+                options = field_configs.get(field, {}).get('options')
                 raise ValidationError(
                     f"{file_path.name}: Required field '{field}' is missing or empty"
+                    + (f". Must be one of: {options}" if options else "")
                 )
 
         # 5. Field value formats
@@ -237,9 +239,10 @@ class ItemLoader:
 
         elif field_format in ('multiselect', 'item_multiselect'):
             if not isinstance(value, list):
+                options = field_config.get('options') or []
                 raise ValidationError(
                     f"{file_path.name}: Field '{field_name}' must be a list, "
-                    f"got {type(value).__name__}"
+                    f"got {type(value).__name__}" + (f". Write it as [\"{options[0]}\"]" if options else "")
                 )
             if field_format == 'multiselect':
                 options = field_config.get('options', [])

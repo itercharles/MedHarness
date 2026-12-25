@@ -690,6 +690,9 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
         except Exception as exc:
             errors.append(f"{item['id']}: the version could not be updated: {exc}")
 
+    none_found = [] if manifests_parsed or packages or errors else [
+        "no dependency file was found in the project root: name one with --dependency-file, or list your sources in "
+        "DHF/config/soup-sources.yaml. A product that ships no third-party component needs neither"]
     return {
         "dependency_files": manifests_parsed,
         "packages_found": len(packages),
@@ -700,7 +703,7 @@ def sync_soup_items(dhf: Path, dependency_files: list[Path]) -> dict:
             for e in updated
         ],
         "not_shipped": [{"id": it["id"], "name": it.get("name", "")} for it in diff["not_shipped"]],
-        "warnings": [
+        "warnings": none_found + [
             f"{pkg['name']}: no exact version in {pkg.get('source') or '?'} (`{pkg['version']}`), so it is not scanned; "
             "name a lockfile with --dependency-file, or record the version in use on its SOUP item"
             for pkg, item in [(e["pkg"], e["item"]) for e in diff["matched"] + updated]
