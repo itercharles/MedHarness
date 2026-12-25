@@ -66,7 +66,12 @@ def prepare_release(dhf_path: Path, private_key: Path, version: str) -> Plan | N
     manifest, problem = load_manifest(dhf_path, version)
     if manifest is None:
         raise ApprovalError(problem)
+    from medharness.services.verify_approval import changed_since  # noqa: PLC0415
+
     config = standing.store.config
+    if stale := changed_since(manifest, dhf_path, standing.store):
+        more = f" ({len(stale) - 1} more: `medharness verify approval --release {version}` lists them.)" if len(stale) > 1 else ""
+        raise ApprovalError(f"Not signed, as the signature would not count. {stale[0]}{more}")
     held = set(approver.roles)
     owned = [{"id": code, "hash": entry["hash"]} for code, entry in manifest["documents"].items()
              if held & set(roles_for(config, code))]

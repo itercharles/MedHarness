@@ -192,8 +192,12 @@ def _release(standing: Standing, dhf_path: Path, version: str, *, issued: bool =
             f"release {version}: the {'release' if doc_id == RELEASE_ID else doc_id + ' document'} has no signature over its current "
             f"content. It needs one from {' or '.join(roles)}: {', '.join(names) if names else 'no one on approvers.yaml holds it yet'}. "
             f"{what_to_do}")
-    items = documented(standing.store.list_items(), config) + plan_records(standing.store)
-    return errors, drift(manifest, dhf_path, items), signed, len(wanted)
+    return errors, changed_since(manifest, dhf_path, standing.store), signed, len(wanted)
+
+
+def changed_since(manifest: dict, dhf_path: Path, store) -> list[str]:
+    """What changed in the DHF and the approvers list since the manifest was written."""
+    return drift(manifest, dhf_path, documented(store.list_items(), store.config) + plan_records(store))
 
 
 def _existed_at(repo_root: Path, since_ref: str, rel_path: str) -> bool:

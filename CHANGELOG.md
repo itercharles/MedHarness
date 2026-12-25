@@ -11,6 +11,14 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Added
+- `verify impact` warns when changed code reaches a requirement with a risk control, directly or through a requirement above it, and the CR names none of those controls or their risks (SRS-113, #712).
+- `verify impact` warns when nothing was compared (no `--cr`, and the branch is level with its base), when the branch is named for another CR than `--cr`, and when several dimensions give the same reason word for word (#710).
+- `verify dhf` warns about an item with no title, SOUP items and releases apart (#710).
+
+### Changed
+- `item approve --release` refuses to sign while the manifest is out of date, and names the command to rerun. Such a signature never counted (#710).
+
 ## [0.113.0] — 2026-12-24
 
 The warnings about what changed together in past change requests are gone, and an uncommitted merge of the base no longer counts as the branch's own change.

@@ -121,6 +121,8 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
             "cr_id": None, "since_ref": since_ref, "passed": True,
             "summary": (f"Nothing to check: there is no change since {since_ref}. Work already committed on it is not seen."
                         if level else "No change on this branch needs a CR."), "errors": [],
+            "warnings": [f"branch: nothing was compared, as there is no change since {since_ref}. If the work is already "
+                         f"committed on it, name the commit before it with --since-ref."] if level else [],
         })
     changed = "; ".join(part for part in (
         f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)
@@ -165,9 +167,12 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         *design_validation.impact_findings(dhf_path, cr_id, changed, code_changed),
     ]
     warnings = [
+        *design_validation.check_branch_names_the_cr(store.config, git.current_branch(repo_root), cr_id),
+        *design_validation.check_shared_dimension_reasons(cr_item),
         *design_validation.check_verification_quality(dhf_path, changed),
         *design_validation.check_near_duplicates(dhf_path, changed),
         *design_validation.check_risk_controls_above(dhf_path, cr_id, changed),
+        *design_validation.check_risk_controls_of_code(dhf_path, cr_id, changed, code_changed),
         *design_validation.check_code_ahead(dhf_path, cr_id, changed, code_changed),
         *design_validation.check_designs_beside_the_change(dhf_path, changed, code_changed),
         *design_validation.check_designs_that_mention_code(dhf_path, cr_id, changed, code_changed),

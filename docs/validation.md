@@ -71,7 +71,9 @@ CI runs the same suite split across parallel jobs, each test once, and the job `
 | `verify dhf`, a sentence that repeats its parent's | SRS-089 | covered |
 | `verify dhf`, a risk that is not evaluated | SRS-096 | covered |
 | `verify impact`, risk controls above a changed requirement | SRS-091 | covered |
+| `verify impact`, risk controls that changed code reaches | SRS-113 | covered |
 | `verify impact`, all findings at once with one update that answers them | SRS-095 | covered |
+| Slips a newcomer makes: no title, nothing compared, another CR's branch, one reason for several dimensions, a signature that cannot count | SRS-108 to SRS-112 | covered |
 | The base a branch is compared with when none is given | SRS-092 | covered |
 | `build plan` and `build code`, the record each leaves on the CR (`ai_runs`) | SRS-079 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |
@@ -84,13 +86,13 @@ The requirements were derived from what the commands do today ([interface](inter
 
 The suite above is the vendor's verification: it runs in this repository, with `pytest` and a checkout. `medharness build validation` is what a user runs where MedHarness is installed ([ADR-005](adr/ADR-005-installation-validation.md), [adopting](adopting.md#validating-your-installation)). It runs the validation set in `medharness/validation/`, which ships in the wheel: each case runs the CLI against a scratch project in a temporary directory and checks test points of a high-risk requirement. A case checks with `check()`, never `assert`, which `python -O` would remove. The set covers the gates, not `build validation` itself, which cannot be validated by the set it runs; the suite verifies it (SRS-071 to SRS-074).
 
-The set exercises every test point of the high-risk requirements, 258 points, each through the CLI:
+The set exercises every test point of the high-risk requirements, 263 points, each through the CLI:
 
 | Module | What it covers | Points |
 |---|---|---|
 | `medharness/validation/seeded.py` | The seeded-omission project: the honest change passes every gate, and each omission is stopped by the gate whose job it is | SRS-007 T4, SRS-008 T2, SRS-009 T2 and T3, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6, SRS-030 T4, SRS-031 T2, SRS-034 T3, SRS-075 T5 |
 | `medharness/validation/completion.py` | `verify dhf` on a completed CR and `verify tests --cr`, every point | SRS-002 to SRS-006 (26) |
-| `medharness/validation/impact.py` | `verify impact` with and without `--cr`, every point the seeded project does not cover | SRS-007 to SRS-015, SRS-075, SRS-107 (34) |
+| `medharness/validation/impact.py` | `verify impact` with and without `--cr`, every point the seeded project does not cover | SRS-007 to SRS-015, SRS-075, SRS-107, SRS-113 (39) |
 | `medharness/validation/approval.py` | `verify approval` and `item transition` of a REL to `released`, every point, with throwaway SSH keys (`medharness/validation/signing.py`); needs `ssh-keygen` | SRS-016 to SRS-023, SRS-080, SRS-081 (40) |
 | `medharness/validation/verification.py` | `verify tests`, every point | SRS-024 to SRS-029 (24) |
 | `medharness/validation/changes.py` | `verify impact`, the branch against `affected_items`, every point the seeded project does not cover; a store that keeps no item files is an adapter installed for the case through a real entry point | SRS-030 to SRS-034 (13) |

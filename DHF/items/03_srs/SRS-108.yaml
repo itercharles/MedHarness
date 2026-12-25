@@ -1,0 +1,11 @@
+id: SRS-108
+title: verify dhf names an item that has no title
+risk: low
+content: |-
+  `verify dhf` shall warn, naming the item, when an item whose type has a `title` has none or a blank one. A SOUP item, which goes by its name, and a release, which goes by its version, shall not be named. The warning shall never block, `--strict` included.
+verification_criteria: The warning names the item and is absent from `errors` with and without `--strict`.
+testing: |-
+  T1: An item whose title is missing, empty or spaces: a warning naming it, and no error under `--strict`.
+  T2: A SOUP item and a release without a title: no warning.
+verification_method:
+- Test
