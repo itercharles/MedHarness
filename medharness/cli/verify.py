@@ -185,7 +185,8 @@ def register(main):
         many links out (default 1; 0 turns that off). A requirement's parent and a changed
         item's risk controls must be settled the same way. Items that read like an existing one,
         grew by more than 40 lines, or changed wording without their test points are warnings.
-        So are one reason given word for word on several dimensions, and a branch named for another CR.
+        So are one reason given word for word on several dimensions, a branch named for another CR,
+        and changed code that reaches a risk control while the CR names no such control or risk.
 
         The branch's DHF changes must also be exactly the CR's `affected_items`, apart from the CR itself:
         an item the CR lists and the branch leaves alone fails, and so does one the branch changes and

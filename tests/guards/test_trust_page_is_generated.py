@@ -35,13 +35,13 @@ def test_every_seeded_omission_has_a_row(generator) -> None:
     from medharness.validation import seeded
 
     rows = generator._seeded_omissions()
-    assert len(rows) == len(seeded.STOPPED) + 5
+    assert len(rows) == len(seeded.STOPPED) + 6
     assert sum(1 for _, gate, _ in rows if gate is None) == sum(1 for _, gate, why in rows if why)
 
 
 def test_the_trust_page_stays_short_and_claims_no_completeness() -> None:
     text = (ROOT / "docs" / "trust.md").read_text(encoding="utf-8")
-    assert len(text.splitlines()) <= 72
+    assert len(text.splitlines()) <= 73
     for readme_or_doc in (text, (ROOT / "README.md").read_text(encoding="utf-8")):
         for phrase in ("guarantees completeness", "ensures correctness", "guaranteed complete"):
             assert phrase not in readme_or_doc.lower()

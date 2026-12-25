@@ -12,6 +12,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ## [Unreleased]
 
 ### Added
+- `verify impact` warns when changed code reaches a requirement with a risk control, directly or through a requirement above it, and the CR names none of those controls or their risks (SRS-113, #712).
 - `verify impact` warns when nothing was compared (no `--cr`, and the branch is level with its base), when the branch is named for another CR than `--cr`, and when several dimensions give the same reason word for word (#710).
 - `verify dhf` warns about an item with no title, SOUP items and releases apart (#710).
 

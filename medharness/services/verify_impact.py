@@ -172,6 +172,7 @@ def verify_impact(repo_root: Path, dhf_path: Path, cr_id: str | None, *, since_r
         *design_validation.check_verification_quality(dhf_path, changed),
         *design_validation.check_near_duplicates(dhf_path, changed),
         *design_validation.check_risk_controls_above(dhf_path, cr_id, changed),
+        *design_validation.check_risk_controls_of_code(dhf_path, cr_id, changed, code_changed),
         *design_validation.check_code_ahead(dhf_path, cr_id, changed, code_changed),
         *design_validation.check_designs_beside_the_change(dhf_path, changed, code_changed),
         *design_validation.check_designs_that_mention_code(dhf_path, cr_id, changed, code_changed),

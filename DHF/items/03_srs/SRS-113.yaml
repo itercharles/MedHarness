@@ -1,0 +1,14 @@
+id: SRS-113
+title: verify impact names the risk controls that changed code reaches and the CR passes over
+risk: high
+verification_method:
+- Test
+content: |-
+  `verify impact --cr` shall warn, in one line, when a changed file reaches, through the design that describes it, a requirement a risk control is linked to, or one below such a requirement, and the CR neither changes nor lists in `affected_risk_items` or `reviewed_items` any of those controls or the risks they mitigate. A control that also links to a requirement below the higher one shall count only for that requirement. Requirements the branch changed, and those above them, are left to SRS-009 and SRS-091. The warning shall name the requirements, the controls and the risks, and shall never block.
+verification_criteria: The warning is given when no control or risk is named and is absent when one is; the exit code is what it is without the warning.
+testing: |-
+  T1: Code whose requirement a control is linked to, the CR naming none: one warning naming the requirement, the control and the risk, and exit code 0.
+  T2: The control is linked only to a requirement above: the same, naming that one.
+  T3: The control or its risk in `affected_risk_items`, or the control in `reviewed_items`: no warning.
+  T4: The requirement changed too: the control is asked about once, by the check for changed requirements.
+  T5: The control is linked to the higher requirement and to another one below it that the code does not reach: no warning.

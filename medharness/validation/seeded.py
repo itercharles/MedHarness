@@ -160,6 +160,15 @@ def risk_control_above_left_out(repo: Path) -> None:
                                                     for uid in reviewed]))
 
 
+def risk_control_of_the_code_left_out(repo: Path) -> None:
+    """Only the dose code changes; the CR reviews the requirement it reaches and names no risk control, though RCM-001 controls it."""
+    _restore(repo, "SYS-001")
+    reviewed = ["SRS-001", "SWDD-001"]
+    _honest_cr(repo, affected_items=[], reviewed_items=reviewed, affected_risk_items=[],
+               impact_analysis=_analysis(anchors=[], unchanged=[{"id": uid, "reason": "still holds after the change"}
+                                                                for uid in reviewed]))
+
+
 def risk_control_of_the_requirement_left_out(repo: Path) -> None:
     """SRS-001 changes, which RCM-001 links to beside SYS-001; the CR reviews SYS-001 and records no risk impact."""
     edit_on_main(repo, "RCM-001", implements=["SYS-001", "SRS-001"])

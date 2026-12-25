@@ -1,4 +1,4 @@
-"""`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015, SRS-075, SRS-107).
+"""`verify impact`: the CR's record settles everything the branch reaches (SRS-007 to SRS-015, SRS-075, SRS-107, SRS-113).
 
 The seeded project covers SRS-007 T4, SRS-008 T2, SRS-009 T2 and T3, SRS-010 T4, SRS-011 T3, SRS-012 T3, SRS-013 T5 and T6, SRS-075 T5.
 """
@@ -451,7 +451,74 @@ def covering_reason_says_something(root: Path) -> None:
     _fails(root, "SWDD-001 is in `reviewed_items` but has no", "SRS-001 is in `reviewed_items` but has no")
 
 
+def _risk_warnings(root: Path) -> list[str]:
+    code, answer, _ = _impact(root)
+    check(code == 0, f"exited {code}: {answer['errors']}")
+    return [w for w in answer["warnings"] if "the changed code reaches" in w]
+
+
+def _names_the_control(root: Path, requirement: str) -> None:
+    _review(root, ["SRS-001", "SWDD-001"])
+    warned = _risk_warnings(root)
+    check(len(warned) == 1 and f"reaches {requirement}, controlled by RCM-001 (for RISK-001)" in warned[0], f"warned: {warned}")
+
+
+def code_reaches_a_controlled_requirement(root: Path) -> None:
+    edit_on_main(root, "RCM-001", implements=["SRS-001"])
+    _names_the_control(root, "SRS-001")
+
+
+def code_reaches_a_requirement_under_a_controlled_one(root: Path) -> None:
+    _names_the_control(root, "SYS-001")
+
+
+def naming_a_control_or_a_risk_settles_the_code(root: Path) -> None:
+    _review(root, ["SRS-001", "SWDD-001"])
+    for risk_item in ("RCM-001", "RISK-001"):
+        edit(root, "CR-001", affected_risk_items=[risk_item])
+        check(not (warned := _risk_warnings(root)), f"{risk_item} is named, and it warned: {warned}")
+    edit(root, "CR-001", affected_risk_items=[])
+    _review(root, ["SRS-001", "SWDD-001", "RCM-001"])
+    check(not (warned := _risk_warnings(root)), f"RCM-001 is reviewed, and it warned: {warned}")
+
+
+def changed_requirement_is_asked_about_once(root: Path) -> None:
+    edit(root, "SRS-001", content="The software applies the new dose constant.")
+    edit(root, "CR-001", affected_items=["SRS-001"], reviewed_items=["SYS-001", "SWDD-001"],
+         impact_analysis=_analysis(["SRS-001"], ["SYS-001", "SWDD-001"]))
+    code, answer, _ = _impact(root)
+    asked = [w for w in answer["warnings"] if "RCM-001" in w]
+    check(code == 0 and len(asked) == 1 and "the changed code reaches" not in asked[0], f"exited {code}, warned: {asked}")
+
+
+def code_beside_a_controlled_part(root: Path) -> None:
+    """SRS-001 and SRS-002 are both under SYS-001; the code is SRS-001's, and the control is linked to SYS-001 and SRS-002."""
+    starter(root, "Impact")
+    edit(root, "MODULE-001", paths=["src/dose.py"])
+    path = item_path(root, "SRS-001")
+    other = {**yaml.safe_load(path.read_text(encoding="utf-8")), "id": "SRS-002"}
+    path.with_name("SRS-002.yaml").write_text(yaml.safe_dump(other), encoding="utf-8")
+    edit(root, "RCM-001", implements=["SYS-001", "SRS-002"])
+    (root / "src").mkdir()
+    (root / "src" / "dose.py").write_text("DOSE = 1\n", encoding="utf-8")
+    commit_base(root)
+    (root / "src" / "dose.py").write_text("DOSE = 2\n", encoding="utf-8")
+
+
+def control_of_another_part_is_not_named(root: Path) -> None:
+    _review(root, ["SRS-001", "SWDD-001"])
+    check(not (warned := _risk_warnings(root)), f"RCM-001 is about SRS-002, and it warned: {warned}")
+
+
 CASES = [
+    Case("code_reaches_a_controlled_requirement", "SRS-113", ("T1",), code_change, code_reaches_a_controlled_requirement),
+    Case("code_reaches_a_requirement_under_a_controlled_one", "SRS-113", ("T2",), code_change,
+         code_reaches_a_requirement_under_a_controlled_one),
+    Case("naming_a_control_or_a_risk_settles_the_code", "SRS-113", ("T3",), code_change,
+         naming_a_control_or_a_risk_settles_the_code),
+    Case("changed_requirement_is_asked_about_once", "SRS-113", ("T4",), code_change, changed_requirement_is_asked_about_once),
+    Case("control_of_another_part_is_not_named", "SRS-113", ("T5",), code_beside_a_controlled_part,
+         control_of_another_part_is_not_named),
     Case("design_covers_what_it_implements", "SRS-107", ("T1",), code_change, design_covers_what_it_implements),
     Case("only_a_design_covers", "SRS-107", ("T2",), code_change, only_a_design_covers),
     Case("design_covers_nothing_else", "SRS-107", ("T3",), code_change, design_covers_nothing_else),
