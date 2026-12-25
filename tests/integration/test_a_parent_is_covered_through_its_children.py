@@ -116,3 +116,30 @@ def test_the_traceability_report_gives_the_parent_its_childrens_status(dhf: Path
     statuses = {item["id"]: item["status"] for level in matrix["coverage"].values() for item in level}
     assert statuses["SYS-001"] == statuses["CRS-001"] == "failed"
     assert statuses["SRS-001"] == "verified"
+
+
+def test_the_release_reports_say_what_a_verified_item_rests_on(dhf: Path, tmp_path: Path) -> None:
+    junit = _junit(tmp_path, ("drawn", "SRS-001", True), ("scale", "SRS-002", True))
+    CliRunner().invoke(main, ["--dhf", str(dhf), "build", "release", "--release", "1.0.0",
+                              "--out-dir", str(tmp_path / "out"), "--junit", str(junit)])
+    report = next((tmp_path / "out").rglob("Requirements_Traceability_Report.json"))
+    items = {i["id"]: i for level in json.loads(report.read_text(encoding="utf-8"))["coverage"].values() for i in level}
+    assert items["CRS-001"]["through"] == ["SYS-001"] and items["SYS-001"]["through"] == ["SRS-001", "SRS-002"]
+    assert "through" not in items["SRS-001"]
+
+    page = report.with_suffix(".html").read_text(encoding="utf-8")
+    assert "none of its own; through SRS-001, SRS-002" in page and "drawn [PASS] (T1)" in page
+    risk = next((tmp_path / "out").rglob("Risk_to_Control_Measures_Traceability_Report.html")).read_text(encoding="utf-8")
+    assert ">Risk to Control Measures Traceability Report</h1>" in risk
+
+
+def test_the_change_request_document_names_the_risks_the_change_touches(dhf: Path, tmp_path: Path) -> None:
+    store = open_store(dhf)
+    store.create_item({"type": "RISK", "title": "A wrong dose is read"})
+    store.create_item({"type": "CR", "title": "Bolder scale", "affected_items": ["SRS-002"], "affected_risk_items": ["RISK-001"]})
+    CliRunner().invoke(main, ["--dhf", str(dhf), "build", "release", "--release", "1.0.0", "--out-dir", str(tmp_path / "out"),
+                              "--junit", str(_junit(tmp_path, ("drawn", "SRS-001", True)))])
+    page = next((tmp_path / "out").rglob("CR_Specification*.html")).read_text(encoding="utf-8")
+    touched = page.split("Risks and Risk Controls the Change Touches")[1]
+    assert "RISK-001: A wrong dose is read" in touched.split("</ul>")[0]
+    assert "SRS-002: The dose scale is shown" in page

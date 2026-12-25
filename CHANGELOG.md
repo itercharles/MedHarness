@@ -17,6 +17,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 - `verify dhf` warns about an item with no title, SOUP items and releases apart (#710).
 
 ### Changed
+- The release's traceability reports carry their own names, show the test points each test covers, and say which items a requirement without a test of its own is verified through. The change request document names the risks and controls a change touches (#719).
 - `item approve --release` refuses to sign while the manifest is out of date, and names the command to rerun. Such a signature never counted (#710).
 
 ## [0.113.0] — 2026-12-24

@@ -63,11 +63,13 @@ Run the script once: a second run creates every item again, under new IDs. To st
 ## Keeping the IDs you have
 
 The script above numbers every item afresh. If your requirements already have IDs that other documents cite, keep them: write
-the YAML files yourself and tell each type its prefix. This also takes a risk table. From Word or Markdown, copy the
-tables into a spreadsheet and export that.
+the YAML files yourself and tell each type its prefix. This also takes a risk table. Copy the
+tables into one sheet, from Word or from a Markdown page as it is displayed, and export it as "CSV UTF-8". A Word cell with several
+paragraphs can arrive as several rows: join them again, or the script names the rows that have no ID.
 
-Save as `trace.csv`. `links` holds the IDs a row points at, separated by spaces. A RISK row points at nothing; its control is an RCM
-row that names the risk and the requirements that carry it out.
+Save as `trace.csv`. `links` holds the IDs a row points at, separated by spaces, commas or semicolons. A RISK row points at nothing; its control is an RCM
+row that names the risk and the requirements that carry it out, at least one of them a SYS. Any other column whose name is
+[a field of the type](configuration.md), such as `verification_criteria` or `severity_pre`, is copied when it is filled.
 
 ```csv
 id,type,title,content,links
@@ -81,18 +83,31 @@ CTRL-4,RCM,Alarm at the limit,The alarm is raised at the fever limit.,HAZ-3 SYS-
 Save as `import_with_ids.py`, and run it in a project where `init` was run and the sample items were removed (`rm DHF/items/*/*.yaml`):
 
 ```python
-import csv, re
+import csv, io, re
 from pathlib import Path
 import dhfkit, yaml
 
 LINK = {"SYS": {"CRS": "satisfies"}, "SRS": {"SYS": "derives_from"},
         "RCM": {"RISK": "mitigates", "SYS": "implements", "SRS": "implements"}}
-rows = list(csv.DictReader(open("trace.csv", newline="", encoding="utf-8-sig")))
-type_of = {row["id"]: row["type"] for row in rows}
+text = Path("trace.csv").read_text(encoding="utf-8-sig")
+rows = list(csv.DictReader(io.StringIO(text, newline=""), delimiter=";" if ";" in text.split("\n")[0] else ","))
+type_of, prefix_of, problems = {}, {}, []
+for line, row in enumerate(rows, 2):
+    row.update({name: (value or "").strip() for name, value in row.items() if name})
+    uid, code = row["id"], row["type"]
+    prefix = re.fullmatch(r"(.*\D)\d+", uid)
+    if not prefix:
+        problems.append(f"row {line}: the ID {uid!r} does not end in a number after a prefix")
+    elif uid in type_of:
+        problems.append(f"row {line}: {uid} is there twice")
+    elif prefix[1] != prefix_of.setdefault(code, prefix[1]):
+        problems.append(f"row {line}: {uid} does not start with {prefix_of[code]}, as the {code} rows above do")
+    type_of[uid] = code
+if problems:
+    raise SystemExit("Nothing was imported. Correct trace.csv:\n" + "\n".join(problems))
 folder = {}
 defaults = Path(dhfkit.__file__).parent / "templates" / "config" / "doc_types"
-for code, uid in {row["type"]: row["id"] for row in rows}.items():
-    prefix = re.sub(r"\d+$", "", uid)
+for code, prefix in prefix_of.items():
     text = (defaults / f"{code.lower()}.yaml").read_text(encoding="utf-8")
     folder[code] = Path("DHF/items", yaml.safe_load(text)["directory"])
     target = Path("DHF/config/doc_types", f"{code.lower()}.yaml")
@@ -103,7 +118,8 @@ for row in rows:
     item = {"id": row["id"], "title": row["title"], "hazard" if code == "RISK" else "content": row["content"]}
     if code == "SYS":
         item["category"] = "Functional"
-    for uid in row["links"].split():
+    item.update({name: value for name, value in row.items() if value and name not in ("id", "type", "title", "content", "links")})
+    for uid in filter(None, re.split(r"[\s,;]+", row["links"])):
         if uid not in type_of:
             print(f"{row['id']} links to {uid}, which is not in the table")
         field = LINK[code].get(type_of.get(uid), next(iter(LINK[code].values())))

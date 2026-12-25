@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "importing.md"
@@ -77,3 +78,41 @@ def test_a_table_with_its_own_ids_keeps_them(tmp_path: Path) -> None:
     created = cli("item", "create", "--type", "SRS", "--data", '{"title": "Next", "derives_from": ["SYS-REQ-12"]}')
     assert json.loads(created.stdout)["id"] == "SW-REQ-097"
     assert "`SW-REQ-096`" in DOC.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def imports(tmp_path: Path):
+    """Run the script that keeps IDs on a table, in a project without the sample items."""
+    assert subprocess.run([sys.executable, "-m", "medharness", "init"], cwd=tmp_path, capture_output=True).returncode == 0
+    for sample in (tmp_path / "DHF/items").rglob("*.yaml"):
+        sample.unlink()
+    (tmp_path / "import_with_ids.py").write_text(_block("python", 1), encoding="utf-8")
+
+    def run(table: str) -> tuple[subprocess.CompletedProcess[str], dict[str, dict]]:
+        (tmp_path / "trace.csv").write_text(table, encoding="utf-8")
+        ran = subprocess.run([sys.executable, "import_with_ids.py"], cwd=tmp_path, capture_output=True, text=True)
+        return ran, {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in (tmp_path / "DHF/items").rglob("*.yaml")}
+    return run
+
+
+def test_a_table_as_excel_saves_it_is_read(imports) -> None:
+    ran, items = imports("\ufeffid;type;title;content;links;verification_criteria\n"
+                         "UR-1;CRS;Warned;The nurse is warned.;;\n"
+                         'SYS-1;SYS;Alarm;"The alarm shall:\n- sound; at once\n- stay";UR-1;An alarm within 2 s\n'
+                         "SYS-2;SYS;Limit;The limit is 38.0.;UR-1;\n"
+                         'SW-1 ;SRS;Report;It reports.;"SYS-1, SYS-2";\n')
+    assert ran.returncode == 0 and ran.stdout == "", ran.stderr
+    assert items["SW-1"]["derives_from"] == ["SYS-1", "SYS-2"]
+    assert items["SYS-1"]["content"] == "The alarm shall:\n- sound; at once\n- stay"
+    assert items["SYS-1"]["verification_criteria"] == "An alarm within 2 s" and "verification_criteria" not in items["SYS-2"]
+
+
+def test_a_table_with_ids_that_cannot_be_kept_imports_nothing_and_names_the_rows(imports) -> None:
+    ran, items = imports("id,type,title,content,links\nSW-1,SRS,A,a,\n,SRS,,second paragraph,\nSW-1,SRS,B,b,\nSW-2a,SRS,C,c,\nSW-3.2,SRS,D,d,\n")
+    assert ran.returncode == 1 and items == {}
+    assert ran.stderr.splitlines() == [
+        "Nothing was imported. Correct trace.csv:",
+        "row 3: the ID '' does not end in a number after a prefix",
+        "row 4: SW-1 is there twice",
+        "row 5: the ID 'SW-2a' does not end in a number after a prefix",
+        "row 6: SW-3.2 does not start with SW-, as the SRS rows above do"]

@@ -83,7 +83,7 @@ def _render_traceability_matrix(matrix: dict, output: Path, marks: str = "") -> 
     """
     import markdown as _markdown
 
-    md = format_traceability_matrix_markdown(matrix)
+    md = format_traceability_matrix_markdown(matrix, output.stem.replace("_", " "))
     html_body = _markdown.markdown(md, extensions=["tables", "fenced_code", "toc"])
     css_path = (
         Path(__file__).resolve().parents[2]
@@ -108,7 +108,7 @@ def _render_traceability_matrix(matrix: dict, output: Path, marks: str = "") -> 
     return output
 
 
-def format_traceability_matrix_markdown(matrix: dict) -> str:
+def format_traceability_matrix_markdown(matrix: dict, title: str = "Requirements Traceability Report") -> str:
     """Render matrix payload as a Markdown traceability matrix document."""
     columns: list[str] = matrix.get("columns") or []
     rows: list[dict] = matrix.get("rows") or []
@@ -120,7 +120,7 @@ def format_traceability_matrix_markdown(matrix: dict) -> str:
         return str(value).replace("\n", " ").replace("|", r"\|")
 
     lines: list[str] = []
-    lines.append("# Requirements Traceability Matrix")
+    lines.append(f"# {title}")
     lines.append("")
     lines.append(f"**Generated:** {datetime.now().isoformat(timespec='seconds')}")
     lines.append("")
@@ -180,8 +180,9 @@ def format_traceability_matrix_markdown(matrix: dict) -> str:
             lines.append("|---|---|---|---|")
             for it in items:
                 tests = ", ".join(
-                    f"{t['name']} [{t['status']}]" for t in it.get("tests") or []
-                ) or "—"
+                    f"{t['name']} [{t['status']}]" + (f" ({', '.join(points)})" if (points := t.get("testing_points")) else "")
+                    for t in it.get("tests") or []
+                ) or (f"none of its own; through {', '.join(it['through'])}" if it.get("through") else "—")
                 lines.append(
                     f"| {_esc(it.get('id'))} | {_esc(it.get('title') or '')} "
                     f"| {_esc(it.get('status', 'not_verified'))} | {_esc(tests)} |"
@@ -346,7 +347,7 @@ def _write_index(out_dir: Path, provenance: dict, tool_version: str) -> None:
         f"- Verdict: {verdict}\n"
         f"- MedHarness: {tool_version}\n"
         f"- Generated: {provenance['generated_at']}\n\n"
-        "`evidence-manifest.json` hashes every other file here.\n\n"
+        "`evidence-manifest.json` hashes every other file here, except the approval sheet, which `build approvals` adds after the signatures.\n\n"
         f"{bundle_index.render_index(top)}\n", encoding="utf-8")
 
 

@@ -112,7 +112,15 @@ No impact analysis is recorded.
 #### Affected Items
 
 {% for affected_id in item.affected_items %}
-- {{ affected_id }}
+- {{ affected_id }}{{ ": " ~ titles[affected_id] if titles[affected_id] }}
+{% endfor %}
+{% endif %}
+
+{% if item.affected_risk_items %}
+#### Risks and Risk Controls the Change Touches
+
+{% for affected_id in item.affected_risk_items %}
+- {{ affected_id }}{{ ": " ~ titles[affected_id] if titles[affected_id] }}
 {% endfor %}
 {% endif %}
 
@@ -144,7 +152,7 @@ Content drafted by `medharness build plan` or `build code`. Human review is the 
 {% include "other_fields.md.j2" %}
 
 {% if item.links %}
-#### Traceability
+#### All Linked Items
 
 {% for link in item.links %}
 - {{ link }}{{ ": " ~ titles[link] if titles[link] }}

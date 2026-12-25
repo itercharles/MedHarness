@@ -103,7 +103,7 @@ class TestVerificationRequiresEvidence:
     def test_a_linked_passing_test_verifies(self, tmp_path: Path) -> None:
         e = verification_evidence(ITEMS, TYPES, CONFIG, [_junit(tmp_path / "a.xml", "SRS-001")])
         assert e["SRS-001"] == {"verification_status": "verified",
-                                "test_cases": [{"name": "t › test_x", "status": "PASS"}]}
+                                "test_cases": [{"name": "t › test_x", "status": "PASS", "testing_points": []}]}
 
     def test_a_linked_failing_test_marks_failed(self, tmp_path: Path) -> None:
         e = verification_evidence(ITEMS, TYPES, CONFIG, [_junit(tmp_path / "a.xml", "SRS-001", failed=True)])
