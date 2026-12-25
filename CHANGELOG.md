@@ -11,7 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
-## [0.114.0] — 2026-12-25
+## [0.114.1] — 2026-12-25
+
+0.114.0 was tagged and never published: a test of ours failed on the release run (#722). This is the same tool.
 
 New warnings for what a change request can leave out without noticing, above all the risk controls that changed code reaches. None of them blocks. One thing that worked before is now refused: `item approve --release` does not sign while the release's manifest is out of date.
 

@@ -31,7 +31,8 @@ def _reader(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     work = tmp_path / "work"
     work.mkdir()
     return work, {
-        **os.environ,
+        # The release workflow runs on a tag, which is of this repository and not of the reader's project.
+        **{k: v for k, v in os.environ.items() if not k.startswith("GITHUB_REF")},
         "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}",
         "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
