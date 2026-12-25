@@ -223,6 +223,28 @@ def render_config() -> str:
     return "\n".join(lines)
 
 
+def render_item_fields() -> str:
+    import yaml
+
+    lines: list[str] = []
+    for path in sorted((ROOT / "dhfkit" / "templates" / "config" / "doc_types").glob("*.yaml")):
+        doc_type = yaml.safe_load(path.read_text(encoding="utf-8"))
+        lines += [f"#### {doc_type['code']}: {doc_type['name']}", "", "| Field | Holds |", "|---|---|"]
+        for prop in doc_type["properties"]:
+            if prop == "id":
+                continue
+            options, targets, kind = prop.get("options"), prop.get("target_types"), prop.get("format")
+            if options:
+                holds = ("a list of " if kind == "multiselect" else "one of ") + ", ".join(f"`{o}`" for o in options)
+            elif kind in ("relationship", "item_multiselect"):
+                holds = "a list of " + (" or ".join(targets) + " IDs" if targets else "item IDs")
+            else:
+                holds = {"list": "a list", "checkbox": "`true` or `false`", None: "structured data"}.get(kind, "text")
+            lines.append(f"| `{prop['name']}` | {holds}{' (required)' if prop.get('required') else ''} |")
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
 def _heading(where: str) -> str:
     return {
         "global.yaml": "`global.yaml`",
@@ -336,7 +358,7 @@ BLOCKS = {"reference": render_reference, "gates": render_gate_table,
 #: Other documents with generated blocks.
 OTHER_BLOCKS = {
     ROOT / "docs" / "for-quality.md": {"records": render_records},
-    ROOT / "docs" / "configuration.md": {"config": render_config},
+    ROOT / "docs" / "configuration.md": {"config": render_config, "item-fields": render_item_fields},
     ROOT / "docs" / "trust.md": {"seeded-count": render_seeded_count, "seeded-table": render_seeded_table},
     ROOT / "README.md": {"seeded-count": render_seeded_count},
 }

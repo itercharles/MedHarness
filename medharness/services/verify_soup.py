@@ -319,7 +319,7 @@ def soup_gate(
                            errors=[], warnings=[])
         return outcome(True, "No SOUP items in DHF.", errors=[],
                        warnings=["soup: no SOUP items in the DHF, so nothing was scanned. Run `medharness build soup` to fill "
-                                 "the register from your dependency files."])
+                                 "the register from your dependency files; a product that ships no third-party component needs none."])
 
     queries = [
         {"package": {"name": c["name"], "ecosystem": c["ecosystem"]}, "version": c["version"]}

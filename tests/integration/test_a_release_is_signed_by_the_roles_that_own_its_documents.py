@@ -148,7 +148,7 @@ def test_editing_an_item_after_the_manifest_fails_with_a_drift_finding(project: 
     answer = project.verify("--release", "1.0.0")
     assert answer["passed"] is False
     assert any("SWDD-001: was edited after the manifest" in e and "build release" in e for e in answer["errors"])
-    assert answer["summary"] == "Failed: release 1.0.0: 1 item(s) edited since the manifest was written, so no signature covers what ships"
+    assert answer["summary"] == "Failed: release 1.0.0: 1 change(s) since the manifest was written, so no signature covers what ships"
 
 
 @pytest.mark.dhf_links("SRS-021")

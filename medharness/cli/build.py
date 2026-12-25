@@ -285,6 +285,9 @@ def register(main):
             click.echo(f"WARN [release] {warning}", err=True)
         for err in result["errors"]:
             click.echo(f"FAIL [release] {err}", err=True)
+        if result["errors"]:
+            click.echo("`medharness verify dhf --strict` and `medharness verify tests --strict --junit <PATH>` print the fix "
+                       "for what they find.", err=True)
         if result["rel_id"] and approvers_path(ctx.obj["dhf"]).is_file():
             click.echo(f"Next: commit the REL item and DHF/releases/{version}/, then each signer runs "
                        f"`medharness item approve --release {version} --key <KEY>`.", err=True)

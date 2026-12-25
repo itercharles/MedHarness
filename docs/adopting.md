@@ -5,6 +5,7 @@ How to take MedHarness into a project, and where each part is documented.
 | You want to | Read |
 |---|---|
 | Try it first: change a requirement and fix what the gate names | [Ten-minute tutorial](tutorial.md) |
+| Go from an empty DHF through one change to a signed release | [Your first project](first-project.md) |
 | Add the CI gates, or cut a release | [CI and releases](ci.md) |
 | Let an agent plan and write a change, with your own agent or unattended in CI | [The AI-assisted CR workflow](ai-workflow.md) |
 | Keep the SOUP register, an SBOM and vulnerability checks | [SOUP, SBOM and vulnerabilities](soup.md) |
@@ -27,7 +28,7 @@ CI is the one piece you add yourself ([CI and releases](ci.md#setting-up-ci)).
 
 ## Bringing an existing DHF
 
-One YAML file per item; the types and links are listed in the `DHF/README.md` that `init` writes. A requirements spreadsheet becomes CRS, SYS and SRS items, one row per item ([a script that imports one](importing.md)). A risk register becomes RISK items with RCM items that `mitigates` them. A SOUP list becomes SOUP items. Test code stays in pytest, and generated documents come from `build release`.
+One YAML file per item; the types and links are listed in the `DHF/README.md` that `init` writes, and the fields of each in [Item fields](configuration.md#item-fields). A requirements spreadsheet becomes CRS, SYS and SRS items, one row per item ([a script that imports one](importing.md)). A risk register becomes RISK items with RCM items that `mitigates` them. A SOUP list becomes SOUP items. Test code stays in pytest, and generated documents come from `build release`.
 
 Run `medharness --dhf DHF verify dhf` as you go: it names the item, field and target of every broken link. While backfilling, leave `--strict` off, so coverage gaps warn and only schema, required links and dangling links fail ([what blocks a build](interface.md#what-blocks-a-build)).
 

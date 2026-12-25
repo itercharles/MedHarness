@@ -57,14 +57,16 @@ def judge_branch(
             "field": "dhf_branch",
             "issue": f"{cr_id}: lists {', '.join(unchanged)} in affected_items, "
                      f"but the branch does not change {'it' if len(unchanged) == 1 else 'them'} since {since_ref}.",
-            "fix": "Make the change the CR proposed, or update affected_items to match what this CR actually touches.",
+            "fix": "Make the change the CR proposed, or update affected_items to match what this CR actually touches. "
+                   "If the branch is for another CR, pass that one with --cr.",
         })
     elif not promised and not changed:
         findings.append({
             "field": "dhf_branch",
             "issue": f"{cr_id}: no DHF item YAML changes found on the branch since {since_ref}, "
                      f"and it lists no affected_items to check against.",
-            "fix": "Run `build plan` so the CR records what it affects.",
+            "fix": "Change the items the CR affects, on a branch of its own (develop/CR-NNN). Work already committed on "
+                   f"{since_ref} is not seen: name the commit before it with --since-ref.",
         })
     if unlisted := sorted(changed - promised - {cr_id}):
         findings.append({
@@ -114,9 +116,11 @@ def _verify_without_cr(repo_root: Path, dhf_path: Path, since_ref: str, store) -
                        f"diff: could not diff against {since_ref}: {exc}.",
                        git.how_to_reach(repo_root, since_ref))
     if not items and not files:
+        level = git.head(repo_root) == git.commit_of(repo_root, since_ref) and not git.dirty_paths(repo_root)
         return envelope_from("verify impact", {
             "cr_id": None, "since_ref": since_ref, "passed": True,
-            "summary": "No change on this branch needs a CR.", "errors": [],
+            "summary": (f"Nothing to check: there is no change since {since_ref}. Work already committed on it is not seen."
+                        if level else "No change on this branch needs a CR."), "errors": [],
         })
     changed = "; ".join(part for part in (
         f"DHF items {_list(items)}" if items else "", f"files {_list(files)}" if files else "") if part)

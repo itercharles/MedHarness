@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 
 import click
@@ -47,6 +48,12 @@ def _has_every_term(item: dict, terms: list[str]) -> bool:
     return all(term in text for term in terms)
 
 
+def _not_found(adapter, item_id: str) -> click.ClickException:
+    code = next((dt.code for dt in adapter.config.doc_types if item_id.upper().startswith(dt.prefix.upper())), None)
+    ids = f"medharness item list --type {code} --brief" if code else "medharness item list --brief"
+    return click.ClickException(f"Item '{item_id}' not found. `{ids}` shows the IDs, which are case-sensitive.")
+
+
 def register(main):
     @main.group("item")
     def item() -> None:
@@ -60,7 +67,7 @@ def register(main):
         adapter = open_store(ctx.obj["dhf"])
         result = adapter.get_item(item_id)
         if result is None:
-            raise click.ClickException(f"Item '{item_id}' not found.")
+            raise _not_found(adapter, item_id)
         click.echo(json.dumps(result, default=str))
 
 
@@ -87,7 +94,7 @@ def register(main):
         if linked_to is not None:
             anchor = adapter.get_item(linked_to)
             if anchor is None:
-                raise click.ClickException(f"Item '{linked_to}' not found.")
+                raise _not_found(adapter, linked_to)
             reached = set(anchor.get("all_linked_ids") or [])
             items = [it for it in items
                      if it["id"] in reached or linked_to in (it.get("all_linked_ids") or [])]
@@ -133,7 +140,7 @@ def register(main):
         except (ValidationError, ValueError) as e:
             raise click.ClickException(f"{item_id} not updated: {e}" if not str(e).startswith(item_id) else str(e)) from e
         if result is None:
-            raise click.ClickException(f"Item '{item_id}' not found.")
+            raise _not_found(adapter, item_id)
         click.echo(json.dumps(result, default=str))
         click.echo(f"✓ Updated {item_id}.", err=True)
 
@@ -153,7 +160,7 @@ def register(main):
         adapter = open_store(ctx.obj["dhf"])
         existing = adapter.get_item(item_id)
         if existing is None:
-            raise click.ClickException(f"Item '{item_id}' not found.")
+            raise _not_found(adapter, item_id)
         release_types = {dt.code for dt in adapter.config.doc_types if dt.role == "release"}
         try:
             held = releases_holding(Path(ctx.obj["dhf"]), existing, release_types)
@@ -175,7 +182,7 @@ def register(main):
         adapter = open_store(ctx.obj["dhf"])
         it = adapter.get_item(item_id)
         if it is None:
-            raise click.ClickException(f"Item '{item_id}' not found.")
+            raise _not_found(adapter, item_id)
         dt = adapter.config.doc_type_of(item_id)
         if dt and not dt.lifecycle:
             raise click.ClickException(f"{dt.code} has no lifecycle: {item_id} has no status to move.")
@@ -199,8 +206,10 @@ def register(main):
         """
         adapter = open_store(ctx.obj["dhf"])
         dt = adapter.config.doc_type_of(item_id)
-        it = adapter.get_item(item_id) if dt and dt.role == "release" else None
-        if it is not None:
+        it = adapter.get_item(item_id)
+        if it is None:
+            raise _not_found(adapter, item_id)
+        if dt and dt.role == "release":
             from dhfkit.exceptions import DHFDataError  # noqa: PLC0415
             from medharness.services.approval import ApprovalError  # noqa: PLC0415
             from medharness.services.verify_approval import RELEASED, unsigned  # noqa: PLC0415
@@ -216,7 +225,14 @@ def register(main):
         try:
             result = adapter.execute_transition(item_id, to_state)
         except ValueError as e:
-            raise click.ClickException(str(e)) from e
+            from medharness.services.verify_tests import closing_fix  # noqa: PLC0415
+
+            dhf = shlex.quote(str(ctx.obj["dhf"]))
+            fixes = [f"\n    Fix: {closing_fix(adapter.config, dhf, item_id, c['field'])}"
+                     for move in adapter.get_available_transitions(item_id) if move["to_state"] == to_state
+                     for c in move["criteria"]
+                     if c["id"] in move["blocking_criteria"] and c.get("check_type") != "not_listed_in"]
+            raise click.ClickException(str(e) + "".join(fixes)) from e
         click.echo(json.dumps(result, default=str))
         click.echo(f"✓ {item_id}: {result.get('status')}.", err=True)
 

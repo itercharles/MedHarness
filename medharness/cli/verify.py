@@ -140,8 +140,9 @@ def register(main):
                            f"{row['covered']} of {row['total']} {row['type']} covered by a passing test", err=True)
                 for uid in row.get("uncovered", []):
                     click.echo(f"      ↳ uncovered: {uid}", err=True)
-                    click.echo(f"        Fix: tag a passing test with {uid} — the JUnit property "
-                               f"medharness.links, or @links:{uid} in its name.", err=True)
+                    click.echo(f"        Fix: tag a passing test with {uid} — @pytest.mark.dhf_links(\"{uid}\") under pytest, "
+                               "with medharness installed in the environment that runs it; elsewhere the JUnit "
+                               f"property medharness.links, or @links:{uid} in its name.", err=True)
         for row in details(result).get("testing_points", []):
             if row["passed"]:
                 click.echo(

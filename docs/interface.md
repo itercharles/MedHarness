@@ -83,7 +83,7 @@ Every check answers from the machine it runs on, and none reads GitHub. During d
   "passed": false,
   "summary": "Failed: 1/3 requirement(s) covered by passing tests.",
   "errors": ["coverage: 0 of 1 SRS covered by a passing test; uncovered: SRS-001"],
-  "warnings": ["SRS-001: no verification_method declared — pass --strict to block on this"]
+  "warnings": ["SRS-001: no verification_method declared — pass --strict to block on this, as `build release` does. The method is Test, Inspection, Analysis or Demonstration"]
 }
 ```
 

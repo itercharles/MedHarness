@@ -83,5 +83,6 @@ PASS [impact] CR-002: its impact record holds for the branch.
 ```
 The `WARN` that is left reminds you that the requirement's test points may need to follow the change; it does not block.
 
-Next: the AI stages write this record for you: [ai-workflow.md](ai-workflow.md). The checks on every pull
+Next: close a change, release it and sign it, in a project of your own: [first-project.md](first-project.md).
+The AI stages write this record for you: [ai-workflow.md](ai-workflow.md). The checks on every pull
 request: [ci.md](ci.md). How far to trust them: [trust.md](trust.md).

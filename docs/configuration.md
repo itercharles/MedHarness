@@ -66,6 +66,189 @@ Everything reads this: `verify dhf`, `item create|update` (they refuse a link to
 
 **Severity and probability of a risk.** The shipped RISK type uses two five-step scales, where 1 is the least and 5 the worst: `S1` negligible to `S5` catastrophic, and `P1` improbable to `P5` frequent. `_pre` is before the risk controls, `_post` with them. MedHarness attaches no more meaning to a step than its order and does not derive `risk_acceptability` from them: define each step and your acceptance criteria in your risk management plan. To use other scales, override the RISK type and change the `options`. `verify dhf` warns about a risk with a blank hazard, effect, severity, probability or acceptability.
 
+## Item fields
+
+The fields of the default types, for `item create|update --data`. A type you override has the fields you give it. A list is
+written `["SYS-001"]`, also with one entry. Beside these an item may have a `status`, which `item transition` moves. `verify impact` prints the form
+of a CR's `impact_analysis`.
+
+<!-- BEGIN GENERATED: item-fields — python scripts/generate_interface.py -->
+#### CR: Change Request
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `description` | text |
+| `justification` | text |
+| `impact_assessment` | text |
+| `priority` | one of `High`, `Medium`, `Low` |
+| `requested_by` | text |
+| `assigned_to` | text |
+| `affected_items` | a list of item IDs |
+| `reviewed_items` | a list of item IDs |
+| `affected_risk_items` | a list of RISK or RCM IDs |
+| `target_version` | text |
+| `category` | text |
+| `implementation_notes` | text |
+| `triage_result` | structured data |
+| `impact_analysis` | structured data |
+| `ai_runs` | structured data |
+| `target_release` | a list of REL IDs |
+
+#### CRS: Customer Requirement
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `user_group` | text |
+| `source` | text |
+| `derives_from` | a list of UC IDs |
+| `rationale` | text |
+| `stakeholder` | text |
+| `priority` | one of `Critical`, `High`, `Medium`, `Low` |
+| `testing` | text |
+| `verification_criteria` | text |
+| `verification_method` | a list of `Test`, `Inspection`, `Analysis`, `Demonstration` |
+
+#### DEF: Defect
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `description` | text |
+| `steps_to_reproduce` | text |
+| `severity` | one of `Critical`, `High`, `Medium`, `Low` |
+| `priority` | one of `High`, `Medium`, `Low` |
+| `reported_by` | text |
+| `assigned_to` | text |
+| `violated_requirements` | a list of CRS or SYS or SRS or SWDD IDs |
+| `affected_items` | a list of item IDs |
+| `root_cause` | text |
+| `resolution` | text |
+| `found_in_release` | a list of REL IDs |
+| `release_rationale` | text |
+| `fixed_in_release` | a list of REL IDs |
+
+#### MODULE: Software Module
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `safety_class` | text |
+| `segregation_rationale` | text |
+| `paths` | a list |
+
+#### RCM: Risk Control Measure
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `mitigates` | a list of RISK IDs |
+| `implements` | a list of SYS or SRS IDs |
+| `control_type` | one of `Inherently Safe Design`, `Protective Measure`, `Information for Safety` |
+| `implementation_status` | one of `Planned`, `Implemented` |
+
+#### REL: Release
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `version` | text |
+| `content` | text |
+| `included_items` | a list of CR IDs |
+| `known_anomalies` | a list |
+| `release_notes` | text |
+
+#### RISK: Risk Analysis
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `hazard` | text |
+| `cause` | text |
+| `effect` | text |
+| `severity_pre` | one of `S1`, `S2`, `S3`, `S4`, `S5` |
+| `probability_pre` | one of `P1`, `P2`, `P3`, `P4`, `P5` |
+| `severity_post` | one of `S1`, `S2`, `S3`, `S4`, `S5` |
+| `probability_post` | one of `P1`, `P2`, `P3`, `P4`, `P5` |
+| `risk_acceptability` | one of `Acceptable`, `ALARP`, `Unacceptable` |
+| `risk_benefit` | text |
+
+#### SOUP: Software of Unknown Provenance
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `name` | text |
+| `version` | text |
+| `manufacturer` | text |
+| `license` | text |
+| `purpose` | text |
+| `homepage` | text |
+| `source` | text |
+| `ecosystem` | text |
+| `cve_count` | text |
+| `accepted_vulns` | a list |
+| `risk_rating` | text |
+| `safety_class` | text |
+| `verification_method` | text |
+
+#### SRS: Software Requirement
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `derives_from` | a list of SYS IDs |
+| `performance` | text |
+| `testing` | text |
+| `verification_criteria` | text |
+| `verification_method` | a list of `Test`, `Inspection`, `Analysis`, `Demonstration` |
+
+#### SWDD: Software Detailed Design
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `implements` | a list of SRS or SYS IDs |
+| `module` | a list of MODULE IDs |
+| `paths` | a list |
+
+#### SYS: System Requirement
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text (required) |
+| `category` | one of `Functional`, `Performance`, `Security`, `Usability`, `Reliability`, `Maintainability`, `Change Control`, `Document Management` (required) |
+| `verification_method` | a list of `Test`, `Inspection`, `Analysis`, `Demonstration` |
+| `critical_safety` | `true` or `false` |
+| `satisfies` | a list of CRS IDs |
+| `testing` | text |
+| `verification_criteria` | text |
+
+#### SYSARCH: System Architecture
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+| `design` | a list of SYS IDs |
+
+#### UC: Use Case
+
+| Field | Holds |
+|---|---|
+| `title` | text |
+| `content` | text |
+<!-- END GENERATED: item-fields -->
+
 ## What `verify impact` reads
 
 - The CR's `affected_items`: the branch's DHF changes must be exactly that list, apart from the CR itself. `--code-path PATH` also requires a change under PATH.
