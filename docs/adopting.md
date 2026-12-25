@@ -28,9 +28,11 @@ CI is the one piece you add yourself ([CI and releases](ci.md#setting-up-ci)).
 
 ## Bringing an existing DHF
 
-One YAML file per item; the types and links are listed in the `DHF/README.md` that `init` writes, and the fields of each in [Item fields](configuration.md#item-fields). A requirements spreadsheet becomes CRS, SYS and SRS items, one row per item ([a script that imports one](importing.md)). A risk register becomes RISK items with RCM items that `mitigates` them. A SOUP list becomes SOUP items. Test code stays in pytest, and generated documents come from `build release`.
+One YAML file per item; the types and links are listed in the `DHF/README.md` that `init` writes, and the fields of each in [Item fields](configuration.md#item-fields). A requirements spreadsheet becomes CRS, SYS and SRS items, one row per item ([scripts that import one](importing.md), with new IDs or the ones you have). A risk register becomes RISK items with RCM items that `mitigates` them. A SOUP list becomes SOUP items. Test code stays in pytest, and generated documents come from `build release`.
 
 Run `medharness --dhf DHF verify dhf` as you go: it names the item, field and target of every broken link. While backfilling, leave `--strict` off, so coverage gaps warn and only schema, required links and dangling links fail ([what blocks a build](interface.md#what-blocks-a-build)).
+
+Then give each MODULE its source folders in `paths`, and link the SWDD items that design it to the requirements they implement. Only then does a changed file reach a requirement. Expect the first pull requests to name files nobody owns, such as build scripts and drawings: add those to `unowned_paths` ([what `verify impact` reads](configuration.md#what-verify-impact-reads)).
 
 ### Change requests you already have
 

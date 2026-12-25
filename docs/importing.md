@@ -2,6 +2,7 @@
 
 For a team whose requirements live in a spreadsheet. Export it as CSV; a short script creates
 one item per row with `medharness item create` and links each to its parent, in a project made by `init`.
+If the requirements already have IDs, or you have a risk table too, go to [Keeping the IDs you have](#keeping-the-ids-you-have).
 
 ## The table
 
@@ -58,6 +59,66 @@ reports no error. Expect warnings: those about verification, one for the starter
 - `coverage: 2 SRS have no SWDD (SRS-002, SRS-003)` and `coverage: 2 SYS have no SYSARCH (SYS-002, SYS-003)`: the table holds no design.
 
 Run the script once: a second run creates every item again, under new IDs. To start over, delete the items it made.
+
+## Keeping the IDs you have
+
+The script above numbers every item afresh. If your requirements already have IDs that other documents cite, keep them: write
+the YAML files yourself and tell each type its prefix. This also takes a risk table. From Word or Markdown, copy the
+tables into a spreadsheet and export that.
+
+Save as `trace.csv`. `links` holds the IDs a row points at, separated by spaces. A RISK row points at nothing; its control is an RCM
+row that names the risk and the requirements that carry it out.
+
+```csv
+id,type,title,content,links
+UR-7,CRS,Fever warning,The nurse is warned when the patient has a fever.,
+SYS-REQ-12,SYS,Fever alarm,The system shall raise an alarm at 38.0 C or more.,UR-7
+SW-REQ-95,SRS,Compare with the limit,The software shall report a fever from 38.0 C upward.,SYS-REQ-12
+HAZ-3,RISK,Missed fever,No alarm for a patient with a fever.,
+CTRL-4,RCM,Alarm at the limit,The alarm is raised at the fever limit.,HAZ-3 SYS-REQ-12 SW-REQ-95
+```
+
+Save as `import_with_ids.py`, and run it in a project where `init` was run and the sample items were removed (`rm DHF/items/*/*.yaml`):
+
+```python
+import csv, re
+from pathlib import Path
+import dhfkit, yaml
+
+LINK = {"SYS": {"CRS": "satisfies"}, "SRS": {"SYS": "derives_from"},
+        "RCM": {"RISK": "mitigates", "SYS": "implements", "SRS": "implements"}}
+rows = list(csv.DictReader(open("trace.csv", newline="", encoding="utf-8-sig")))
+type_of = {row["id"]: row["type"] for row in rows}
+folder = {}
+defaults = Path(dhfkit.__file__).parent / "templates" / "config" / "doc_types"
+for code, uid in {row["type"]: row["id"] for row in rows}.items():
+    prefix = re.sub(r"\d+$", "", uid)
+    text = (defaults / f"{code.lower()}.yaml").read_text(encoding="utf-8")
+    folder[code] = Path("DHF/items", yaml.safe_load(text)["directory"])
+    target = Path("DHF/config/doc_types", f"{code.lower()}.yaml")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(re.sub(r"(?m)^prefix: .*$", f"prefix: {prefix}", text), encoding="utf-8")
+for row in rows:
+    code = row["type"]
+    item = {"id": row["id"], "title": row["title"], "hazard" if code == "RISK" else "content": row["content"]}
+    if code == "SYS":
+        item["category"] = "Functional"
+    for uid in row["links"].split():
+        if uid not in type_of:
+            print(f"{row['id']} links to {uid}, which is not in the table")
+        field = LINK[code].get(type_of.get(uid), next(iter(LINK[code].values())))
+        item.setdefault(field, []).append(uid)
+    folder[code].mkdir(parents=True, exist_ok=True)
+    (folder[code] / f"{row['id']}.yaml").write_text(yaml.safe_dump(item, sort_keys=False, allow_unicode=True), encoding="utf-8")
+```
+
+All IDs of one type must share a prefix and end in a number. The next item you create continues the numbering (`SW-REQ-096`).
+The type files it writes to `DHF/config/doc_types/` are yours from then on
+([what an override means](configuration.md#changing-the-defaults)).
+
+Then run `medharness verify dhf`. Expect it to find faults that were in the table all along: a link to a requirement that was removed,
+a requirement with no parent. Correct each, or take the link out. It also names the severity and probability each risk still
+needs; if your scales are not `S1` to `S5` and `P1` to `P5`, change the `options` in `DHF/config/doc_types/risk.yaml`.
 
 To write YAML files directly instead, see
 [configuration.md](configuration.md#items-from-another-system).
