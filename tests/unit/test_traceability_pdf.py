@@ -98,7 +98,7 @@ def test_format_matrix_markdown_renders_summary_and_matrix():
     }
     md = release.format_traceability_matrix_markdown(matrix)
 
-    assert "# Requirements Traceability Matrix" in md
+    assert "# Requirements Traceability Report" in md
     assert "UC → CRS → SYS" in md
     assert "**Total chains:** 2" in md
     assert "**Complete chains:** 1" in md

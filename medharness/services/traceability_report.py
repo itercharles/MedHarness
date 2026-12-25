@@ -26,7 +26,7 @@ def verification_evidence(
     config: Any,
     junit_paths: Iterable[Path] = (),
 ) -> dict[str, dict]:
-    """``{id: {verification_status, test_cases}}`` for every verifiable item.
+    """``{id: {verification_status, test_cases, through?}}`` for every verifiable item.
 
     Derived from the JUnit files alone, never read from the item: a stale
     ``verification_status: verified`` in the YAML must not stand in for
@@ -39,7 +39,8 @@ def verification_evidence(
     for run in read_test_evidence(junit_paths):
         if run.status == "SKIP":
             continue
-        test = {"name": f"{run.suite} › {run.name}" if run.suite else run.name, "status": run.status}
+        test = {"name": f"{run.suite} › {run.name}" if run.suite else run.name, "status": run.status,
+                "testing_points": run.testing_points}
         for item_id in run.links:
             results.setdefault(item_id, []).append(test)
 
@@ -62,11 +63,13 @@ def verification_evidence(
     worst = ("failed", "not_verified", "verified")
 
     def through(uid: str, path: frozenset[str]) -> str:
+        """The status of *uid*, noting on its evidence the children it was taken from, if any."""
         own = evidence[uid]["verification_status"]
         item = next(it for it in items if it["id"] == uid)
         kids = [k["id"] for k in children.get(uid, []) if k["id"] in evidence and k["id"] not in path]
         if evidence[uid]["test_cases"] or parse_testing_points(item.get("testing") or "") or not kids:
             return own
+        evidence[uid]["through"] = sorted(kids)
         statuses = {through(k, path | {uid}) for k in kids}
         return next(s for s in worst if s in statuses)
 
@@ -207,6 +210,7 @@ def traceability_report(
                 "title": titles.get(item_id, ""),
                 "status": evidence[item_id]["verification_status"],
                 "tests": evidence[item_id]["test_cases"],
+                **({"through": evidence[item_id]["through"]} if "through" in evidence[item_id] else {}),
             })
     for r in matrix["rows"]:
         for item_id in r.get("verified_through", []):
@@ -218,6 +222,7 @@ def traceability_report(
                 "title": titles.get(item_id, ""),
                 "status": evidence[item_id]["verification_status"],
                 "tests": evidence[item_id]["test_cases"],
+                **({"through": evidence[item_id]["through"]} if "through" in evidence[item_id] else {}),
             })
     for level in coverage.values():
         level.sort(key=lambda x: x["id"])
