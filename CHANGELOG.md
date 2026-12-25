@@ -11,6 +11,10 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.114.0] — 2026-12-25
+
+New warnings for what a change request can leave out without noticing, above all the risk controls that changed code reaches. None of them blocks. One thing that worked before is now refused: `item approve --release` does not sign while the release's manifest is out of date.
+
 ### Added
 - `verify impact` warns when changed code reaches a requirement with a risk control, directly or through a requirement above it, and the CR names none of those controls or their risks (SRS-113, #712).
 - `verify impact` warns when nothing was compared (no `--cr`, and the branch is level with its base), when the branch is named for another CR than `--cr`, and when several dimensions give the same reason word for word (#710).
