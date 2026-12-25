@@ -15,8 +15,8 @@ import yaml
 DOC = Path(__file__).resolve().parents[2] / "docs" / "importing.md"
 
 
-def _block(lang: str) -> str:
-    return re.search(rf"^```{lang}\n(.*?)^```$", DOC.read_text(encoding="utf-8"), re.S | re.M).group(1)
+def _block(lang: str, nth: int = 0) -> str:
+    return re.findall(rf"^```{lang}\n(.*?)^```$", DOC.read_text(encoding="utf-8"), re.S | re.M)[nth]
 
 
 def test_the_imported_items_are_linked_and_verify_dhf_has_no_error(tmp_path: Path) -> None:
@@ -52,3 +52,28 @@ def test_the_imported_items_are_linked_and_verify_dhf_has_no_error(tmp_path: Pat
     assert len(gaps) == 3 and all(f"`{gap}`" in DOC.read_text(encoding="utf-8") for gap in gaps)
     imported = set(ids.values())
     assert not [w for w in report["warnings"] if w.split(":")[0] in imported and "placeholder" in w]
+
+
+def test_a_table_with_its_own_ids_keeps_them(tmp_path: Path) -> None:
+    def cli(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, "-m", "medharness", *args], cwd=tmp_path, capture_output=True, text=True)
+
+    assert cli("init").returncode == 0
+    for sample in (tmp_path / "DHF/items").rglob("*.yaml"):
+        sample.unlink()
+    table = _block("csv", 1) + "SW-REQ-96,SRS,Second,Another requirement.,SYS-REQ-99\n"
+    (tmp_path / "trace.csv").write_text(table, encoding="utf-8")
+    (tmp_path / "import_with_ids.py").write_text(_block("python", 1), encoding="utf-8")
+    ran = subprocess.run([sys.executable, "import_with_ids.py"], cwd=tmp_path, capture_output=True, text=True)
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout == "SW-REQ-96 links to SYS-REQ-99, which is not in the table\n"
+
+    control = json.loads(cli("item", "get", "CTRL-4").stdout)
+    assert control["mitigates"] == ["HAZ-3"] and control["implements"] == ["SYS-REQ-12", "SW-REQ-95"]
+    assert (tmp_path / "DHF/items/11_rcm/CTRL-4.yaml").is_file()
+    errors = json.loads(cli("verify", "dhf").stdout)["errors"]
+    assert errors == ["SW-REQ-96: derives_from → SYS-REQ-99, which does not exist"], errors
+
+    created = cli("item", "create", "--type", "SRS", "--data", '{"title": "Next", "derives_from": ["SYS-REQ-12"]}')
+    assert json.loads(created.stdout)["id"] == "SW-REQ-097"
+    assert "`SW-REQ-096`" in DOC.read_text(encoding="utf-8")
