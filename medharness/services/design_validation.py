@@ -674,6 +674,33 @@ def impact_analysis_shape_errors(cr_id: str, ia, dhf: str) -> list[dict]:
     return errors
 
 
+def check_shared_dimension_reasons(cr_item: dict) -> list[dict]:
+    """A warning for each reason given word for word on more than one dimension. An `unchanged` reason may be shared."""
+    ia = cr_item.get("impact_analysis")
+    sharing: dict[str, list[str]] = {}
+    for entry in _entries(ia, "dimensions") if isinstance(ia, dict) and not triage_rejected(cr_item) else []:
+        if _text(entry.get("reason")):
+            sharing.setdefault(" ".join(entry["reason"].casefold().split()), []).append(str(entry.get("dimension")))
+    return [{
+        "code": "shared_reason",
+        "message": f"{cr_item['id']}: dimensions {', '.join(names)} give the same reason. "
+                   f"Say for each what the change does, or does not do, to it.",
+    } for names in sharing.values() if len(names) > 1]
+
+
+def check_branch_names_the_cr(config, branch: str | None, cr_id: str) -> list[dict]:
+    """A warning when the branch is named for one CR and another is judged."""
+    named = (branch or "").rsplit("/", 1)[-1]
+    doc_type = config.doc_type_of(named)
+    if (named == cr_id or doc_type is None or doc_type.role != "change_request"
+            or not named[len(doc_type.prefix):].isdigit()):
+        return []
+    return [{
+        "code": "branch_names_another_cr",
+        "message": f"{cr_id}: the branch is {branch}, which names {named}. Pass --cr {named} if the branch is for that one.",
+    }]
+
+
 def follow_ups(cr_item: dict | None) -> dict[str, str]:
     """The dimensions a CR left to another change, each with its reason."""
     ia = (cr_item or {}).get("impact_analysis")

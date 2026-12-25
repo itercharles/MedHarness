@@ -72,6 +72,7 @@ CI runs the same suite split across parallel jobs, each test once, and the job `
 | `verify dhf`, a risk that is not evaluated | SRS-096 | covered |
 | `verify impact`, risk controls above a changed requirement | SRS-091 | covered |
 | `verify impact`, all findings at once with one update that answers them | SRS-095 | covered |
+| Slips a newcomer makes: no title, nothing compared, another CR's branch, one reason for several dimensions, a signature that cannot count | SRS-108 to SRS-112 | covered |
 | The base a branch is compared with when none is given | SRS-092 | covered |
 | `build plan` and `build code`, the record each leaves on the CR (`ai_runs`) | SRS-079 | covered |
 | Low risk commands | none | rated, not specified: nothing evidence depends on them |

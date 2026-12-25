@@ -56,6 +56,16 @@ def resolve_since_ref(repo_root: Path, explicit: str | None = None) -> str:
     return ref if done.returncode == 0 and ref else DEFAULT_SINCE_REF
 
 
+def current_branch(repo_root: Path) -> str | None:
+    """The branch checked out, or None on a detached HEAD, as in most CI."""
+    try:
+        done = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"],
+                              capture_output=True, text=True, cwd=str(repo_root), check=False)
+    except FileNotFoundError:
+        return None
+    return done.stdout.strip() or None
+
+
 def _remotes(repo_root: Path) -> list[str] | None:
     """The repository's remotes; None outside a repository or without git."""
     try:

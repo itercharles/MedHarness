@@ -1,0 +1,11 @@
+id: SRS-109
+title: verify impact without a CR says when there was nothing to compare
+risk: medium
+content: |-
+  `verify impact` run without `--cr` shall warn that nothing was compared when the branch is level with its base and no work is uncommitted, so that a pass is not read as a check of work already committed on the base. The warning shall never block.
+verification_criteria: The warning is in `warnings` with exit code 0 when there is no change since the base, and is absent when there is one.
+testing: |-
+  T1: The base itself, nothing uncommitted: the warning, and exit code 0.
+  T2: A branch whose change, committed or not, needs no CR: no warning.
+verification_method:
+- Test

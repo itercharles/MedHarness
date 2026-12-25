@@ -111,6 +111,7 @@ def ci_structural_gate(
                                  "criterion to verify against",
                     })
         results["placeholders"] = _placeholders(adapter)
+        results["untitled"] = _untitled(adapter)
         results["unevaluated_risks"] = _unevaluated_risks(adapter)
         results["invalid_statuses"] = _invalid_statuses(adapter)
         results["completed_but_unmet"] = _completed_but_unmet(adapter, dhf_path)
@@ -319,6 +320,14 @@ def _unrelated_control_links(adapter) -> list[dict]:
     return found
 
 
+def _untitled(adapter) -> list[str]:
+    """The items with a blank `title`; a SOUP item goes by its name and a release by its version."""
+    return [item["id"] for item in adapter.list_items()
+            if (dt := adapter.config.get_doc_type(item["type"])) and dt.role not in ("soup", "release")
+            and any(p == "title" or isinstance(p, dict) and p.get("name") == "title" for p in dt.properties or [])
+            and not str(item.get("title") or "").strip()]
+
+
 def _placeholders(adapter) -> list[dict]:
     """Per item, the text fields (`short_text`, `long_text`) whose text matches one of the config's `placeholder_patterns`."""
     import re
@@ -497,7 +506,10 @@ def structural_findings(results: dict, dhf_path: Path, strict: bool) -> list[dic
         add("placeholder", "error" if strict else "warning", f"{p['id']}.{p['fields'][0]}",
             f"{p['id']}: placeholder text in {', '.join(p['fields'])}",
             f"{update} {p['id']} --data '{json.dumps({f: '<the real text>' for f in p['fields']})}'")
-    # A new check: a warning, even under --strict, until the next major.
+    # New checks: warnings, even under --strict, until the next major.
+    for uid in results.get("untitled", []):
+        add("title", "warning", f"{uid}.title", f"{uid}: has no title",
+            f"{update} {uid} --data '{{\"title\": \"<what it is, in a few words>\"}}'")
     for r in results.get("unevaluated_risks", []):
         add("risk", "warning", f"{r['id']}.{next(iter(r['fields']))}",
             f"{r['id']}: the risk is not evaluated: {', '.join(r['fields'])} {'is' if len(r['fields']) == 1 else 'are'} blank",

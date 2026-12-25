@@ -309,6 +309,24 @@ def test_an_approvers_list_edited_after_the_manifest_is_reported(project: Projec
     assert any("the approvers list changed after its manifest" in e for e in project.verify("--release", "1.0.0")["errors"])
 
 
+@pytest.mark.dhf_links("SRS-112")
+@pytest.mark.parametrize("stale", [
+    pytest.param("item", marks=pytest.mark.dhf_testing("T1")),
+    pytest.param("approvers", marks=pytest.mark.dhf_testing("T2")),
+])
+def test_a_release_whose_manifest_is_out_of_date_is_not_signed(project: Project, stale: str) -> None:
+    if stale == "item":
+        project.edit("SRS-001", content="Another limit.")
+    else:
+        project.write_approvers([*yaml.safe_load(project.approvers_file.read_text()),
+                                 entry("Mallory", project.keys["Mallory"], ["software-lead"])])
+    refused = project.sign("Lead")
+    assert refused.exit_code == 1 and refused.stdout == ""
+    assert "Not signed, as the signature would not count." in refused.stderr
+    assert "Rerun `medharness build release --release 1.0.0" in refused.stderr
+    assert project.records() == []
+
+
 @pytest.mark.dhf_links("SRS-018")
 @pytest.mark.dhf_testing("T3")
 def test_a_release_cannot_be_verified_without_an_approvers_list(tmp_path: Path) -> None:
