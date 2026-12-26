@@ -18,39 +18,32 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 WIDTH, HEIGHT, MARGIN, LINE, SIZE, CAPTION = 1000, 500, 24, 25, 17, 74
 BACK, BAR = "#0d1117", "#1f2937"
-TEXT, DIM, RED, GREEN, BLUE = "#e6edf3", "#8b949e", "#ff7b72", "#56d364", "#79c0ff"
+TEXT, GREEN = "#e6edf3", "#56d364"
 
-CHECK = "medharness verify impact --cr CR-001 --since-ref main"
-#: (caption, command shown, command run, seconds to read its output)
+#: (caption, command, seconds to read its output); one that starts with ">" is a request typed to the agent
 SCENES = [
-    ("The agent raises an infusion pump's rate limit. One line of code.",
-     "git diff main -- src/", "git diff main -U0 -- src/", 3),
-    ("It writes the paperwork too. On risk, it says there is nothing to do.",
-     'grep -A2 "dimension: risk" DHF/items/07_cr/CR-001.yaml', None, 3.5),
-    ("The check follows the links: this limit is what controls the over-infusion risk.",
-     CHECK, None, 7.5),
-    ("Once the risk is assessed, it passes. Whether 1500 is safe is still a person's call.",
-     f"git checkout -q 3-complete && {CHECK}", None, 4.5),
+    ("You ask your coding agent for a change, in one sentence.",
+     "> Log every rate change, so the service team can see what happened.", 1.5),
+    ("It drafts the design records: the need, the requirements, the design, the change request.",
+     'grep "^title" $(git diff --name-only main -- DHF/)', 5),
+    ("Each record links to the one above it and lists what to test. You review the draft.",
+     "cat DHF/items/03_srs/SRS-002.yaml", 5.5),
+    ("Ordinary code, never a model, checks that records, code and tests agree.",
+     "medharness verify impact --cr CR-002 && medharness verify tests --cr CR-002 --junit out", 5),
+    ("At release, the documents are generated. Nobody writes them.",
+     "ls artifacts/specifications", 4.5),
 ]
 
 
 def color(line: str) -> str:
-    if line.startswith(("FAIL", "Failed", "-MAX")) or "not_required" in line:
-        return RED
-    if line.startswith(("PASS", "+MAX")):
-        return GREEN
-    return TEXT if line.startswith("    reason") else DIM
+    return GREEN if line.startswith("PASS") else TEXT
 
 
 def output(command: str, cwd: Path) -> list[tuple[str, str]]:
     """What *command* prints for a person: the JSON a script reads is on stdout, and left out."""
     done = subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True)
     text = done.stderr if "medharness" in command else done.stdout
-    text, update, _ = text.partition("\nTo record all of it at once")
-    if update:
-        text += "[then one command that records all of it]"
-    lines = [ln for ln in text.splitlines() if not ln.startswith(("diff ", "index ", "--- ", "+++ ", "@@"))]
-    return [(part, color(line)) for line in lines
+    return [(part, color(line)) for line in text.splitlines()
             for part in textwrap.wrap(line, 92, subsequent_indent="    ", drop_whitespace=True) or [""]]
 
 
@@ -80,18 +73,22 @@ def main() -> None:
                                        font=big, fill=fill, anchor="mm")
         frames.append((image, ms))
 
-    card([('Your AI agent says "no risk impact".', TEXT), ("Who checks?", BLUE)], 2500)
+    card([("Medical software: every change needs design records.", TEXT), ("Let your AI agent draft them.", GREEN)], 3000)
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["bash", str(ROOT / "examples" / "pump-demo.sh")], cwd=tmp, check=True, capture_output=True)
         demo = Path(tmp) / "pump-demo"
-        subprocess.run(["git", "checkout", "-q", "2-incomplete"], cwd=demo, check=True)
-        for caption, shown, run, seconds in SCENES:
-            printed = output(run or shown, demo)
-            for end in range(0, len(shown), 4):
-                terminal([(f"$ {shown[:end]}█", TEXT)], caption, 40)
-            terminal([(f"$ {shown}", TEXT)], caption, 300)
-            terminal([(f"$ {shown}", TEXT), ("", TEXT), *printed], caption, round(seconds * 1000))
-    card([("Ordinary code decides, never a model.", TEXT), ("pip install medharness", GREEN)], 3000)
+        subprocess.run(["git", "checkout", "-q", "4-drafted"], cwd=demo, check=True)
+        subprocess.run(["pytest", "-q", "--junit-xml=out/junit.xml"], cwd=demo, check=True, capture_output=True)
+        subprocess.run(["medharness", "build", "release", "--release", "1.1.0", "--junit", "out", "--out-dir", "artifacts"],
+                       cwd=demo, check=True, capture_output=True)
+        for caption, command, seconds in SCENES:
+            asked = command.startswith(">")
+            shown, printed = (command, []) if asked else (f"$ {command}", output(command, demo))
+            for end in range(0, len(shown), 5):
+                terminal([(f"{shown[:end]}█", TEXT)], caption, 40)
+            terminal([(shown, TEXT)], caption, 300)
+            terminal([(shown, TEXT), ("", TEXT), *printed], caption, round(seconds * 1000))
+    card([("The agent drafts. Code checks. You decide.", TEXT), ("pip install medharness", GREEN)], 3000)
 
     print(f"{len(frames)} frames, {sum(ms for _, ms in frames) / 1000:.0f} s")
     gif = ROOT / "docs" / "assets" / "pump-demo.gif"

@@ -34,6 +34,7 @@ def demo(tmp_path_factory) -> Path:
     ("2-incomplete", "CR-001", ["RCM-001: depends on SYS-001", "RCM-001 controls SYS-001",
                                 "RISK-001 is mitigated by RCM-001"]),
     ("3-complete", "CR-001", []),
+    ("4-drafted", "CR-002", []),
 ])
 def test_each_branch_is_judged_as_shown(demo: Path, branch: str, cr: str | None, errors: list[str]) -> None:
     subprocess.run(["git", "checkout", "-q", branch], cwd=demo, check=True)
@@ -42,4 +43,21 @@ def test_each_branch_is_judged_as_shown(demo: Path, branch: str, cr: str | None,
     assert len(answer["errors"]) == len(errors), answer["errors"]
     for text, error in zip(errors, answer["errors"]):
         assert text in error
-        assert not cr or text in (ROOT / "README.md").read_text(encoding="utf-8"), "the README shows another output"
+
+
+def test_the_readme_shows_a_finding_as_it_is_printed(demo: Path) -> None:
+    subprocess.run(["git", "checkout", "-q", "2-incomplete"], cwd=demo, check=True)
+    _, _, stderr = invoke(demo, "verify", "impact", "--cr", "CR-001", "--since-ref", "main")
+    shown = [ln for ln in (ROOT / "README.md").read_text(encoding="utf-8").splitlines() if ln.startswith("FAIL")]
+    assert shown and set(shown) <= set(stderr.splitlines())
+
+
+def test_the_drafted_change_goes_through_to_a_release(demo: Path) -> None:
+    subprocess.run(["git", "checkout", "-q", "4-drafted"], cwd=demo, check=True)
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "--junit-xml=out/junit.xml"], cwd=demo, check=True,
+                   env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True)
+    assert invoke(demo, "verify", "tests", "--cr", "CR-002", "--junit", str(demo / "out"))[0] == 0
+    code, answer, _ = invoke(demo, "build", "release", "--release", "1.1.0",
+                             "--junit", str(demo / "out"), "--out-dir", str(demo / "artifacts"))
+    assert code == 0, answer["errors"]
+    assert (demo / "artifacts/specifications/SRS_Specification_1.1.0.html").is_file()
