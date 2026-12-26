@@ -11,6 +11,18 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [0.114.2] — 2026-12-26
+
+The same tool as 0.114.1, with a new introduction. No command or check changed.
+
+### Changed
+- The README, its clip and the package description say what MedHarness is for: bringing the design records of a change up to the speed of AI-written code, safely (#724, #726, #728).
+- The charter's first promise is that the records keep up with the code. That a change can be trusted is the condition for it (#730).
+- The demo project, `examples/pump-demo.sh`, has a branch with a change whose records are drafted and complete (#726).
+
+### Fixed
+- The README's links to the documentation work on the PyPI page (#732).
+
 ## [0.114.1] — 2026-12-25
 
 0.114.0 was tagged and never published: a test of ours failed on the release run (#722). This is the same tool.
