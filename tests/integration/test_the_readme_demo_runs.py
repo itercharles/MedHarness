@@ -48,7 +48,8 @@ def test_each_branch_is_judged_as_shown(demo: Path, branch: str, cr: str | None,
 def test_the_readme_shows_a_finding_as_it_is_printed(demo: Path) -> None:
     subprocess.run(["git", "checkout", "-q", "2-incomplete"], cwd=demo, check=True)
     _, _, stderr = invoke(demo, "verify", "impact", "--cr", "CR-001", "--since-ref", "main")
-    shown = [ln for ln in (ROOT / "README.md").read_text(encoding="utf-8").splitlines() if ln.startswith("FAIL")]
+    shown = [ln.strip() for ln in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+             if ln.strip().startswith("FAIL")]
     assert shown and set(shown) <= set(stderr.splitlines())
 
 

@@ -22,16 +22,16 @@ TEXT, GREEN = "#e6edf3", "#56d364"
 
 #: (caption, command, seconds to read its output); one that starts with ">" is a request typed to the agent
 SCENES = [
-    ("You ask your coding agent for a change, in one sentence.",
+    ("Your engineer says what should change.",
      "> Log every rate change, so the service team can see what happened.", 1.5),
-    ("It drafts the design records: the need, the requirements, the design, the change request.",
-     'grep "^title" $(git diff --name-only main -- DHF/)', 5),
-    ("Each record links to the one above it and lists what to test. You review the draft.",
-     "cat DHF/items/03_srs/SRS-002.yaml", 5.5),
-    ("Ordinary code, never a model, checks that records, code and tests agree.",
-     "medharness verify impact --cr CR-002 && medharness verify tests --cr CR-002 --junit out", 5),
-    ("At release, the documents are generated. Nobody writes them.",
-     "ls artifacts/specifications", 4.5),
+    ("MedHarness and your agent draft the design records.",
+     'grep "^title" $(git diff --name-only main -- DHF/)', 4.5),
+    ("Your engineer corrects and approves the design.",
+     "cat DHF/items/03_srs/SRS-002.yaml", 5),
+    ("MedHarness checks that records, code and tests agree. No AI.",
+     "medharness verify impact --cr CR-002 && medharness verify tests --cr CR-002 --junit out", 4.5),
+    ("It generates the release documents.",
+     "ls artifacts/specifications", 3.5),
 ]
 
 
@@ -73,7 +73,7 @@ def main() -> None:
                                        font=big, fill=fill, anchor="mm")
         frames.append((image, ms))
 
-    card([("Medical software: every change needs design records.", TEXT), ("Let your AI agent draft them.", GREEN)], 3000)
+    card([("Build medical software", TEXT), ("at the speed of AI, safely.", GREEN)], 3000)
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["bash", str(ROOT / "examples" / "pump-demo.sh")], cwd=tmp, check=True, capture_output=True)
         demo = Path(tmp) / "pump-demo"
@@ -88,7 +88,7 @@ def main() -> None:
                 terminal([(f"{shown[:end]}█", TEXT)], caption, 40)
             terminal([(shown, TEXT)], caption, 300)
             terminal([(shown, TEXT), ("", TEXT), *printed], caption, round(seconds * 1000))
-    card([("The agent drafts. Code checks. You decide.", TEXT), ("pip install medharness", GREEN)], 3000)
+    card([("Your engineers focus on the design.", TEXT), ("pip install medharness", GREEN)], 3000)
 
     print(f"{len(frames)} frames, {sum(ms for _, ms in frames) / 1000:.0f} s")
     gif = ROOT / "docs" / "assets" / "pump-demo.gif"
