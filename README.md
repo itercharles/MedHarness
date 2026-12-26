@@ -58,6 +58,10 @@ To see it first, take the [ten-minute tutorial](docs/tutorial.md).
   FAIL [impact] CR-001: RCM-001 controls SYS-001, which changed, but RCM-001 is not in `affected_risk_items`.
   ```
 
+- **Everything can be traced, down to the code.** Linking requirements to tests is common. Linking them to code is the hard part.
+  Here you can start anywhere: from a requirement to its risks, design, code and tests, or from a line of code back to the
+  change request and the requirement behind it.
+
 <!-- BEGIN GENERATED: seeded-count — python scripts/generate_interface.py -->
 The seeded-omission set stops 13 of 18 ways of leaving something out of a change.
 <!-- END GENERATED: seeded-count -->
