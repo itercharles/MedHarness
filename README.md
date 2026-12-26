@@ -26,13 +26,26 @@ MedHarness has your AI agent do that work too, and checks the result.
 4. **MedHarness and your agent** write the code and tests.
 5. **MedHarness** checks that it all agrees, with ordinary code and no AI, and generates the release documents.
 
-## Works with the tools you have
+Run it in either place:
 
-- **Built-in storage.** The design history file (DHF) comes with it, kept in git. Nothing else to set up.
-- **Jira, spreadsheets or your QMS.** [Import your requirements](docs/importing.md) from a CSV export, with the IDs they have, and
-  file the generated HTML or PDF documents where you need them.
-- **Direct connections.** An [adapter](docs/architecture.md#item-adapters) can keep the records in another system. None ships for Jira or a
-  QMS yet, and some commands still need git. [Tell us which one you need](https://github.com/itercharles/MedHarness/discussions).
+- **At your desk,** with the coding agent you already use.
+- **In CI.** Label an issue, and CI drafts the design and opens a pull request. Your engineer reviews it there, and CI writes the
+  code the same way. [Set it up](docs/ai-workflow.md#wiring-it-into-github-actions) with GitHub Actions, and read
+  [what the agent can do](docs/ai-security.md) first.
+
+Whichever you choose, the [checks run in CI](docs/ci.md) before a change can merge.
+
+## Where your records live
+
+You choose:
+
+- **In MedHarness.** Storage for the design history file (DHF) is built in, using git. Already have requirements in Jira, a
+  spreadsheet or a QMS? [Import them](docs/importing.md) from a CSV export and keep their IDs.
+- **In your own system.** MedHarness can read and write records in Jira or a QMS through an [adapter](docs/architecture.md#item-adapters).
+  This is early: no ready-made adapter ships yet, and some commands still need git.
+  [Tell us which system you use](https://github.com/itercharles/MedHarness/discussions).
+
+Either way, release documents come out as HTML or PDF, ready to file wherever you need them.
 
 ## Quick start
 
