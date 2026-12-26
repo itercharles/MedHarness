@@ -28,11 +28,11 @@ MedHarness has your AI agent do that work too, and checks the result.
 
 ## Works with the tools you have
 
-- **Git and your coding agent**, out of the box, with any CI.
-- **Jira, spreadsheets or your QMS:** export your requirements as CSV and [import them](docs/importing.md), with the IDs they have.
-  File the generated release documents, HTML or PDF, in any QMS.
-- **A direct connection:** records can be kept in another system through an [adapter](docs/architecture.md#item-adapters).
-  None ships for Jira or a QMS yet, and not every command works that way. [Tell us which one you need](https://github.com/itercharles/MedHarness/discussions).
+- **Built-in storage.** The design history file (DHF) comes with it, kept in git. Nothing else to set up.
+- **Jira, spreadsheets or your QMS.** [Import your requirements](docs/importing.md) from a CSV export, with the IDs they have, and
+  file the generated HTML or PDF documents where you need them.
+- **Direct connections.** An [adapter](docs/architecture.md#item-adapters) can keep the records in another system. None ships for Jira or a
+  QMS yet, and some commands still need git. [Tell us which one you need](https://github.com/itercharles/MedHarness/discussions).
 
 ## Quick start
 
