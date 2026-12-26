@@ -17,7 +17,8 @@ DOCS = sorted(
     [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "CLAUDE.md"]
     + list((ROOT / "docs").rglob("*.md"))
 )
-LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+LINK = re.compile(r"\]\(([^)\s]+)\)")
+ON_GITHUB = "https://github.com/itercharles/MedHarness/blob/main/"
 
 
 def _slug(heading: str) -> str:
@@ -41,7 +42,8 @@ def _anchors(path: Path) -> set[str]:
 
 def _links(path: Path) -> list[str]:
     text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
-    return [t for t in LINK.findall(text) if not re.match(r"[a-z]+:", t)]
+    targets = [t.replace(ON_GITHUB, f"{ROOT}/") for t in LINK.findall(text)]
+    return [t for t in targets if not re.match(r"[a-z]+:", t)]
 
 
 @pytest.mark.parametrize("doc", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
@@ -55,6 +57,12 @@ def test_every_relative_link_resolves(doc: Path) -> None:
         elif anchor and dest.suffix == ".md" and anchor not in _anchors(dest):
             broken.append(f"{target} (no such heading)")
     assert not broken, f"{doc.relative_to(ROOT)}: " + ", ".join(broken)
+
+
+def test_the_readme_has_no_relative_links() -> None:
+    """PyPI shows the README as the project page and leaves relative links pointing at pypi.org."""
+    targets = LINK.findall((ROOT / "README.md").read_text(encoding="utf-8"))
+    assert [t for t in targets if not t.startswith(("https://", "#"))] == []
 
 
 def test_anchors_follow_githubs_rules(tmp_path: Path) -> None:
