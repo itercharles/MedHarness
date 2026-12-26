@@ -24,13 +24,13 @@ CHECK = "medharness verify impact --cr CR-001 --since-ref main"
 #: (caption, command shown, command run, seconds to read its output)
 SCENES = [
     ("The agent raises an infusion pump's rate limit. One line of code.",
-     "git diff main -- src/", "git diff main -U0 -- src/", 5),
+     "git diff main -- src/", "git diff main -U0 -- src/", 3),
     ("It writes the paperwork too. On risk, it says there is nothing to do.",
-     'grep -A2 "dimension: risk" DHF/items/07_cr/CR-001.yaml', None, 6),
+     'grep -A2 "dimension: risk" DHF/items/07_cr/CR-001.yaml', None, 3.5),
     ("The check follows the links: this limit is what controls the over-infusion risk.",
-     CHECK, None, 13),
+     CHECK, None, 7.5),
     ("Once the risk is assessed, it passes. Whether 1500 is safe is still a person's call.",
-     f"git checkout -q 3-complete && {CHECK}", None, 8),
+     f"git checkout -q 3-complete && {CHECK}", None, 4.5),
 ]
 
 
@@ -80,7 +80,7 @@ def main() -> None:
                                        font=big, fill=fill, anchor="mm")
         frames.append((image, ms))
 
-    card([('Your AI agent says "no risk impact".', TEXT), ("Who checks?", BLUE)], 4000)
+    card([('Your AI agent says "no risk impact".', TEXT), ("Who checks?", BLUE)], 2500)
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["bash", str(ROOT / "examples" / "pump-demo.sh")], cwd=tmp, check=True, capture_output=True)
         demo = Path(tmp) / "pump-demo"
@@ -88,10 +88,10 @@ def main() -> None:
         for caption, shown, run, seconds in SCENES:
             printed = output(run or shown, demo)
             for end in range(0, len(shown), 4):
-                terminal([(f"$ {shown[:end]}█", TEXT)], caption, 60)
-            terminal([(f"$ {shown}", TEXT)], caption, 600)
-            terminal([(f"$ {shown}", TEXT), ("", TEXT), *printed], caption, seconds * 1000)
-    card([("Ordinary code decides, never a model.", TEXT), ("pip install medharness", GREEN)], 5000)
+                terminal([(f"$ {shown[:end]}█", TEXT)], caption, 40)
+            terminal([(f"$ {shown}", TEXT)], caption, 300)
+            terminal([(f"$ {shown}", TEXT), ("", TEXT), *printed], caption, round(seconds * 1000))
+    card([("Ordinary code decides, never a model.", TEXT), ("pip install medharness", GREEN)], 3000)
 
     print(f"{len(frames)} frames, {sum(ms for _, ms in frames) / 1000:.0f} s")
     gif = ROOT / "docs" / "assets" / "pump-demo.gif"
