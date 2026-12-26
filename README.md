@@ -26,7 +26,13 @@ MedHarness has your AI agent do that work too, and checks the result.
 4. **MedHarness and your agent** write the code and tests.
 5. **MedHarness** checks that it all agrees, with ordinary code and no AI, and generates the release documents.
 
-Everything lives in your git repository, as small text files reviewed together with the code.
+## Works with the tools you have
+
+- **Git and your coding agent**, out of the box, with any CI.
+- **Jira, spreadsheets or your QMS:** export your requirements as CSV and [import them](docs/importing.md), with the IDs they have.
+  File the generated release documents, HTML or PDF, in any QMS.
+- **A direct connection:** records can be kept in another system through an [adapter](docs/architecture.md#item-adapters).
+  None ships for Jira or a QMS yet, and not every command works that way. [Tell us which one you need](https://github.com/itercharles/MedHarness/discussions).
 
 ## Quick start
 
