@@ -276,6 +276,30 @@ def change_no_cr_lists_is_a_warning(root: Path) -> None:
     check(not records, f"a CR record new since the last release is reported as an unlisted change: {records}")
 
 
+def code_between_releases(root: Path) -> None:
+    """Release 1.0.0 recorded and committed, with MODULE-001 owning src/."""
+    releasable(root)
+    edit(root, "MODULE-001", paths=["src/"])
+    (root / "src").mkdir()
+    (root / "src" / "dose.py").write_text("DOSE = 1\n", encoding="utf-8")
+    (root / ".gitignore").write_text("out/\n", encoding="utf-8")
+    commit_base(root, "release")
+    _released(root, "--write")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "Release 1.0.0")
+
+
+def code_no_cr_lists_is_a_warning(root: Path) -> None:
+    def warned() -> list[str]:
+        return [w for w in _released(root, version="1.1.0")["warnings"] if w.startswith("code: ")]
+
+    check(warned() == [], f"nothing changed, yet: {warned()}")
+    (root / "src" / "dose.py").write_text("DOSE = 2\n", encoding="utf-8")
+    git(root, "commit", "-qam", "hotfix")
+    check(len(warned()) == 1 and all(part in warned()[0] for part in ("src/dose.py", "release 1.0.0", "SRS-001", "SWDD-001")),
+          f"warnings: {warned()}")
+
+
 def first_release_warns_of_unfinished_crs(root: Path) -> None:
     _unfinished_cr(root)
     report = _released(root)
@@ -594,6 +618,7 @@ CASES = [
     Case("unfinished_crs_change_blocks_the_release", "SRS-083", ("T1",), releasable,
          unfinished_crs_change_blocks_the_release, tools=()),
     Case("change_no_cr_lists_is_a_warning", "SRS-083", ("T2",), releasable, change_no_cr_lists_is_a_warning, tools=()),
+    Case("code_no_cr_lists_is_a_warning", "SRS-083", ("T4",), code_between_releases, code_no_cr_lists_is_a_warning),
     Case("first_release_warns_of_unfinished_crs", "SRS-083", ("T3",), releasable, first_release_warns_of_unfinished_crs,
          tools=()),
     Case("failing_release_records_nothing", "SRS-048", ("T1",), releasable, failing_release_records_nothing, tools=()),

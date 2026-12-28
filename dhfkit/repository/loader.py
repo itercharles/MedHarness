@@ -2,6 +2,7 @@
 
 import copy
 import functools
+import re
 from pathlib import Path
 import yaml
 from typing import Any, Dict, List, Optional
@@ -77,8 +78,12 @@ class ItemLoader:
         # it silently shrinks every coverage denominator it would have been in.
         try:
             # The Item keeps references into what it is built from, and the parse is shared.
-            data = copy.deepcopy(_parse(file_path.read_bytes()))
+            raw = file_path.read_bytes()
+            data = copy.deepcopy(_parse(raw))
         except (OSError, yaml.YAMLError) as exc:
+            if isinstance(exc, yaml.YAMLError) and re.search(rb"^<<<<<<< ", raw, re.M):
+                raise ValidationError(f"{file_path} could not be read: it holds an unresolved merge conflict. Keep what is "
+                                      "right of both sides and remove the lines Git added (`<<<<<<<`, `=======`, `>>>>>>>`)") from exc
             raise ValidationError(f"{file_path} could not be read: {exc}") from exc
 
         if not data:

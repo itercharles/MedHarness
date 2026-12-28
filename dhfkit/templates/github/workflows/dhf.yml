@@ -104,6 +104,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+          fetch-depth: 0   # what changed since the previous release is read from the history
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/setup-python@v5

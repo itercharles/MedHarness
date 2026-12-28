@@ -149,4 +149,25 @@ def unfinished_changes(dhf: Path, version: str, cr_ids: list[str]) -> tuple[list
                           f"changed since release {previous['version']}. Complete it and include it, or undo its changes.")
     for uid in sorted(changed - listed - claimed):
         warnings.append(f"{uid}: changed since release {previous['version']}, but no CR in release {version} lists it.")
-    return errors, warnings
+    return errors, warnings + _unlisted_code(dhf, store, previous, version, [i for i in items if i["id"] in cr_ids])
+
+
+def _unlisted_code(dhf: Path, store, previous: dict, version: str, crs: list[dict]) -> list[str]:
+    """Warnings for a module's code that changed since the previous release and reaches an item no CR of this one lists."""
+    from medharness.services import git
+    from medharness.services.impact import code_dependents
+
+    try:
+        files = git.collect_code_changes(dhf.resolve().parent, previous.get("commit") or "", dhf)
+    except git.DiffUnavailable as exc:
+        return [f"code: what changed since release {previous['version']} was not compared with the CRs of release {version}: {exc}. "
+                "It needs the history back to that release's commit."]
+    listed = {uid for cr in crs for field in ("affected_items", "reviewed_items") for uid in cr.get(field) or []}
+    reached: dict[tuple[str, ...], list[str]] = {}
+    for path, modules in code_dependents(store, {"id": "", "reviewed_items": sorted(listed)}, files,
+                                         {"created": [], "updated": [], "deleted": []}).items():
+        if left := sorted({uid for unsettled in modules.values() for uid in unsettled}):
+            reached.setdefault(tuple(left), []).append(path)
+    return [f"code: {', '.join(paths[:5])}{f' and {len(paths) - 5} more' if len(paths) > 5 else ''} changed since release "
+            f"{previous['version']} and {'reaches' if len(paths) == 1 else 'reach'} {', '.join(left)}, but no CR in release "
+            f"{version} lists {'it' if len(left) == 1 else 'them'}." for left, paths in reached.items()]
