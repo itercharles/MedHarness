@@ -33,6 +33,7 @@ medharness item create --type MODULE --data '{"title": "Alarm module", "content"
 medharness item create --type SWDD --data '{"title": "is_fever", "content": "is_fever(temp) returns temp >= 38.0.", "implements": ["SRS-001"], "module": ["MODULE-001"]}'
 medharness item create --type RISK --data '{"title": "Missed fever", "hazard": "No alarm for a patient with a fever.", "cause": "Wrong limit.", "effect": "Late treatment.", "severity_pre": "S4", "probability_pre": "P3", "severity_post": "S4", "probability_post": "P1", "risk_acceptability": "Acceptable"}'
 medharness item create --type RCM --data '{"title": "Alarm at the limit", "content": "The alarm is raised at the fever limit.", "mitigates": ["RISK-001"], "implements": ["SYS-001", "SRS-001"]}'
+mkdir src tests
 medharness verify dhf --strict
 ```
 
@@ -41,7 +42,6 @@ medharness verify dhf --strict
 ## 3. Write the code and its test
 
 ```bash
-mkdir src tests
 printf 'def is_fever(temp):\n    return temp >= 38.0\n' > src/alarm.py
 printf '[pytest]\npythonpath = src\n' > pytest.ini
 cat > tests/test_alarm.py <<'EOF'

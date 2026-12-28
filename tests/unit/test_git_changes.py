@@ -25,9 +25,9 @@ class TestCollectPathChanges:
 
     def test_classifies_status_codes(self, tmp_path: Path):
         diff = (
-            "A\tapps/client/src/added.ts\n"
-            "M\tapps/client/src/modified.ts\n"
-            "D\tapps/client/src/deleted.ts\n"
+            "A\0apps/client/src/added.ts\0"
+            "M\0apps/client/src/modified.ts\0"
+            "D\0apps/client/src/deleted.ts\0"
         )
         with patch("subprocess.run", side_effect=[NO_MERGE, _completed("base\n", 0), _completed(diff, 0), _completed("", 0)]):
             result = collect_path_changes(tmp_path, "origin/main", "apps/")
@@ -54,10 +54,10 @@ class TestCollectPathChanges:
 class TestCollectDhfItemChanges:
     def test_extracts_ids_and_skips_non_yaml(self, tmp_path: Path):
         diff = (
-            "A\tDHF/items/01_sys/SYS-001.yaml\n"
-            "M\tDHF/items/02_srs/SRS-002.yaml\n"
-            "D\tDHF/items/02_srs/SRS-099.yaml\n"
-            "M\tDHF/items/02_srs/README.md\n"     # non-yaml — skipped
+            "A\0DHF/items/01_sys/SYS-001.yaml\0"
+            "M\0DHF/items/02_srs/SRS-002.yaml\0"
+            "D\0DHF/items/02_srs/SRS-099.yaml\0"
+            "M\0DHF/items/02_srs/README.md\0"     # non-yaml — skipped
         )
         with patch("subprocess.run", side_effect=[NO_MERGE, _completed("base\n", 0), _completed(diff, 0), _completed("", 0)]):
             result = collect_dhf_item_changes(tmp_path, "origin/main")

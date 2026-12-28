@@ -16,5 +16,6 @@ testing: |-
   T6: A file no design item names reaches every design item of its module.
   T7: A file a design item of another module names reaches that item and what it implements as well; in its own module it reaches what it did.
   T8: A design item that names only another module's files is reached by every file of its own module.
+  T9: A file that became a symbolic link, one whose name git quotes, and a submodule at another commit reach their module as any changed file.
 verification_method:
 - Test

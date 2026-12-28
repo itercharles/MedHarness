@@ -598,9 +598,9 @@ class TestGenerateCode:
     def test_files_changed_populated_from_git(self, tmp_path):
         dhf = bare_dhf(tmp_path / "DHF")
         diff_output = (
-            "A\tapps/client/src/foo.ts\n"
-            "M\tapps/client/src/bar.tsx\n"
-            "D\tpackages/shared-types/src/old.ts\n"
+            "A\0apps/client/src/foo.ts\0"
+            "M\0apps/client/src/bar.tsx\0"
+            "D\0packages/shared-types/src/old.ts\0"
         )
         with patch("medharness.services.llm._run_claude") as mock_claude, \
              patch("subprocess.run", side_effect=lambda cmd, **kw: MagicMock(

@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, dimensions, edit, edit_on_main, git, item_path, starter
+from medharness.validation.project import commit_base, dimensions, edit, edit_on_main, git, init_repo, item_path, starter
 
 REVIEWED = ["CRS-001", "SRS-001", "SYSARCH-001", "RCM-001"]
 
@@ -195,6 +195,35 @@ def file_reaches_a_design_of_another_module_that_names_it(root: Path) -> None:
 def design_that_names_only_another_module_describes_its_own(root: Path) -> None:
     edit_on_main(root, "SWDD-002", module=["MODULE-001"], paths=["lib/report.py"])
     check(_reached(root, "dose") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"}, "the design dropped out of its own module")
+
+
+def change_git_reports_otherwise_reaches_its_module(root: Path) -> None:
+    """A file that became a link, one whose name git quotes, and a submodule at another commit."""
+    dose = root / "src" / "dose.py"
+    dose.unlink()
+    dose.symlink_to("export.py")
+    _fails(root, "src/dose.py: changed")
+    git(root, "checkout", "--", "src")
+    quoted = root / "src" / 'dose"2.py'
+    quoted.write_text("VALUE = 1\n", encoding="utf-8")
+    _fails(root, 'src/dose"2.py: changed')
+    quoted.unlink()
+    vendored = root / "lib" / "vendor"
+    vendored.mkdir(parents=True)
+    init_repo(vendored)
+    git(vendored, "config", "user.email", "validation@medharness.invalid")
+    git(vendored, "config", "user.name", "MedHarness validation")
+    git(vendored, "commit", "-q", "--allow-empty", "-m", "1")
+    git(root, "stash", "-q")
+    git(root, "checkout", "-q", "main")
+    edit(root, "MODULE-001", paths=["src/", "lib/vendor/"])
+    git(root, "add", "lib/vendor", "DHF")
+    git(root, "commit", "-qm", "vendor")
+    git(root, "checkout", "-q", "feat")
+    git(root, "merge", "-q", "--no-edit", "main")
+    git(root, "stash", "pop", "-q")
+    git(vendored, "commit", "-q", "--allow-empty", "-m", "2")
+    _fails(root, "lib/vendor: changed, and through")
 
 
 def file_no_design_names_reaches_them_all(root: Path) -> None:
@@ -546,6 +575,8 @@ CASES = [
     Case("directory_and_glob_own_their_files", "SRS-010", ("T3",), code_change, directory_and_glob_own_their_files),
     Case("file_reaches_the_design_that_names_it", "SRS-010", ("T5",), two_designs, file_reaches_the_design_that_names_it),
     Case("file_no_design_names_reaches_them_all", "SRS-010", ("T6",), two_designs, file_no_design_names_reaches_them_all),
+    Case("change_git_reports_otherwise_reaches_its_module", "SRS-010", ("T9",), two_designs,
+         change_git_reports_otherwise_reaches_its_module),
     Case("file_reaches_a_design_of_another_module_that_names_it", "SRS-010", ("T7",), another_module,
          file_reaches_a_design_of_another_module_that_names_it),
     Case("design_that_names_only_another_module_describes_its_own", "SRS-010", ("T8",), another_module,

@@ -94,7 +94,10 @@ def unreviewed_dependents(store, cr_item: dict | None, dhf_item_changes: dict[st
 
 
 def owns(entry: str, path: str) -> bool:
-    return path.startswith(entry) if entry.endswith("/") else path == entry or fnmatchcase(path, entry)
+    """Whether a `paths` entry covers *path*. Git names a submodule as a file, without the `/` its folder ends in."""
+    if entry.endswith("/"):
+        return path.startswith(entry) or path == entry[:-1]
+    return path == entry or fnmatchcase(path, entry)
 
 
 def owners_beside(root: Path, items: list[dict], config: Any, path: str) -> list[str]:

@@ -170,6 +170,13 @@ def ci_test_coverage_gate(
                    "environment that runs pytest: its plugin writes the tags into the JUnit file.",
         })
         findings.append(failing_findings[-1])
+    if junit_paths and not evidence and any(row["uncovered"] for row in results):
+        failing_findings.append({
+            "error": f"junit: no test case in {_list([Path(p).name for p in junit_paths])}",
+            "fix": "Check that the tests ran and that the file is JUnit XML, with a <testcase> for each test. "
+                   "Runners with a format of their own, such as xUnit.net and NUnit, need a JUnit logger.",
+        })
+        findings.append(failing_findings[-1])
     errors = [f["error"] for f in closing + failing_findings] + [
         f"coverage: {row['covered']} of {row['total']} {row['type']} covered by a passing test; "
         f"uncovered: {_list(row['uncovered'])}"
