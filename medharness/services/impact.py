@@ -152,16 +152,16 @@ def module_reach(items: list[dict], config: Any) -> dict[str, dict]:
     return {m: {**v, "reaches": sorted(v["reaches"])} for m, v in sorted(modules.items())}
 
 
-def reached_by(module: dict, path: str, match=owns) -> list[str]:
-    """The items a changed file of *module* reaches: through the design items that describe it.
+def designs_reached(module: dict, path: str, match=owns) -> list[str]:
+    """The design items of *module* a changed file reaches, whether the module owns the file or a design of it names it.
 
-    A file none names reaches them all, since nobody has said whose it is.
+    A file of the module that none names reaches them all, since nobody has said whose it is.
     """
-    designs = module["designs"].values()
-    if not any(match(entry, path) for d in designs for entry in d["paths"]):
-        return module["reaches"]
-    return sorted({uid for d in designs if d["whole"] or any(match(entry, path) for entry in d["paths"])
-                   for uid in d["items"]})
+    designs = module["designs"]
+    named = [name for name, d in designs.items() if any(match(entry, path) for entry in d["paths"])]
+    if not any(match(entry, path) for entry in module["paths"]):
+        return named
+    return [name for name, d in designs.items() if d["whole"] or name in named] if named else list(designs)
 
 
 def mentions(text: str, path: str) -> bool:
@@ -181,11 +181,9 @@ def file_reach(modules: dict[str, dict], path: str, match=owns) -> dict[str, lis
     """``{module: [items]}`` for a file: through the module that owns it, and through any other module's design that names it."""
     reach = {}
     for name, module in modules.items():
-        if any(match(entry, path) for entry in module["paths"]):
-            reach[name] = reached_by(module, path, match)
-        elif named := {uid for d in module["designs"].values() if any(match(entry, path) for entry in d["paths"])
-                       for uid in d["items"]}:
-            reach[name] = sorted(named)
+        designs = designs_reached(module, path, match)
+        if designs or any(match(entry, path) for entry in module["paths"]):
+            reach[name] = sorted({uid for d in designs for uid in module["designs"][d]["items"]})
     return reach
 
 

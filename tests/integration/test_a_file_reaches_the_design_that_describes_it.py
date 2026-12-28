@@ -17,13 +17,28 @@ def _impact(root: Path) -> dict:
 
 @pytest.mark.dhf_links("SRS-010")
 @pytest.mark.dhf_testing("T5")
-def test_an_item_several_files_reach_is_one_finding_that_names_them(tmp_path: Path) -> None:
+def test_a_design_several_files_reach_is_one_finding_that_names_them(tmp_path: Path) -> None:
     two_designs(tmp_path)
     for name in ("dose", "shared"):
         (tmp_path / "src" / f"{name}.py").write_text("VALUE = 2\n")
-    errors = [e for e in _impact(tmp_path)["errors"] if "reaches SRS-001," in e]
-    assert len(errors) == 1
-    assert errors[0].startswith("src/dose.py: changed (with src/shared.py), and the design of MODULE-001 reaches SRS-001, ")
+    errors = _impact(tmp_path)["errors"]
+    assert len(errors) == 2, errors
+    assert errors[0].startswith("src/dose.py: changed (with src/shared.py), and through SWDD-001 of MODULE-001 it reaches SWDD-001, SRS-001: ")
+    assert errors[1].startswith("src/shared.py: changed, and through SWDD-002 of MODULE-001 it reaches SWDD-002, SRS-002: ")
+
+
+@pytest.mark.dhf_links("SRS-010")
+@pytest.mark.dhf_testing("T5")
+def test_a_requirement_two_designs_implement_is_asked_about_once_and_never_dropped(tmp_path: Path) -> None:
+    two_designs(tmp_path)
+    edit_on_main(tmp_path, "SWDD-002", implements=["SRS-001", "SRS-002"])
+    (tmp_path / "src" / "shared.py").write_text("VALUE = 2\n")
+    assert "SRS-001" in _impact(tmp_path)["errors"][0] and "SRS-001" not in _impact(tmp_path)["errors"][1]
+    (tmp_path / "src" / "shared.py").write_text("VALUE = 1\n")
+    (tmp_path / "src" / "export.py").write_text("VALUE = 2\n")
+    edit(tmp_path, "CR-001", reviewed_items=["SWDD-002"])
+    [error] = [e for e in _impact(tmp_path)["errors"] if "it reaches" in e]
+    assert "through SWDD-002 of MODULE-001 it reaches SRS-001, SRS-002: " in error, "a settled design still leads to what it implements"
 
 
 def _ahead(root: Path) -> list[str]:

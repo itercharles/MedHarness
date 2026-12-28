@@ -162,10 +162,11 @@ def _reached(root: Path, *files: str) -> set[str]:
     for name in files:
         (root / "src" / f"{name}.py").write_text("VALUE = 2\n", encoding="utf-8")
     errors = _fails(root)["errors"]
-    items = ("SWDD-001", "SRS-001", "SWDD-002", "SRS-002")
-    check(len(errors) == sum(any(f"reaches {uid}," in e for e in errors) for uid in items),
-          f"an item is asked about more than once: {errors}")
-    return {uid for uid in items if any(f"reaches {uid}," in e for e in errors)}
+    asked = [(e.split(" and through ")[1].split()[0], e.split(" it reaches ")[1].split(":")[0].split(", ")) for e in errors]
+    check(len({design for design, _ in asked}) == len(asked), f"a design has more than one finding: {errors}")
+    items = [uid for _, reached in asked for uid in reached]
+    check(len(items) == len(set(items)), f"an item is asked about more than once: {errors}")
+    return set(items)
 
 
 def file_reaches_the_design_that_names_it(root: Path) -> None:
@@ -201,8 +202,7 @@ def file_no_design_names_reaches_them_all(root: Path) -> None:
 
 def changed_file_reaches_its_module(root: Path) -> None:
     answer = _fails(root)
-    check(len(answer["errors"]) == 2 and all(e.startswith("src/dose.py: ") for e in answer["errors"]),
-          f"errors: {answer['errors']}")
+    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("src/dose.py: "), f"errors: {answer['errors']}")
     said = " ".join(answer["errors"])
     check(all(uid in said for uid in ("MODULE-001", "SWDD-001", "SRS-001")), f"errors: {answer['errors']}")
 
@@ -228,6 +228,17 @@ def unowned_file(root: Path) -> None:
     answer = _fails(root)
     check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("src/export.py: ")
           and "belongs to no module" in answer["errors"][0], f"errors: {answer['errors']}")
+
+
+def unowned_files_of_a_folder(root: Path) -> None:
+    _review(root, ["SWDD-001", "SRS-001"])
+    names = [f"extra{n}.py" for n in range(7)]
+    for path in [*(f"src/{name}" for name in names), "lib/report.py"]:
+        (root / path).parent.mkdir(exist_ok=True)
+        (root / path).write_text("VALUE = 1\n", encoding="utf-8")
+    errors = _fails(root)["errors"]
+    check([e.split(":")[0] for e in errors] == ["lib/report.py", "src/extra0.py"], f"errors: {errors}")
+    check(all(name in errors[1] for name in names) and "report.py" not in errors[1], f"a file is left out: {errors}")
 
 
 def exemptions_can_be_taken_away(root: Path) -> None:
@@ -540,6 +551,7 @@ CASES = [
     Case("design_that_names_only_another_module_describes_its_own", "SRS-010", ("T8",), another_module,
          design_that_names_only_another_module_describes_its_own),
     Case("unowned_file", "SRS-011", ("T1",), code_change, unowned_file),
+    Case("unowned_files_of_a_folder", "SRS-011", ("T4",), code_change, unowned_files_of_a_folder),
     Case("exemptions_can_be_taken_away", "SRS-011", ("T2",), code_change, exemptions_can_be_taken_away),
     Case("rejected_cr_changing_items", "SRS-012", ("T1",), sys_change, rejected_cr_changing_items),
     Case("rejected_cr_changing_code", "SRS-012", ("T2",), code_change, rejected_cr_changing_code),

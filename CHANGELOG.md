@@ -11,6 +11,9 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- `verify impact` prints one FAIL line per design item that changed code reaches, naming every unsettled item it leads to, and one per folder for files no module owns, naming every file. It printed one per item and one per file. What fails is the same; `errors` holds fewer, longer entries, each still starting with a file path (SRS-010, SRS-011, #714).
+
 ## [0.114.2] — 2026-12-26
 
 The same tool as 0.114.1, with a new introduction. No command or check changed.
