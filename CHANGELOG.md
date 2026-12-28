@@ -23,6 +23,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 ### Fixed
 - `verify impact` follows three changes it passed over: a file that became a symbolic link, a file whose name holds `"` or `\`, and a submodule at another commit in a module's folder, also with `ignore = all` in `.gitmodules` (SRS-010).
 - An item file with an unresolved merge conflict is called that, not a YAML error.
+- `verify approval --release` of a release issued earlier says to check it on its own commit. It said to rebuild it, which `build release` refuses.
 
 ## [0.114.2] — 2026-12-26
 

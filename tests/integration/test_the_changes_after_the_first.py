@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from fixtures.approvals import build_project
 
 from medharness.validation.case import invoke
 from medharness.validation.project import edit, git, item_path
@@ -67,3 +68,17 @@ def test_a_previous_release_out_of_reach_is_said(tmp_path: Path) -> None:
     manifest.write_text(text.replace(line, "commit: " + "0" * 40), encoding="utf-8")
     [warning] = _code(tmp_path)
     assert "what changed since release 1.0.0 was not compared" in warning
+
+
+@pytest.mark.parametrize("status", ["draft", "released"])
+def test_an_issued_release_is_sent_to_its_own_commit_not_to_a_rebuild(tmp_path: Path, status: str) -> None:
+    """`build release --write` refuses to rebuild a release that moved on, so the advice to do so led nowhere."""
+    project = build_project(tmp_path)
+    project.ready_to_release()
+    project.release()
+    rel = next(p.stem for p in (project.dhf / "items").rglob("REL-*.yaml") if "version: 1.0.0" in p.read_text())
+    project.edit(rel, status=status)
+    project.edit("SYS-001", content="Changed for the next release.")
+    [error] = [e for e in project.verify("--release", "1.0.0")["errors"] if e.startswith("SYS-001: was edited")]
+    assert ("Rerun `medharness build release" in error) is (status == "draft")
+    assert ("check out the commit that issued it" in error) is (status == "released")

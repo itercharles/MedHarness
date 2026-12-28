@@ -132,12 +132,13 @@ def load_manifest(dhf_path: Path, version: str) -> tuple[dict | None, str | None
     return data, None
 
 
-def drift(manifest: dict, dhf_path: Path, items: list[dict]) -> list[str]:
-    """What changed in the DHF since the manifest was written."""
+def drift(manifest: dict, dhf_path: Path, items: list[dict], *, issued: bool = False) -> list[str]:
+    """What changed in the DHF since the manifest was written. An *issued* release is not rebuilt."""
     version = manifest.get("version")
     hashes = item_hashes(items)
     types = {item["id"]: item["type"] for item in items}
-    rerun = f"Rerun `medharness build release --release {version} --out-dir artifacts --junit test-results --write` so the documents are signed over the current content."
+    rerun = "The release is issued: to check it again, check out the commit that issued it and run this there." if issued else \
+        f"Rerun `medharness build release --release {version} --out-dir artifacts --junit test-results --write` so the documents are signed over the current content."
     found = []
     for code, entry in manifest["documents"].items():
         listed = {i["id"]: i["hash"] for i in entry["items"]}
