@@ -69,25 +69,68 @@ def test_a_file_name_git_would_quote_still_reaches_its_module(tmp_path: Path, na
     assert any(e.startswith(f"src/{name}: ") and "SWDD-001" in e for e in _errors(tmp_path, "--cr", "CR-001"))
 
 
-@pytest.mark.dhf_links("SRS-010")
-@pytest.mark.dhf_testing("T9")
-def test_a_submodule_moved_to_another_commit_reaches_the_module_that_owns_its_folder(tmp_path: Path) -> None:
-    root = tmp_path / "product"
+def _vendored(root: Path, *paths: str, **config) -> Path:
+    """`two_designs` with a submodule at vendor/codec on `main`, and *paths* owned by MODULE-001 beside src/."""
     root.mkdir()
     two_designs(root)
-    edit_on_main(root, "MODULE-001", paths=["src/", "vendor/codec/"])
+    if paths:
+        edit_on_main(root, "MODULE-001", paths=["src/", *paths])
     vendored = root / "vendor" / "codec"
     vendored.mkdir(parents=True)
     git(vendored, "init", "-q")
     for key, value in (("user.email", "t@example.com"), ("user.name", "t"), ("commit.gpgsign", "false")):
         git(vendored, "config", key, value)
-    git(vendored, "commit", "-q", "--allow-empty", "-m", "1")
+    (vendored / "codec.c").write_text("int a;\n")
+    git(vendored, "add", "-A")
+    git(vendored, "commit", "-qm", "1")
+    git(root, "stash", "-q")
     git(root, "checkout", "-q", "main")
-    git(root, "add", "vendor/codec")
+    (root / ".gitmodules").write_text(f'[submodule "codec"]\n\tpath = vendor/codec\n\turl = ../codec\n\tignore = {config.get("ignore", "none")}\n')
+    if exempt := config.get("exempt"):
+        with (root / "DHF" / "config" / "global.yaml").open("a") as text:
+            text.write(f'\nunowned_paths: ["{exempt}", ".gitmodules"]\n')
+    git(root, "add", "-f", ".gitmodules", "vendor/codec", "DHF")
     git(root, "commit", "-qm", "vendor")
-    git(root, "checkout", "-q", "-B", "develop/CR-001")
+    git(root, "checkout", "-q", "feat")
+    git(root, "merge", "-q", "--no-edit", "main")
+    git(root, "stash", "pop", "-q")
+    return vendored
+
+
+@pytest.mark.dhf_links("SRS-010")
+@pytest.mark.dhf_testing("T9")
+@pytest.mark.parametrize("ignore", ["none", "all"])
+@pytest.mark.parametrize("owned", ["vendor/codec/", "vendor/", "vendor/codec/src/", "vendor/codec/*.c"])
+def test_a_submodule_moved_to_another_commit_reaches_the_module_that_owns_it(tmp_path: Path, owned: str, ignore: str) -> None:
+    vendored = _vendored(tmp_path / "product", owned, ignore=ignore)
+    assert not any("vendor" in e for e in _errors(tmp_path / "product", "--cr", "CR-001")), "it has not moved"
     git(vendored, "commit", "-q", "--allow-empty", "-m", "2")
-    assert "vendor/codec" in _errors(root)[0]
+    assert any(e.startswith("vendor/codec: ") and "SWDD-001" in e for e in _errors(tmp_path / "product", "--cr", "CR-001"))
+
+
+@pytest.mark.dhf_links("SRS-010")
+@pytest.mark.dhf_testing("T9")
+def test_an_edit_inside_a_submodule_is_a_change_before_it_is_committed(tmp_path: Path) -> None:
+    vendored = _vendored(tmp_path / "product", "vendor/codec/")
+    (vendored / "codec.c").write_text("int b;\n")
+    assert any(e.startswith("vendor/codec: ") for e in _errors(tmp_path / "product", "--cr", "CR-001"))
+
+
+@pytest.mark.dhf_links("SRS-011")
+@pytest.mark.dhf_testing("T1")
+def test_exempting_a_folder_of_a_submodule_does_not_exempt_the_submodule(tmp_path: Path) -> None:
+    vendored = _vendored(tmp_path / "product", exempt="vendor/codec/doc/")
+    git(vendored, "commit", "-q", "--allow-empty", "-m", "2")
+    assert any(e.startswith("vendor/codec: ") and "to no module" in e for e in _errors(tmp_path / "product", "--cr", "CR-001"))
+
+
+@pytest.mark.dhf_links("SRS-010")
+@pytest.mark.dhf_testing("T8")
+def test_a_design_whose_folder_lacks_its_slash_is_still_reached_by_every_file(tmp_path: Path) -> None:
+    two_designs(tmp_path)
+    edit_on_main(tmp_path, "SWDD-002", paths=["src"])
+    (tmp_path / "src" / "dose.py").write_text("VALUE = 2\n")
+    assert any("SWDD-002" in e for e in _errors(tmp_path, "--cr", "CR-001"))
 
 
 @pytest.mark.parametrize("text", ["<assemblies><assembly><collection><test name='a' result='Pass'/></collection></assembly></assemblies>",

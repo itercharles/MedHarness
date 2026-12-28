@@ -428,7 +428,7 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
 def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
                                     code_changed: list[str]) -> list[dict]:
     """Warnings for a design item whose text names a changed file, and that nothing else here asks about."""
-    from medharness.services.impact import code_dependents, mentions, owns, unreviewed_dependents
+    from medharness.services.impact import code_dependents, exempts, mentions, unreviewed_dependents
 
     try:
         store = open_store(dhf_path)
@@ -443,7 +443,7 @@ def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: d
              for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changed_items))
     settled = ({uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
                | set(cr_item.get("reviewed_items") or []))
-    files = [path for path in sorted(set(code_changed)) if not any(owns(e, path) for e in config.unowned_paths)]
+    files = [path for path in sorted(set(code_changed)) if not any(exempts(e, path) for e in config.unowned_paths)]
     warnings = []
     for item in items:
         doc_type = config.doc_type_of(item["id"])

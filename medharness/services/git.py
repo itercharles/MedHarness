@@ -12,6 +12,9 @@ DEFAULT_SINCE_REF = "origin/main"
 # which matches no `--code-path` and names no file.
 _PLAIN_PATHS = ("-c", "core.quotePath=false")
 
+# `ignore = all` in .gitmodules hides a submodule moved to another commit.
+_SUBMODULES = "--ignore-submodules=untracked"
+
 
 class DiffUnavailable(Exception):
     """git could not produce the diff — not the same answer as an empty one."""
@@ -253,7 +256,7 @@ def collect_path_changes(
     base = _branch_point(repo_root, since_ref)
     try:
         result = subprocess.run(
-            ["git", "diff", "-z", "--relative", "--name-status", "--no-renames", base, "--", *paths],
+            ["git", "diff", "-z", "--relative", "--name-status", "--no-renames", _SUBMODULES, base, "--", *paths],
             capture_output=True,
             text=True,
             cwd=str(repo_root),

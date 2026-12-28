@@ -93,11 +93,21 @@ def unreviewed_dependents(store, cr_item: dict | None, dhf_item_changes: dict[st
     return {dep: origins_ for dep, origins_ in reached.items() if dep not in settled}
 
 
+def _matches(entry: str, path: str) -> bool:
+    return path.startswith(entry) if entry.endswith("/") else path == entry or fnmatchcase(path, entry)
+
+
 def owns(entry: str, path: str) -> bool:
-    """Whether a `paths` entry covers *path*. Git names a submodule as a file, without the `/` its folder ends in."""
-    if entry.endswith("/"):
-        return path.startswith(entry) or path == entry[:-1]
-    return path == entry or fnmatchcase(path, entry)
+    """Whether a `paths` entry covers a changed file, or a submodule that holds what it names.
+
+    Git reports a submodule as one file at its folder, so what lies inside may have changed.
+    """
+    return _matches(entry, path) or entry.startswith(f"{path}/")
+
+
+def exempts(entry: str, path: str) -> bool:
+    """Whether an `unowned_paths` entry covers all of a changed file or submodule."""
+    return _matches(entry, path) or entry == f"{path}/"
 
 
 def owners_beside(root: Path, items: list[dict], config: Any, path: str) -> list[str]:
@@ -115,7 +125,7 @@ def owners_beside(root: Path, items: list[dict], config: Any, path: str) -> list
 
 def overlaps(entry: str, other: str) -> bool:
     """Whether two `paths` entries can name the same file, read from the text of the entries alone."""
-    return owns(entry, other) or owns(other, entry)
+    return _matches(entry, other) or _matches(other, entry)
 
 
 def described_by(design: dict, config: Any) -> set[str]:
@@ -209,7 +219,7 @@ def code_dependents(store, cr_item: dict | None, code_changes: list[str],
     for path in sorted(set(code_changes)):
         reach = {m: [i for i in items if i not in settled] for m, items in file_reach(modules, path).items()}
         unsettled = {m: items for m, items in reach.items() if items}
-        if not any(owns(e, path) for m in modules.values() for e in m["paths"]) and not any(owns(e, path) for e in unowned):
+        if not any(owns(e, path) for m in modules.values() for e in m["paths"]) and not any(exempts(e, path) for e in unowned):
             unsettled[""] = []
         if unsettled:
             found[path] = unsettled
