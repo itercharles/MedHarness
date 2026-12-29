@@ -74,6 +74,7 @@ release_role: quality-lead
 unowned_paths:
 - docs/
 - tests/
+- Tests/
 - test/
 - .github/
 - '*.md'
