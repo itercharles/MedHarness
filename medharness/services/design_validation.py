@@ -340,39 +340,57 @@ def _unreviewed_impact(dhf_path: Path, cr_id: str, changed_items: dict[str, list
 
 def _unreviewed_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
                      code_changed: list[str]) -> list[dict]:
-    """Changed code that belongs to no module, or whose module's items are neither changed nor reviewed."""
-    from medharness.services.impact import code_dependents, owners_beside
+    """Changed code that belongs to no module, or whose module's items are neither changed nor reviewed.
+
+    One finding per folder for the first and one per design item for the second, each naming all it stands for.
+    """
+    from medharness.services.impact import code_dependents, designs_reached, module_reach, owners_beside
 
     store = open_store(dhf_path)
-    cr_item = store.get_item(cr_id)
-    findings = []
-    reached: dict[str, tuple[list[str], list[str]]] = {}
-    for path, modules in code_dependents(store, cr_item, code_changed, {
+    cr_item, items = store.get_item(cr_id), store.list_items()
+    modules = module_reach(items, store.config)
+    unowned: dict[str, list[str]] = {}
+    reached: dict[str, tuple[list[str], list[str], list[str]]] = {}
+    for path, unsettled_by in code_dependents(store, cr_item, code_changed, {
         "created": changed_items.get("created", []), "updated": changed_items.get("updated", []),
         "deleted": changed_items.get("deleted", []),
     }).items():
-        if "" in modules:
-            beside = owners_beside(dhf_path.resolve().parent, store.list_items(), store.config, path)
+        if "" in unsettled_by:
+            unowned.setdefault(path.rpartition("/")[0], []).append(path)
+        for name, unsettled in unsettled_by.items():
+            for design in designs_reached(modules[name], path) if name else []:
+                through = modules[name]["designs"][design]["items"]
+                for known, more in zip(reached.setdefault(design, ([], [], [])),
+                                       ([path], [name], [uid for uid in unsettled if uid in through])):
+                    known.extend(new for new in more if new not in known)
+    findings = []
+    for folder, paths in unowned.items():
+        others = f" (with {', '.join(p.rpartition('/')[2] for p in paths[1:])} in the same folder)" if paths[1:] else ""
+        one = not paths[1:]
+        beside = owners_beside(dhf_path.resolve().parent, items, store.config, paths[0])
+        findings.append({
+            "field": f"code.{paths[0]}",
+            "issue": f"{paths[0]}: changed{others}, but {'it belongs' if one else 'they belong'} to no module: "
+                     f"no MODULE's `paths` matches {'it' if one else 'them'}.",
+            "fix": f"{', '.join(beside)} {'owns' if len(beside) == 1 else 'own'} other files in {'its' if one else 'their'} folder: "
+                   f"what belongs there too, add to that module's `paths`, or give it a name they match. "
+                   "Otherwise exempt it in `unowned_paths`." if beside else
+                   f"Add {'it' if one else 'each'} to the `paths` of the MODULE whose design describes it, creating one if there is none. "
+                   "If no design describes it (a test, a tool), exempt it in `unowned_paths`.",
+        })
+    asked: set[str] = set()
+    for design, (paths, owners, unsettled) in sorted(reached.items()):
+        left = sorted((uid for uid in unsettled if uid not in asked and (uid == design or uid not in reached)),
+                      key=lambda uid: (uid != design, uid))
+        asked.update(left)
+        if left:
             findings.append({
-                "field": f"code.{path}",
-                "issue": f"{path}: changed, but it belongs to no module: no MODULE's `paths` matches it.",
-                "fix": f"{', '.join(beside)} {'owns' if len(beside) == 1 else 'own'} other files in its folder: if it belongs there too, add {path} to that "
-                       f"module's `paths`, or give it a name they match. Otherwise exempt it in `unowned_paths`." if beside else
-                       f"Add {path} to the `paths` of the MODULE whose design describes it, creating one if there is none. "
-                       "If no design describes it (a test, a tool), exempt it in `unowned_paths`.",
+                "field": f"code.{paths[0]}",
+                "issue": f"{paths[0]}: changed{_with_others(paths[1:])}, and through {design} of {', '.join(owners)} it reaches "
+                         f"{', '.join(left)}: neither changed nor listed in {cr_id}'s reviewed_items.",
+                "fix": f"Update what has to follow the change. Add the rest to {cr_id}'s `reviewed_items`, "
+                       "with the reason for each in `impact_analysis.unchanged`.",
             })
-        for module, unsettled in modules.items():
-            for item in unsettled:
-                paths, owners = reached.setdefault(item, ([], []))
-                paths.extend([path] if path not in paths else [])
-                owners.extend([module] if module not in owners else [])
-    findings.extend({
-        "field": f"code.{paths[0]}",
-        "issue": f"{paths[0]}: changed{_with_others(paths[1:])}, and the design of {', '.join(owners)} reaches {item}, "
-                 f"but {item} is neither changed nor listed in {cr_id}'s reviewed_items.",
-        "fix": f"Update {item} to follow the change, or if it needs none add it to {cr_id}'s `reviewed_items`, "
-               "with the reason in `impact_analysis.unchanged`.",
-    } for item, (paths, owners) in reached.items())
     return findings
 
 
@@ -410,7 +428,7 @@ def check_designs_beside_the_change(dhf_path: Path, changed_items: dict[str, lis
 def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: dict[str, list[str]],
                                     code_changed: list[str]) -> list[dict]:
     """Warnings for a design item whose text names a changed file, and that nothing else here asks about."""
-    from medharness.services.impact import code_dependents, mentions, owns, unreviewed_dependents
+    from medharness.services.impact import code_dependents, exempts, mentions, unreviewed_dependents
 
     try:
         store = open_store(dhf_path)
@@ -425,7 +443,7 @@ def check_designs_that_mention_code(dhf_path: Path, cr_id: str, changed_items: d
              for unsettled in modules.values() for uid in unsettled} | set(unreviewed_dependents(store, cr_item, changed_items))
     settled = ({uid for bucket in ("created", "updated", "deleted") for uid in changed_items.get(bucket, [])}
                | set(cr_item.get("reviewed_items") or []))
-    files = [path for path in sorted(set(code_changed)) if not any(owns(e, path) for e in config.unowned_paths)]
+    files = [path for path in sorted(set(code_changed)) if not any(exempts(e, path) for e in config.unowned_paths)]
     warnings = []
     for item in items:
         doc_type = config.doc_type_of(item["id"])

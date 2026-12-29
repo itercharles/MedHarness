@@ -11,6 +11,20 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+### Changed
+- `verify impact` prints one FAIL line per design item that changed code reaches, naming every unsettled item it leads to, and one per folder for files no module owns, naming every file. It printed one per item and one per file. What fails is the same; `errors` holds fewer, longer entries, each still starting with a file path (SRS-010, SRS-011, #714).
+
+### Added
+- `verify dhf` warns about a MODULE `paths` entry that matches no file, such as a folder without its `/`, a `\`, a `./` or another letter case. Changes to the code it was meant for passed `verify impact` without a word (SRS-076).
+- `verify tests` says so when a results file holds no test case, as with the formats of xUnit.net and NUnit; it only listed every requirement as uncovered.
+
+- `build release` warns when a file a module owns changed since the previous release and reaches an item no CR in the release lists, as after a fix made straight on the main branch. It warned of items only (SRS-083). The release job of the CI recipe needs `fetch-depth: 0` for it.
+
+### Fixed
+- `verify impact` follows three changes it passed over: a file that became a symbolic link, a file whose name holds `"` or `\`, and a submodule at another commit in a module's folder, also with `ignore = all` in `.gitmodules` (SRS-010).
+- An item file with an unresolved merge conflict is called that, not a YAML error.
+- `verify approval --release` of a release issued earlier says to check it on its own commit. It said to rebuild it, which `build release` refuses.
+
 ## [0.114.2] — 2026-12-26
 
 The same tool as 0.114.1, with a new introduction. No command or check changed.

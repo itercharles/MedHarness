@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from medharness.validation.case import Case, check, invoke
-from medharness.validation.project import commit_base, dimensions, edit, edit_on_main, git, item_path, starter
+from medharness.validation.project import commit_base, dimensions, edit, edit_on_main, git, init_repo, item_path, starter
 
 REVIEWED = ["CRS-001", "SRS-001", "SYSARCH-001", "RCM-001"]
 
@@ -162,10 +162,11 @@ def _reached(root: Path, *files: str) -> set[str]:
     for name in files:
         (root / "src" / f"{name}.py").write_text("VALUE = 2\n", encoding="utf-8")
     errors = _fails(root)["errors"]
-    items = ("SWDD-001", "SRS-001", "SWDD-002", "SRS-002")
-    check(len(errors) == sum(any(f"reaches {uid}," in e for e in errors) for uid in items),
-          f"an item is asked about more than once: {errors}")
-    return {uid for uid in items if any(f"reaches {uid}," in e for e in errors)}
+    asked = [(e.split(" and through ")[1].split()[0], e.split(" it reaches ")[1].split(":")[0].split(", ")) for e in errors]
+    check(len({design for design, _ in asked}) == len(asked), f"a design has more than one finding: {errors}")
+    items = [uid for _, reached in asked for uid in reached]
+    check(len(items) == len(set(items)), f"an item is asked about more than once: {errors}")
+    return set(items)
 
 
 def file_reaches_the_design_that_names_it(root: Path) -> None:
@@ -196,13 +197,41 @@ def design_that_names_only_another_module_describes_its_own(root: Path) -> None:
     check(_reached(root, "dose") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"}, "the design dropped out of its own module")
 
 
+def change_git_reports_otherwise_reaches_its_module(root: Path) -> None:
+    """A file that became a link, one whose name git quotes, and a submodule at another commit."""
+    dose = root / "src" / "dose.py"
+    dose.unlink()
+    dose.symlink_to("export.py")
+    _fails(root, "src/dose.py: changed")
+    git(root, "checkout", "--", "src")
+    quoted = root / "src" / 'dose"2.py'
+    quoted.write_text("VALUE = 1\n", encoding="utf-8")
+    _fails(root, 'src/dose"2.py: changed')
+    quoted.unlink()
+    vendored = root / "lib" / "vendor"
+    vendored.mkdir(parents=True)
+    init_repo(vendored)
+    git(vendored, "config", "user.email", "validation@medharness.invalid")
+    git(vendored, "config", "user.name", "MedHarness validation")
+    git(vendored, "commit", "-q", "--allow-empty", "-m", "1")
+    git(root, "stash", "-q")
+    git(root, "checkout", "-q", "main")
+    edit(root, "MODULE-001", paths=["src/", "lib/vendor/"])
+    git(root, "add", "lib/vendor", "DHF")
+    git(root, "commit", "-qm", "vendor")
+    git(root, "checkout", "-q", "feat")
+    git(root, "merge", "-q", "--no-edit", "main")
+    git(root, "stash", "pop", "-q")
+    git(vendored, "commit", "-q", "--allow-empty", "-m", "2")
+    _fails(root, "lib/vendor: changed, and through")
+
+
 def file_no_design_names_reaches_them_all(root: Path) -> None:
     check(_reached(root, "shared") == {"SWDD-001", "SRS-001", "SWDD-002", "SRS-002"}, "a design is left out")
 
 def changed_file_reaches_its_module(root: Path) -> None:
     answer = _fails(root)
-    check(len(answer["errors"]) == 2 and all(e.startswith("src/dose.py: ") for e in answer["errors"]),
-          f"errors: {answer['errors']}")
+    check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("src/dose.py: "), f"errors: {answer['errors']}")
     said = " ".join(answer["errors"])
     check(all(uid in said for uid in ("MODULE-001", "SWDD-001", "SRS-001")), f"errors: {answer['errors']}")
 
@@ -228,6 +257,17 @@ def unowned_file(root: Path) -> None:
     answer = _fails(root)
     check(len(answer["errors"]) == 1 and answer["errors"][0].startswith("src/export.py: ")
           and "belongs to no module" in answer["errors"][0], f"errors: {answer['errors']}")
+
+
+def unowned_files_of_a_folder(root: Path) -> None:
+    _review(root, ["SWDD-001", "SRS-001"])
+    names = [f"extra{n}.py" for n in range(7)]
+    for path in [*(f"src/{name}" for name in names), "lib/report.py"]:
+        (root / path).parent.mkdir(exist_ok=True)
+        (root / path).write_text("VALUE = 1\n", encoding="utf-8")
+    errors = _fails(root)["errors"]
+    check([e.split(":")[0] for e in errors] == ["lib/report.py", "src/extra0.py"], f"errors: {errors}")
+    check(all(name in errors[1] for name in names) and "report.py" not in errors[1], f"a file is left out: {errors}")
 
 
 def exemptions_can_be_taken_away(root: Path) -> None:
@@ -535,11 +575,14 @@ CASES = [
     Case("directory_and_glob_own_their_files", "SRS-010", ("T3",), code_change, directory_and_glob_own_their_files),
     Case("file_reaches_the_design_that_names_it", "SRS-010", ("T5",), two_designs, file_reaches_the_design_that_names_it),
     Case("file_no_design_names_reaches_them_all", "SRS-010", ("T6",), two_designs, file_no_design_names_reaches_them_all),
+    Case("change_git_reports_otherwise_reaches_its_module", "SRS-010", ("T9",), two_designs,
+         change_git_reports_otherwise_reaches_its_module),
     Case("file_reaches_a_design_of_another_module_that_names_it", "SRS-010", ("T7",), another_module,
          file_reaches_a_design_of_another_module_that_names_it),
     Case("design_that_names_only_another_module_describes_its_own", "SRS-010", ("T8",), another_module,
          design_that_names_only_another_module_describes_its_own),
     Case("unowned_file", "SRS-011", ("T1",), code_change, unowned_file),
+    Case("unowned_files_of_a_folder", "SRS-011", ("T4",), code_change, unowned_files_of_a_folder),
     Case("exemptions_can_be_taken_away", "SRS-011", ("T2",), code_change, exemptions_can_be_taken_away),
     Case("rejected_cr_changing_items", "SRS-012", ("T1",), sys_change, rejected_cr_changing_items),
     Case("rejected_cr_changing_code", "SRS-012", ("T2",), code_change, rejected_cr_changing_code),

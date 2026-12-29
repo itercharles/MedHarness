@@ -228,6 +228,15 @@ def _blind_spots(adapter, dhf_path: Path) -> list[dict]:
                                        f"so a change to those files is checked against no requirement.",
                               "fix": f"link the SWDD items that design it: {update} SWDD-NNN "
                                      f"--data '{{\"{link}\": [\"{module}\"]}}'"})
+        root = dhf_path.resolve().parent
+        for module, reach in modules.items():
+            if gone := [entry for entry in reach["paths"] if not _names_a_file(root, entry)]:
+                found.append({"field": f"paths.{module}",
+                              "issue": f"{module}: owns {_list(gone, 5)}, which matches no file (a folder ends in `/`), "
+                                       f"so a change to the code it is meant for is not checked.",
+                              "fix": f"write each path from the top of the project, with `/` and in the letter case of the files: "
+                                     f"{update} {module} --data '{{\"paths\": [\"<folder>/\"]}}'. "
+                                     "Leave it if the code is still to be written."})
         found += _misplaced_design_paths(modules, dhf_path, update)
         in_a_module = {design for module in modules.values() for design in module["designs"]}
         design_types = {dt.code for dt in config.doc_types if dt.role == "design_detail"}
@@ -268,8 +277,16 @@ def _names_a_file(root: Path, entry: str) -> bool:
     """Whether a `paths` entry matches something on disk, read as `verify impact` reads it, letter case included."""
     from medharness.services.impact import owns
 
+    parts = entry.removesuffix("/").split("/")
+    if not {"", ".", ".."}.isdisjoint(parts):
+        return False
     if entry.endswith("/"):
-        return (root / entry).is_dir()
+        folder = root
+        for part in parts:
+            if not folder.is_dir() or part not in os.listdir(folder):
+                return False
+            folder /= part
+        return folder.is_dir()
     literal = entry[:min((entry.find(c) for c in "*?[" if c in entry), default=len(entry))]
     folder = root / literal.rpartition("/")[0]
     within = (Path(top) / name for top, dirs, names in os.walk(folder) for name in names) if literal != entry else (

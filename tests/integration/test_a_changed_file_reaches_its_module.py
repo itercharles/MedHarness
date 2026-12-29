@@ -83,7 +83,7 @@ def _impact(repo: Path):
 def test_a_changed_file_reaches_its_modules_design_and_requirement(repo: Path) -> None:
     result, answer = _impact(repo)
     assert result.exit_code == 1
-    assert len(answer["errors"]) == 2 and all(e.startswith("src/dose.py: ") for e in answer["errors"])
+    assert len(answer["errors"]) == 1 and answer["errors"][0].startswith("src/dose.py: ")
     errors = " ".join(answer["errors"])
     assert "MODULE-001" in errors and "SWDD-001" in errors and "SRS-001" in errors
 
@@ -126,6 +126,18 @@ def test_a_file_no_module_owns_fails_once_a_module_declares_paths(repo: Path) ->
     assert result.exit_code == 1
     assert len(answer["errors"]) == 1
     assert answer["errors"][0].startswith("src/export.py: ") and "belongs to no module" in answer["errors"][0]
+
+
+@pytest.mark.dhf_links("SRS-011")
+@pytest.mark.dhf_testing("T4")
+def test_unowned_files_of_one_folder_are_one_finding_that_names_every_file(repo: Path) -> None:
+    _review(repo, ["SWDD-001", "SRS-001"])
+    (repo / "lib").mkdir()
+    for path in [f"src/new{n}.py" for n in range(7)] + ["lib/a.py", "setup.py"]:
+        (repo / path).write_text("X = 1\n")
+    lib, top, src = sorted(_impact(repo)[1]["errors"])
+    assert lib.startswith("lib/a.py: changed, but it belongs") and top.startswith("setup.py: changed, but it belongs")
+    assert src.startswith("src/new0.py: changed (with ") and all(f"new{n}.py" in src for n in range(7))
 
 
 @pytest.mark.dhf_links("SRS-010")
@@ -205,9 +217,8 @@ def test_a_module_owns_its_files_when_the_project_sits_below_the_top_of_the_repo
     _review(project, [])
 
     _, answer = _impact(project)
-    assert len(answer["errors"]) == 2 and all(
-        e.startswith("src/dose.py: ") and "src/export.py" in e for e in answer["errors"]), answer["errors"]
-    assert all("the design of MODULE-001 reaches" in e for e in answer["errors"]), answer["errors"]
+    [error] = answer["errors"]
+    assert error.startswith("src/dose.py: changed (with src/export.py), and through SWDD-001 of MODULE-001 it reaches "), error
 
     _review(project, ["SWDD-001", "SRS-001"])
     result, answer = _impact(project)

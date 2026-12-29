@@ -197,7 +197,11 @@ def _release(standing: Standing, dhf_path: Path, version: str, *, issued: bool =
 
 def changed_since(manifest: dict, dhf_path: Path, store) -> list[str]:
     """What changed in the DHF and the approvers list since the manifest was written."""
-    return drift(manifest, dhf_path, documented(store.list_items(), store.config) + plan_records(store))
+    items = store.list_items()
+    releases = {dt.code for dt in store.config.doc_types if dt.role == "release"}
+    issued = any(i.get("type") in releases and i.get("status") == "released"
+                 and str(i.get("version")) == str(manifest.get("version")) for i in items)
+    return drift(manifest, dhf_path, documented(items, store.config) + plan_records(store), issued=issued)
 
 
 def _existed_at(repo_root: Path, since_ref: str, rel_path: str) -> bool:

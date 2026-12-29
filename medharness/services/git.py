@@ -12,6 +12,9 @@ DEFAULT_SINCE_REF = "origin/main"
 # which matches no `--code-path` and names no file.
 _PLAIN_PATHS = ("-c", "core.quotePath=false")
 
+# `ignore = all` in .gitmodules hides a submodule moved to another commit.
+_SUBMODULES = "--ignore-submodules=untracked"
+
 
 class DiffUnavailable(Exception):
     """git could not produce the diff — not the same answer as an empty one."""
@@ -86,6 +89,11 @@ def how_to_reach(repo_root: Path, since_ref: str) -> str:
             f"A shallow clone may not reach {since_ref}.")
 
 
+def _names(output: str | None) -> list[str]:
+    """The fields of a `-z` listing, which alone gives every file name as it is: without it git quotes `"`, `\\` and tabs."""
+    return [name for name in (output or "").split("\0") if name]
+
+
 def compute_diff(
     repo_root: Path,
     since_ref: str,
@@ -109,7 +117,7 @@ def compute_diff(
             check=False,
         )
         untracked = subprocess.run(
-            ["git", *_PLAIN_PATHS, "ls-files", "--others", "--exclude-standard", "--", *paths],
+            ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *paths],
             capture_output=True, text=True, cwd=str(repo_root), check=False,
         )
     except (FileNotFoundError, DiffUnavailable):
@@ -118,7 +126,7 @@ def compute_diff(
         return None
     # A file the agent created and left uncommitted is part of the work; `git diff <base>` omits it.
     new_files = []
-    for path in untracked.stdout.splitlines():
+    for path in _names(untracked.stdout):
         added = subprocess.run(["git", *_PLAIN_PATHS, "diff", "--no-index", "--", os.devnull, path],
                                capture_output=True, text=True, cwd=str(repo_root), check=False)
         if added.returncode > 1:
@@ -248,7 +256,7 @@ def collect_path_changes(
     base = _branch_point(repo_root, since_ref)
     try:
         result = subprocess.run(
-            ["git", *_PLAIN_PATHS, "diff", "--relative", "--name-status", "--no-renames", base, "--", *paths],
+            ["git", "diff", "-z", "--relative", "--name-status", "--no-renames", _SUBMODULES, base, "--", *paths],
             capture_output=True,
             text=True,
             cwd=str(repo_root),
@@ -266,25 +274,17 @@ def collect_path_changes(
     # `git diff` compares tracked files only; a file an agent created and left
     # uncommitted is a change too.
     untracked = subprocess.run(
-        ["git", *_PLAIN_PATHS, "ls-files", "--others", "--exclude-standard", "--", *paths],
+        ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *paths],
         capture_output=True, text=True, cwd=str(repo_root), check=False,
     )
-    created.extend(line for line in (untracked.stdout or "").splitlines() if line)
-    for line in (result.stdout or "").splitlines():
-        if not line:
-            continue
-        # Lines: "A\tpath", "M\tpath", "D\tpath". Renames are off: a file moved to another
-        # name is the old item deleted and a new one created, and must read as both.
-        parts = line.split("\t")
-        if len(parts) < 2:
-            continue
-        status_code = parts[0]
-        if status_code.startswith("A"):
-            created.append(parts[1])
-        elif status_code.startswith("M"):
-            updated.append(parts[1])
-        elif status_code.startswith("D"):
-            deleted.append(parts[1])
+    created.extend(_names(untracked.stdout))
+    # Renames are off: a file moved to another name is the old item deleted and a new one
+    # created, and must read as both. Any other status, such as T for a file that became a link, is a change.
+    fields = _names(result.stdout)
+    for status, path in zip(fields[::2], fields[1::2]):
+        bucket = {"A": created, "D": deleted}.get(status[0], updated)
+        if path not in bucket:
+            bucket.append(path)
     return {"created": created, "updated": updated, "deleted": deleted}
 
 
@@ -292,13 +292,13 @@ def added_line_counts(repo_root: Path, since_ref: str, *paths: str) -> dict[str,
     """Lines each tracked file gained since the branch left ``since_ref``, working tree included."""
     base = _branch_point(repo_root, since_ref)
     result = subprocess.run(
-        ["git", *_PLAIN_PATHS, "diff", "--relative", "--numstat", "--no-renames", base, "--", *paths],
+        ["git", "diff", "-z", "--relative", "--numstat", "--no-renames", base, "--", *paths],
         capture_output=True, text=True, cwd=str(repo_root), check=False,
     )
     if result.returncode != 0:
         raise DiffUnavailable((result.stderr or "").strip().splitlines()[0] if result.stderr else "git diff failed")
     counts: dict[str, int] = {}
-    for line in result.stdout.splitlines():
+    for line in _names(result.stdout):
         added, _, path = line.split("\t", 2)
         if added.isdigit():
             counts[path] = int(added)

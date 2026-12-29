@@ -77,10 +77,25 @@ def never_blocks_under_strict(root: Path) -> None:
     check(any("code: not checked" in w for w in answer["warnings"]), f"not a warning: {answer['warnings']}")
 
 
+def _source(root: Path) -> None:
+    (root / "src" / "dose").mkdir(parents=True)
+    (root / "src" / "dose" / "scale.py").write_text("SCALE = 1\n", encoding="utf-8")
+
+
 def mapped_project_has_none(root: Path) -> None:
+    _source(root)
     edit(root, "MODULE-001", paths=["src/dose/"])
     _, _, lines = _blind(root)
     check(lines == [], f"a mapped project has [blind] lines: {lines}")
+
+
+def module_path_that_names_nothing(root: Path) -> None:
+    _source(root)
+    for entry in ("src/dose", "src\\dose\\", "./src/dose/", "SRC/dose/", "src/dosing/"):
+        edit(root, "MODULE-001", paths=[entry])
+        code, _, lines = _blind(root)
+        check(code == 0, f"exited {code}")
+        _says(lines, f"MODULE-001: owns {entry}, which matches no file")
 
 
 def design_path_that_names_nothing(root: Path) -> None:
@@ -112,5 +127,6 @@ CASES = [
     Case("blind_spots_never_block", "SRS-076", ("T6",), verified_starter, never_blocks_under_strict, tools=()),
     Case("mapped_project_has_none", "SRS-076", ("T7",), verified_starter, mapped_project_has_none, tools=()),
     Case("design_path_that_names_nothing", "SRS-076", ("T8",), verified_starter, design_path_that_names_nothing, tools=()),
+    Case("module_path_that_names_nothing", "SRS-076", ("T10",), verified_starter, module_path_that_names_nothing, tools=()),
     Case("design_with_paths_and_no_module", "SRS-076", ("T9",), verified_starter, design_with_paths_and_no_module, tools=()),
 ]
