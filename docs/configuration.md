@@ -259,7 +259,7 @@ of a CR's `impact_analysis`.
 - When changed code reaches a requirement that a risk control is linked to, or one below it, and the CR names none of those controls or their risks, `verify impact` warns. List those the change touches in `affected_risk_items`, or a control in `reviewed_items` with the reason it still holds.
 - `verify impact` warns when the text of an SWDD names a changed file (`dose.py`, or `DicomRepoPanel` for `DicomRepoPanel.tsx`) and nothing else asks about it. List the file in that SWDD's `paths` if it describes it.
 - When a branch changes an SWDD but none of its module's files yet, a warning says what the code will reach, so that the impact record can be settled with the design.
-- Once any module declares `paths`, a changed file no module owns fails too, unless `unowned_paths` in `global.yaml` exempts it (by default `tests/` and `test/`, docs, CI workflows, Markdown, licences and lockfiles). Until then the code check is off.
+- Once any module declares `paths`, a changed file no module owns fails too, unless `unowned_paths` in `global.yaml` exempts it (by default `tests/`, `Tests/` and `test/` at the top of the repository, docs, CI workflows, Markdown, licences and lockfiles). Until then the code check is off.
 - Without `--cr`, it decides whether the branch needs one: a changed item other than a CR or release, or a changed file a module owns (so none until a module declares `paths`), fails with the CR to name.
 
 ## Items from another system

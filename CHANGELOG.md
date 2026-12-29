@@ -13,6 +13,7 @@ MedHarness follows [Semantic Versioning](https://semver.org/):
 
 ### Changed
 - `verify impact` prints one FAIL line per design item that changed code reaches, naming every unsettled item it leads to, and one per folder for files no module owns, naming every file. It printed one per item and one per file. What fails is the same; `errors` holds fewer, longer entries, each still starting with a file path (SRS-010, SRS-011, #714).
+- `Tests/` is exempt from needing a module by default, like `tests/`: a change to the tests of a C# project asked for a change request. A project whose `Tests/` holds product code gives it to a MODULE, or sets `unowned_paths`.
 
 ### Added
 - `verify dhf` warns about a MODULE `paths` entry that matches no file, such as a folder without its `/`, a `\`, a `./` or another letter case. Changes to the code it was meant for passed `verify impact` without a word (SRS-076).

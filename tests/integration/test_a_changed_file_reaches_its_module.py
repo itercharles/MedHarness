@@ -184,6 +184,19 @@ def test_docs_ci_and_lockfiles_need_no_module(repo: Path) -> None:
     assert result.exit_code == 0 and answer["passed"] is True, answer["errors"]
 
 
+@pytest.mark.dhf_links("SRS-015")
+@pytest.mark.dhf_testing("T4")
+def test_a_capital_tests_folder_needs_no_module_but_its_neighbours_do(repo: Path) -> None:
+    """`Tests/` is the usual folder of a C# project; on its own here, as a disk may take it and `tests/` for one."""
+    _review(repo, ["SWDD-001", "SRS-001"])
+    for name in ("Tests/DoseTests.cs", "Testing/Dose.cs", "lib/Tests/Dose.cs"):
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text("changed\n")
+    result, answer = _impact(repo)
+    assert result.exit_code == 1
+    assert sorted(e.split(": ")[0] for e in answer["errors"]) == ["Testing/Dose.cs", "lib/Tests/Dose.cs"]
+
+
 @pytest.mark.dhf_links("SRS-011")
 @pytest.mark.dhf_testing("T2")
 def test_a_project_can_take_the_exemptions_away(repo: Path) -> None:
